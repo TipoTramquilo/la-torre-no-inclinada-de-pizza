@@ -120,6 +120,7 @@ type CreateExpedienteForm = z.infer<typeof createExpedienteSchema>;
 
 interface ExpedientesViewProps {
   isAuthenticated: boolean;
+  isCustomsAgent?: boolean;
   warehouses?: WarehouseContract[];
   defaultWarehouseId?: string;
 }
@@ -128,6 +129,7 @@ const PAGE_SIZE = 10;
 
 export function ExpedientesView({
   isAuthenticated,
+  isCustomsAgent = false,
   warehouses = [],
   defaultWarehouseId = '',
 }: ExpedientesViewProps) {
@@ -439,18 +441,20 @@ export function ExpedientesView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={!isAuthenticated}
-              onClick={() => {
-                setSelectedVesselGroup(null);
-                setConsolidatedOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
-            >
-              <ListChecks className="h-3.5 w-3.5" />
-              <span>Solicitud Consolidada SENIAT</span>
-            </button>
+            {!isCustomsAgent && (
+              <button
+                type="button"
+                disabled={!isAuthenticated}
+                onClick={() => {
+                  setSelectedVesselGroup(null);
+                  setConsolidatedOpen(true);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+              >
+                <ListChecks className="h-3.5 w-3.5" />
+                <span>Solicitud Consolidada SENIAT</span>
+              </button>
+            )}
 
             <button
               type="button"

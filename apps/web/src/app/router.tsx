@@ -152,10 +152,11 @@ function OverviewPage() {
 }
 
 function ExpedientesPage() {
-  const { isAuthenticated, warehouses, defaultWarehouseId } = useAppShell();
+  const { isAuthenticated, isCustomsAgent, warehouses, defaultWarehouseId } = useAppShell();
   return (
     <ExpedientesView
       isAuthenticated={isAuthenticated}
+      isCustomsAgent={isCustomsAgent}
       warehouses={warehouses}
       defaultWarehouseId={defaultWarehouseId}
     />
@@ -163,8 +164,8 @@ function ExpedientesPage() {
 }
 
 function ContainersPage() {
-  const { isAuthenticated } = useAppShell();
-  return <ContainersView isAuthenticated={isAuthenticated} />;
+  const { isAuthenticated, isCustomsAgent } = useAppShell();
+  return <ContainersView isAuthenticated={isAuthenticated} isCustomsAgent={isCustomsAgent} />;
 }
 
 function HaulagesPage() {

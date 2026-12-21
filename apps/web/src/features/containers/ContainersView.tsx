@@ -90,7 +90,13 @@ type RegisterContainerFormValues = z.infer<typeof registerContainerSchema>;
 
 const PAGE_SIZE = 10;
 
-export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function ContainersView({
+  isAuthenticated,
+  isCustomsAgent = false,
+}: {
+  isAuthenticated: boolean;
+  isCustomsAgent?: boolean;
+}) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -506,16 +512,18 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowRegisterModal(true);
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Registrar Contenedor</span>
-          </button>
+          {!isCustomsAgent && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowRegisterModal(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Registrar Contenedor</span>
+            </button>
+          )}
         </div>
 
         {!isAuthenticated ? (
@@ -638,7 +646,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                       </td>
                       <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          {canReceive && (
+                          {!isCustomsAgent && canReceive && (
                             <button
                               type="button"
                               onClick={() => {
@@ -649,7 +657,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               Ingresar
                             </button>
                           )}
-                          {canWithdraw && (
+                          {!isCustomsAgent && canWithdraw && (
                             <button
                               type="button"
                               disabled={withdrawMutation.isPending}
@@ -663,7 +671,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               <span>Retirar</span>
                             </button>
                           )}
-                          {needsExitPass && (
+                          {!isCustomsAgent && needsExitPass && (
                             <button
                               type="button"
                               onClick={() => {
@@ -677,7 +685,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               <span>Emitir Pase</span>
                             </button>
                           )}
-                          {!hasPrimaryAction && (
+                          {!isCustomsAgent && !hasPrimaryAction && (
                             <span
                               aria-hidden="true"
                               className="inline-flex h-8 w-24 shrink-0 rounded-ctrl border border-dashed border-hairline bg-sub/25 2xl:w-25"
@@ -694,18 +702,20 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             <DollarSign className="h-3.5 w-3.5 shrink-0" />
                             <span>Cargos</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError(null);
-                              setManageContainer(c);
-                            }}
-                            title="Gestionar flujo del contenedor"
-                            className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub 2xl:w-25"
-                          >
-                            <Settings2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Gestionar</span>
-                          </button>
+                          {!isCustomsAgent && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionError(null);
+                                setManageContainer(c);
+                              }}
+                              title="Gestionar flujo del contenedor"
+                              className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub 2xl:w-25"
+                            >
+                              <Settings2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>Gestionar</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
