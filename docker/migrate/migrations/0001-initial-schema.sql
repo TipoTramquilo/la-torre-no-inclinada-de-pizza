@@ -325,9 +325,6 @@ CREATE TABLE IF NOT EXISTS tariff_rates (
 CREATE INDEX IF NOT EXISTS idx_audit_logs_resource
   ON audit_logs (resource_type, resource_id, occurred_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_audit_logs_warehouse_date
-  ON audit_logs (warehouse_id, occurred_at DESC);
-
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor
   ON audit_logs (actor_id, occurred_at DESC);
 
@@ -345,9 +342,6 @@ CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id
 
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at
   ON user_sessions (expires_at);
-
-CREATE INDEX IF NOT EXISTS idx_expedientes_warehouse_status
-  ON expedientes (warehouse_id, status, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_expedientes_customs_agent
   ON expedientes (customs_agent_id, created_at DESC);
