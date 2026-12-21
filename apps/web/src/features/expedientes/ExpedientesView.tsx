@@ -475,7 +475,7 @@ export function ExpedientesView({
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión en el Panel General para consultar y registrar expedientes del almacén.
           </div>
-        ) : expedientesQuery.isFetching ? (
+        ) : expedientesQuery.isLoading ? (
           <TableSkeleton rows={8} columns={7} />
         ) : expedientesQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">

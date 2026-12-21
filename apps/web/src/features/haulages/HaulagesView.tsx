@@ -417,7 +417,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión en el Panel General para gestionar acarreos y registrar hitos.
           </div>
-        ) : haulagesQuery.isFetching ? (
+        ) : haulagesQuery.isLoading || haulagesQuery.isPlaceholderData ? (
           <TableSkeleton rows={6} columns={6} />
         ) : haulagesQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">

@@ -530,7 +530,7 @@ export function ContainersView({
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión en el Panel General para consultar y operar contenedores en patio.
           </div>
-        ) : containersQuery.isFetching ? (
+        ) : containersQuery.isLoading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : containersQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">

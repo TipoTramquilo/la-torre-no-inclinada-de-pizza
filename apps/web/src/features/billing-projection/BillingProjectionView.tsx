@@ -489,7 +489,7 @@ export function BillingProjectionView({
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión en el Panel General para consultar y liquidar preliquidaciones.
           </div>
-        ) : listQuery.isFetching ? (
+        ) : listQuery.isLoading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : listQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
