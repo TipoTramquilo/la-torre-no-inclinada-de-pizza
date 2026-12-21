@@ -80,111 +80,6 @@ export const CONTAINER_SQL = {
     WHERE c.id = $1
       AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
   `,
-  FIND_ALL_DESC: `
-    SELECT ${CONTAINER_SELECT_ALIASED}
-    FROM containers c
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR c.expediente_id = $2)
-      AND ($3::uuid IS NULL OR e.customs_agent_id = $3)
-      AND ($4::text IS NULL OR c.status = $4)
-      AND (
-        $5::text IS NULL
-        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
-        OR ($5 <> 'NONE' AND c.customs_channel = $5)
-      )
-      AND (
-        $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
-      )
-      AND ($7::uuid IS NULL OR c.id < $7)
-    ORDER BY c.id DESC
-    LIMIT $8
-  `,
-  FIND_ALL_ASC: `
-    SELECT ${CONTAINER_SELECT_ALIASED}
-    FROM containers c
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR c.expediente_id = $2)
-      AND ($3::uuid IS NULL OR e.customs_agent_id = $3)
-      AND ($4::text IS NULL OR c.status = $4)
-      AND (
-        $5::text IS NULL
-        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
-        OR ($5 <> 'NONE' AND c.customs_channel = $5)
-      )
-      AND (
-        $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
-      )
-      AND ($7::uuid IS NULL OR c.id > $7)
-    ORDER BY c.id ASC
-    LIMIT $8
-  `,
-  COUNT_SUMMARY_SIMPLE: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE c.status IN ('IN_YARD', 'IN_INSPECTION'))::int AS in_yard,
-      COUNT(*) FILTER (
-        WHERE c.received_at IS NOT NULL
-          AND c.status IN ('IN_YARD', 'IN_INSPECTION')
-          AND c.received_at <= NOW() - INTERVAL '21 days'
-      )::int AS over_free_days,
-      CASE
-        WHEN $2::uuid IS NULL AND $3::text IS NULL AND $4::text IS NULL AND $5::text IS NULL THEN
-          (
-            SELECT COUNT(DISTINCT d.container_id)::int
-            FROM receipt_discrepancies d
-            WHERE ($1::uuid IS NULL OR d.warehouse_id = $1)
-          )
-        ELSE
-          COUNT(*) FILTER (
-            WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
-          )::int
-      END AS with_discrepancy
-    FROM containers c
-    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR c.expediente_id = $2)
-      AND ($3::text IS NULL OR c.status = $3)
-      AND (
-        $4::text IS NULL
-        OR ($4 = 'NONE' AND c.customs_channel IS NULL)
-        OR ($4 <> 'NONE' AND c.customs_channel = $4)
-      )
-      AND (
-        $5::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $5 || '%'
-      )
-  `,
-  COUNT_SUMMARY: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE c.status IN ('IN_YARD', 'IN_INSPECTION'))::int AS in_yard,
-      COUNT(*) FILTER (
-        WHERE c.received_at IS NOT NULL
-          AND c.status IN ('IN_YARD', 'IN_INSPECTION')
-          AND c.received_at <= NOW() - INTERVAL '21 days'
-      )::int AS over_free_days,
-      COUNT(*) FILTER (
-        WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
-      )::int AS with_discrepancy
-    FROM containers c
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR c.expediente_id = $2)
-      AND ($3::uuid IS NULL OR e.customs_agent_id = $3)
-      AND ($4::text IS NULL OR c.status = $4)
-      AND (
-        $5::text IS NULL
-        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
-        OR ($5 <> 'NONE' AND c.customs_channel = $5)
-      )
-      AND (
-        $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
-      )
-  `,
   UPDATE_RECEIVE_IN_YARD: `
     UPDATE containers
     SET physical_seal_code = $2,
@@ -336,3 +231,132 @@ export const CONTAINER_SQL = {
     LIMIT 1
   `,
 } as const;
+
+export interface ContainersSqlFilter {
+  warehouseId?: string;
+  expedienteId?: string;
+  customsAgentId?: string;
+  status?: string;
+  customsChannel?: string;
+  search?: string;
+  cursor?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+}
+
+function buildContainersWhere(
+  filter: ContainersSqlFilter,
+  includeCursor: boolean,
+): { whereClause: string; params: unknown[]; needsExpedienteJoin: boolean } {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  const needsExpedienteJoin = Boolean(filter.customsAgentId);
+
+  if (filter.warehouseId) {
+    params.push(filter.warehouseId);
+    conditions.push(`c.warehouse_id = $${params.length}::uuid`);
+  }
+  if (filter.expedienteId) {
+    params.push(filter.expedienteId);
+    conditions.push(`c.expediente_id = $${params.length}::uuid`);
+  }
+  if (filter.customsAgentId) {
+    params.push(filter.customsAgentId);
+    conditions.push(`e.customs_agent_id = $${params.length}::uuid`);
+  }
+  if (filter.status) {
+    params.push(filter.status);
+    conditions.push(`c.status = $${params.length}`);
+  }
+  if (filter.customsChannel) {
+    if (filter.customsChannel === 'NONE') {
+      conditions.push('c.customs_channel IS NULL');
+    } else {
+      params.push(filter.customsChannel);
+      conditions.push(`c.customs_channel = $${params.length}`);
+    }
+  }
+  if (filter.search) {
+    params.push(`%${filter.search}%`);
+    conditions.push(`(c.siglas || ' ' || c.expected_seal_code) ILIKE $${params.length}`);
+  }
+  if (includeCursor && filter.cursor) {
+    params.push(filter.cursor);
+    const op = filter.sortOrder === 'asc' ? '>' : '<';
+    conditions.push(`c.id ${op} $${params.length}::uuid`);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+    needsExpedienteJoin,
+  };
+}
+
+export function buildFindAllContainersQuery(filter: ContainersSqlFilter & { limit: number }): {
+  sql: string;
+  params: unknown[];
+} {
+  const dir = filter.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const { whereClause, params, needsExpedienteJoin } = buildContainersWhere(filter, true);
+  params.push(filter.limit);
+  const limitParam = `$${params.length}`;
+  const joinClause = needsExpedienteJoin
+    ? 'INNER JOIN expedientes e ON e.id = c.expediente_id'
+    : '';
+
+  const sql = `
+    WITH page AS (
+      SELECT c.*
+      FROM containers c
+      ${joinClause}
+      ${whereClause}
+      ORDER BY c.id ${dir}
+      LIMIT ${limitParam}
+    )
+    SELECT ${CONTAINER_SELECT_ALIASED}
+    FROM page c
+    ORDER BY c.id ${dir}
+  `;
+
+  return { sql, params };
+}
+
+export function buildCountContainersSummaryQuery(filter: ContainersSqlFilter): {
+  sql: string;
+  params: unknown[];
+} {
+  const { whereClause, params, needsExpedienteJoin } = buildContainersWhere(filter, false);
+  const joinClause = needsExpedienteJoin
+    ? 'INNER JOIN expedientes e ON e.id = c.expediente_id'
+    : '';
+  const isUnfilteredWarehouse =
+    !filter.expedienteId &&
+    !filter.customsAgentId &&
+    !filter.status &&
+    !filter.customsChannel &&
+    !filter.search;
+
+  const discrepancyExpr = isUnfilteredWarehouse
+    ? filter.warehouseId
+      ? `(SELECT COUNT(DISTINCT d.container_id)::int FROM receipt_discrepancies d WHERE d.warehouse_id = $1::uuid)`
+      : `(SELECT COUNT(DISTINCT d.container_id)::int FROM receipt_discrepancies d)`
+    : `COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id))::int`;
+
+  const sql = `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE c.status IN ('IN_YARD', 'IN_INSPECTION'))::int AS in_yard,
+      COUNT(*) FILTER (
+        WHERE c.received_at IS NOT NULL
+          AND c.status IN ('IN_YARD', 'IN_INSPECTION')
+          AND c.received_at <= NOW() - INTERVAL '21 days'
+      )::int AS over_free_days,
+      ${discrepancyExpr} AS with_discrepancy
+    FROM containers c
+    ${joinClause}
+    ${whereClause}
+  `;
+
+  return { sql, params };
+}

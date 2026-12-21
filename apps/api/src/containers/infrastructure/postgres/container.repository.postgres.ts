@@ -14,7 +14,11 @@ import type {
   ListContainersFilter,
   ReceiveContainerInput,
 } from '../../application/ports/i-container-repository.interface';
-import { CONTAINER_SQL } from './constants/container.postgres-constants';
+import {
+  buildCountContainersSummaryQuery,
+  buildFindAllContainersQuery,
+  CONTAINER_SQL,
+} from './constants/container.postgres-constants';
 
 interface ContainerRow {
   id: string;
@@ -100,6 +104,7 @@ export class PostgresContainerRepository implements IContainerRepository {
           record.merchandiseType,
           record.expectedSealCode,
         ]);
+        this.summaryCache.clear();
         return mapContainerRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
@@ -120,21 +125,8 @@ export class PostgresContainerRepository implements IContainerRepository {
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const querySql =
-          filter.sortOrder === 'asc' ? CONTAINER_SQL.FIND_ALL_ASC : CONTAINER_SQL.FIND_ALL_DESC;
-        const baseParams = [
-          filter.warehouseId ?? null,
-          filter.expedienteId ?? null,
-          filter.customsAgentId ?? null,
-          filter.status ?? null,
-          filter.customsChannel ?? null,
-          filter.search ?? null,
-        ];
-        const rowsPromise = this.db.query<ContainerRow>(querySql, [
-          ...baseParams,
-          filter.cursor ?? null,
-          limit + 1,
-        ]);
+        const rowsQuery = buildFindAllContainersQuery({ ...filter, limit: limit + 1 });
+        const rowsPromise = this.db.query<ContainerRow>(rowsQuery.sql, rowsQuery.params);
 
         const summaryCacheKey =
           !filter.cursor &&
@@ -146,29 +138,16 @@ export class PostgresContainerRepository implements IContainerRepository {
             : null;
         const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
 
-        const useSimpleSummary = !filter.customsAgentId;
-        const summaryPromise =
-          filter.cursor || cachedSummary
-            ? Promise.resolve(null)
-            : useSimpleSummary
-              ? this.db.query<{
-                  total: number;
-                  in_yard: number;
-                  over_free_days: number;
-                  with_discrepancy: number;
-                }>(CONTAINER_SQL.COUNT_SUMMARY_SIMPLE, [
-                  filter.warehouseId ?? null,
-                  filter.expedienteId ?? null,
-                  filter.status ?? null,
-                  filter.customsChannel ?? null,
-                  filter.search ?? null,
-                ])
-              : this.db.query<{
-                  total: number;
-                  in_yard: number;
-                  over_free_days: number;
-                  with_discrepancy: number;
-                }>(CONTAINER_SQL.COUNT_SUMMARY, baseParams);
+        const summaryQuery =
+          filter.cursor || cachedSummary ? null : buildCountContainersSummaryQuery(filter);
+        const summaryPromise = summaryQuery
+          ? this.db.query<{
+              total: number;
+              in_yard: number;
+              over_free_days: number;
+              with_discrepancy: number;
+            }>(summaryQuery.sql, summaryQuery.params)
+          : Promise.resolve(null);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
         const hasMore = rowsRes.rows.length > limit;
@@ -224,6 +203,7 @@ export class PostgresContainerRepository implements IContainerRepository {
             input.observedSealCode,
             Boolean(input.discrepancy),
           ]);
+          this.summaryCache.clear();
           return mapContainerRow(res.rows[0]);
         }),
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('receiveInYard')),

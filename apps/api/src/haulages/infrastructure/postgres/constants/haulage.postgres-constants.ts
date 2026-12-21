@@ -57,116 +57,6 @@ export const HAULAGE_SQL = {
     INNER JOIN containers c ON c.id = h.container_id
     WHERE h.id = $1
   `,
-  FIND_ALL_DESC: `
-    SELECT
-      h.id,
-      h.warehouse_id,
-      h.container_id,
-      c.siglas AS container_siglas,
-      h.carrier_type,
-      h.carrier_name,
-      h.truck_plate,
-      h.driver_name,
-      h.origin,
-      h.scheduled_at,
-      h.agreed_cost_usd::float8 AS agreed_cost_usd,
-      h.status,
-      h.departed_at,
-      h.loaded_at,
-      h.returning_at,
-      h.arrived_at_yard_at,
-      h.created_at,
-      h.updated_at
-    FROM haulages h
-    INNER JOIN containers c ON c.id = h.container_id
-    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
-      AND ($2::text IS NULL OR h.carrier_type = $2)
-      AND ($3::text IS NULL OR h.status = $3)
-      AND (
-        $4::text IS NULL
-        OR c.siglas ILIKE '%' || $4 || '%'
-        OR h.truck_plate ILIKE '%' || $4 || '%'
-        OR h.driver_name ILIKE '%' || $4 || '%'
-        OR h.carrier_name ILIKE '%' || $4 || '%'
-      )
-      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
-      AND ($6::uuid IS NULL OR h.id < $6)
-    ORDER BY h.id DESC
-    LIMIT $7
-  `,
-  FIND_ALL_ASC: `
-    SELECT
-      h.id,
-      h.warehouse_id,
-      h.container_id,
-      c.siglas AS container_siglas,
-      h.carrier_type,
-      h.carrier_name,
-      h.truck_plate,
-      h.driver_name,
-      h.origin,
-      h.scheduled_at,
-      h.agreed_cost_usd::float8 AS agreed_cost_usd,
-      h.status,
-      h.departed_at,
-      h.loaded_at,
-      h.returning_at,
-      h.arrived_at_yard_at,
-      h.created_at,
-      h.updated_at
-    FROM haulages h
-    INNER JOIN containers c ON c.id = h.container_id
-    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
-      AND ($2::text IS NULL OR h.carrier_type = $2)
-      AND ($3::text IS NULL OR h.status = $3)
-      AND (
-        $4::text IS NULL
-        OR c.siglas ILIKE '%' || $4 || '%'
-        OR h.truck_plate ILIKE '%' || $4 || '%'
-        OR h.driver_name ILIKE '%' || $4 || '%'
-        OR h.carrier_name ILIKE '%' || $4 || '%'
-      )
-      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
-      AND ($6::uuid IS NULL OR h.id > $6)
-    ORDER BY h.id ASC
-    LIMIT $7
-  `,
-  COUNT_SUMMARY_SIMPLE: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
-      COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
-      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'OWN' AND h.status = 'ARRIVED_AT_YARD'), 0)::float8 AS own_usd,
-      COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
-      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
-    FROM haulages h
-    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
-      AND ($2::text IS NULL OR h.carrier_type = $2)
-      AND ($3::text IS NULL OR h.status = $3)
-      AND ($4::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $4::date)
-  `,
-  COUNT_SUMMARY: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
-      COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
-      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'OWN' AND h.status = 'ARRIVED_AT_YARD'), 0)::float8 AS own_usd,
-      COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
-      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
-    FROM haulages h
-    INNER JOIN containers c ON c.id = h.container_id
-    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
-      AND ($2::text IS NULL OR h.carrier_type = $2)
-      AND ($3::text IS NULL OR h.status = $3)
-      AND (
-        $4::text IS NULL
-        OR c.siglas ILIKE '%' || $4 || '%'
-        OR h.truck_plate ILIKE '%' || $4 || '%'
-        OR h.driver_name ILIKE '%' || $4 || '%'
-        OR h.carrier_name ILIKE '%' || $4 || '%'
-      )
-      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
-  `,
   ADVANCE_MILESTONE: `
     UPDATE haulages
     SET status = $2,
@@ -226,3 +116,144 @@ export const HAULAGE_SQL = {
     ORDER BY total_usd DESC, carrier_name ASC
   `,
 } as const;
+
+export interface HaulagesSqlFilter {
+  warehouseId?: string;
+  carrierType?: string;
+  status?: string;
+  search?: string;
+  date?: string;
+  cursor?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+}
+
+function buildHaulagesWhere(
+  filter: HaulagesSqlFilter,
+  includeCursor: boolean,
+): { whereClause: string; params: unknown[]; needsContainerJoin: boolean } {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  const needsContainerJoin = Boolean(filter.search);
+
+  if (filter.warehouseId) {
+    params.push(filter.warehouseId);
+    conditions.push(`h.warehouse_id = $${params.length}::uuid`);
+  }
+  if (filter.carrierType) {
+    params.push(filter.carrierType);
+    conditions.push(`h.carrier_type = $${params.length}`);
+  }
+  if (filter.status) {
+    params.push(filter.status);
+    conditions.push(`h.status = $${params.length}`);
+  }
+  if (filter.search) {
+    params.push(`%${filter.search}%`);
+    const p = `$${params.length}`;
+    conditions.push(
+      `((h.truck_plate || ' ' || h.driver_name || ' ' || h.carrier_name) ILIKE ${p} OR c.siglas ILIKE ${p})`,
+    );
+  }
+  if (filter.date) {
+    params.push(filter.date);
+    conditions.push(
+      `(h.created_at AT TIME ZONE 'America/Caracas')::date = $${params.length}::date`,
+    );
+  }
+  if (includeCursor && filter.cursor) {
+    params.push(filter.cursor);
+    const op = filter.sortOrder === 'asc' ? '>' : '<';
+    conditions.push(`h.id ${op} $${params.length}::uuid`);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+    needsContainerJoin,
+  };
+}
+
+export function buildFindAllHaulagesQuery(filter: HaulagesSqlFilter & { limit: number }): {
+  sql: string;
+  params: unknown[];
+} {
+  const dir = filter.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const { whereClause, params, needsContainerJoin } = buildHaulagesWhere(filter, true);
+  params.push(filter.limit);
+  const limitParam = `$${params.length}`;
+  const pageJoin = needsContainerJoin ? 'INNER JOIN containers c ON c.id = h.container_id' : '';
+
+  const sql = `
+    WITH page AS (
+      SELECT
+        h.id,
+        h.warehouse_id,
+        h.container_id,
+        h.carrier_type,
+        h.carrier_name,
+        h.truck_plate,
+        h.driver_name,
+        h.origin,
+        h.scheduled_at,
+        h.agreed_cost_usd,
+        h.status,
+        h.departed_at,
+        h.loaded_at,
+        h.returning_at,
+        h.arrived_at_yard_at,
+        h.created_at,
+        h.updated_at
+      FROM haulages h
+      ${pageJoin}
+      ${whereClause}
+      ORDER BY h.id ${dir}
+      LIMIT ${limitParam}
+    )
+    SELECT
+      p.id,
+      p.warehouse_id,
+      p.container_id,
+      c.siglas AS container_siglas,
+      p.carrier_type,
+      p.carrier_name,
+      p.truck_plate,
+      p.driver_name,
+      p.origin,
+      p.scheduled_at,
+      p.agreed_cost_usd::float8 AS agreed_cost_usd,
+      p.status,
+      p.departed_at,
+      p.loaded_at,
+      p.returning_at,
+      p.arrived_at_yard_at,
+      p.created_at,
+      p.updated_at
+    FROM page p
+    INNER JOIN containers c ON c.id = p.container_id
+    ORDER BY p.id ${dir}
+  `;
+
+  return { sql, params };
+}
+
+export function buildCountHaulagesSummaryQuery(filter: HaulagesSqlFilter): {
+  sql: string;
+  params: unknown[];
+} {
+  const { whereClause, params, needsContainerJoin } = buildHaulagesWhere(filter, false);
+  const joinClause = needsContainerJoin ? 'INNER JOIN containers c ON c.id = h.container_id' : '';
+  const sql = `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'OWN' AND h.status = 'ARRIVED_AT_YARD'), 0)::float8 AS own_usd,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
+    FROM haulages h
+    ${joinClause}
+    ${whereClause}
+  `;
+  return { sql, params };
+}

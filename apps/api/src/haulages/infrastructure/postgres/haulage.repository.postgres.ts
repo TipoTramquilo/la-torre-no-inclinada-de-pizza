@@ -18,7 +18,11 @@ import type {
   IHaulageRepository,
   ListHaulagesFilter,
 } from '../../application/ports/i-haulage-repository.interface';
-import { HAULAGE_SQL } from './constants/haulage.postgres-constants';
+import {
+  buildCountHaulagesSummaryQuery,
+  buildFindAllHaulagesQuery,
+  HAULAGE_SQL,
+} from './constants/haulage.postgres-constants';
 
 interface HaulageRow {
   id: string;
@@ -100,6 +104,7 @@ export class PostgresHaulageRepository implements IHaulageRepository {
           record.scheduledAt,
           record.agreedCostUsd,
         ]);
+        this.summaryCache.clear();
         return mapHaulageRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
@@ -121,49 +126,28 @@ export class PostgresHaulageRepository implements IHaulageRepository {
       async () => {
         const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
         const includeSummary = !filter.cursor;
-        const baseParams = [
-          filter.warehouseId ?? null,
-          filter.carrierType ?? null,
-          filter.status ?? null,
-          filter.search ?? null,
-          filter.date ?? null,
-        ];
-
-        const querySql =
-          filter.sortOrder === 'asc' ? HAULAGE_SQL.FIND_ALL_ASC : HAULAGE_SQL.FIND_ALL_DESC;
         const summaryCacheKey =
           includeSummary && !filter.carrierType && !filter.status && !filter.search && !filter.date
             ? (filter.warehouseId ?? '')
             : null;
         const cachedSummary =
           summaryCacheKey !== null ? this.summaryCache.get(summaryCacheKey) : undefined;
-        const useSimpleSummary = !filter.search;
+
+        const rowsQuery = buildFindAllHaulagesQuery({ ...filter, limit: limit + 1 });
+        const summaryQuery =
+          includeSummary && !cachedSummary ? buildCountHaulagesSummaryQuery(filter) : null;
 
         const [pageRes, summaryRes] = await Promise.all([
-          this.db.query<HaulageRow>(querySql, [...baseParams, filter.cursor ?? null, limit + 1]),
-          includeSummary && !cachedSummary
-            ? useSimpleSummary
-              ? this.db.query<{
-                  total: number;
-                  active: number;
-                  own: number;
-                  own_usd: number;
-                  third_party: number;
-                  third_party_usd: number;
-                }>(HAULAGE_SQL.COUNT_SUMMARY_SIMPLE, [
-                  filter.warehouseId ?? null,
-                  filter.carrierType ?? null,
-                  filter.status ?? null,
-                  filter.date ?? null,
-                ])
-              : this.db.query<{
-                  total: number;
-                  active: number;
-                  own: number;
-                  own_usd: number;
-                  third_party: number;
-                  third_party_usd: number;
-                }>(HAULAGE_SQL.COUNT_SUMMARY, baseParams)
+          this.db.query<HaulageRow>(rowsQuery.sql, rowsQuery.params),
+          summaryQuery
+            ? this.db.query<{
+                total: number;
+                active: number;
+                own: number;
+                own_usd: number;
+                third_party: number;
+                third_party_usd: number;
+              }>(summaryQuery.sql, summaryQuery.params)
             : Promise.resolve(null),
         ]);
 
