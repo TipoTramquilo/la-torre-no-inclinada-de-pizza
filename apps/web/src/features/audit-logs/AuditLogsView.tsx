@@ -6,7 +6,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const RESOURCE_FILTER_LABELS: Record<string, string> = {
   ALL: 'Todos',

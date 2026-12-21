@@ -27,7 +27,7 @@ import { formatInt } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 import { useFilePicker } from '@/shared/ui/use-file-picker';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());

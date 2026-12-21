@@ -39,7 +39,7 @@ const STATUS_LABELS: Record<PreliquidationStatus, string> = {
   CANCELLED: 'Anulada',
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();

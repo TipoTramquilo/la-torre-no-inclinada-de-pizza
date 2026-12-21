@@ -38,7 +38,7 @@ import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-erro
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',

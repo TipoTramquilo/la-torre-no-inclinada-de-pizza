@@ -124,7 +124,7 @@ interface ExpedientesViewProps {
   defaultWarehouseId?: string;
 }
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export function ExpedientesView({
   isAuthenticated,

@@ -85,7 +85,7 @@ const registerContainerSchema = z.object({
 
 type RegisterContainerFormValues = z.infer<typeof registerContainerSchema>;
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();

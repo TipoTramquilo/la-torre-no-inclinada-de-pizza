@@ -32,7 +32,7 @@ import type {
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { useFilePicker } from '@/shared/ui/use-file-picker';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
