@@ -29,6 +29,10 @@ export interface PositioningBatchContract {
   createdAt: string;
 }
 
+export interface PositioningBatchDetailContract extends PositioningBatchContract {
+  items: PositioningItemContract[];
+}
+
 export interface PositioningBatchesPageSummaryContract {
   totalBatches: number;
   totalMatched: number;

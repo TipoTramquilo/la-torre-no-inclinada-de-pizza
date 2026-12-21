@@ -33,6 +33,7 @@ export type {
   ExpedientesPageSummaryContract,
   ExpedientesPageContract,
   ConsolidatedRequestGroupContract,
+  ConsolidatedContainerItemContract,
 } from './expedientes.js';
 export type {
   ReceiptDiscrepancyContract,
@@ -78,6 +79,7 @@ export type {
   AssignCustomsChannelResultContract,
   PositioningItemContract,
   PositioningBatchContract,
+  PositioningBatchDetailContract,
   PositioningBatchesPageSummaryContract,
   PositioningBatchesPageContract,
 } from './customs-channel.js';

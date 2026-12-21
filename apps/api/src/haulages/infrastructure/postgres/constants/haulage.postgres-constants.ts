@@ -81,9 +81,10 @@ export const HAULAGE_SQL = {
         OR h.driver_name ILIKE '%' || $4 || '%'
         OR h.carrier_name ILIKE '%' || $4 || '%'
       )
-      AND ($5::uuid IS NULL OR h.id < $5)
+      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
+      AND ($6::uuid IS NULL OR h.id < $6)
     ORDER BY h.id DESC
-    LIMIT $6
+    LIMIT $7
   `,
   FIND_ALL_ASC: `
     SELECT
@@ -115,9 +116,10 @@ export const HAULAGE_SQL = {
         OR h.driver_name ILIKE '%' || $4 || '%'
         OR h.carrier_name ILIKE '%' || $4 || '%'
       )
-      AND ($5::uuid IS NULL OR h.id > $5)
+      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
+      AND ($6::uuid IS NULL OR h.id > $6)
     ORDER BY h.id ASC
-    LIMIT $6
+    LIMIT $7
   `,
   COUNT_SUMMARY: `
     SELECT
@@ -138,6 +140,7 @@ export const HAULAGE_SQL = {
         OR h.driver_name ILIKE '%' || $4 || '%'
         OR h.carrier_name ILIKE '%' || $4 || '%'
       )
+      AND ($5::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $5::date)
   `,
   ADVANCE_MILESTONE: `
     UPDATE haulages

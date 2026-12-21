@@ -100,6 +100,7 @@ export class PostgresHaulageRepository implements IHaulageRepository {
           filter.carrierType ?? null,
           filter.status ?? null,
           filter.search ?? null,
+          filter.date ?? null,
         ];
 
         const querySql =

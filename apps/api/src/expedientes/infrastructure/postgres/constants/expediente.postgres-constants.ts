@@ -237,6 +237,28 @@ export const EXPEDIENTE_SQL = {
     WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
       AND e.status IN ('OPEN', 'CONSOLIDATED', 'SENIAT_SUBMITTED')
     GROUP BY e.vessel_name, e.voyage_number, e.shipping_line
-    ORDER BY e.vessel_name ASC, e.voyage_number ASC
+    ORDER BY COUNT(c.id) DESC, e.vessel_name ASC, e.voyage_number ASC
+    LIMIT 100
+  `,
+  FIND_CONSOLIDATED_CONTAINERS: `
+    SELECT
+      e.id AS expediente_id,
+      e.correlative,
+      e.master_bl,
+      e.consignee_name,
+      e.cargo_type,
+      e.seniat_request_number,
+      c.id AS container_id,
+      c.siglas,
+      c.expected_seal_code,
+      c.status AS container_status
+    FROM expedientes e
+    LEFT JOIN containers c ON c.expediente_id = e.id
+    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
+      AND e.vessel_name = $2
+      AND e.voyage_number = $3
+      AND e.status IN ('OPEN', 'CONSOLIDATED', 'SENIAT_SUBMITTED')
+    ORDER BY e.correlative ASC, c.siglas ASC NULLS LAST
+    LIMIT 500
   `,
 } as const;

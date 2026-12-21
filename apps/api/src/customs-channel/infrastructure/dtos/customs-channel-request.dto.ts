@@ -26,3 +26,9 @@ export const GetPositioningBatchesSchema = z.strictObject({
 });
 
 export type GetPositioningBatchesDTO = z.infer<typeof GetPositioningBatchesSchema>;
+
+export const PositioningBatchParamsSchema = z.strictObject({
+  batchId: z.uuid('El ID del lote debe ser un UUID válido.'),
+});
+
+export type PositioningBatchParamsDTO = z.infer<typeof PositioningBatchParamsSchema>;

@@ -1,6 +1,11 @@
 import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
-import type { CargoType, EntryModality, ExpedienteStatus } from '@almacen/contracts';
+import type {
+  CargoType,
+  ConsolidatedContainerItemContract,
+  EntryModality,
+  ExpedienteStatus,
+} from '@almacen/contracts';
 
 export interface HouseBlRecord {
   id: string;
@@ -94,4 +99,9 @@ export interface IExpedienteRepository {
   findConsolidatedGroups(
     warehouseId?: string,
   ): Promise<Either<ErrorData, ConsolidatedRequestGroup[]>>;
+  findConsolidatedContainers(filter: {
+    warehouseId?: string;
+    vesselName: string;
+    voyageNumber: string;
+  }): Promise<Either<ErrorData, ConsolidatedContainerItemContract[]>>;
 }

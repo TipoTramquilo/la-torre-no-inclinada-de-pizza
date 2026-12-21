@@ -2,7 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type { CargoType, EntryModality, ExpedienteStatus } from '@almacen/contracts';
+import type {
+  CargoType,
+  ConsolidatedContainerItemContract,
+  EntryModality,
+  ExpedienteStatus,
+} from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   ConsolidatedRequestGroup,
@@ -237,6 +242,46 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
         }));
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findConsolidatedGroups')),
+    );
+  }
+
+  public findConsolidatedContainers(filter: {
+    warehouseId?: string;
+    vesselName: string;
+    voyageNumber: string;
+  }): Promise<Either<ErrorData, ConsolidatedContainerItemContract[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          expediente_id: string;
+          correlative: string;
+          master_bl: string;
+          consignee_name: string;
+          cargo_type: CargoType;
+          seniat_request_number: string | null;
+          container_id: string | null;
+          siglas: string | null;
+          expected_seal_code: string | null;
+          container_status: string | null;
+        }>(EXPEDIENTE_SQL.FIND_CONSOLIDATED_CONTAINERS, [
+          filter.warehouseId ?? null,
+          filter.vesselName,
+          filter.voyageNumber,
+        ]);
+        return res.rows.map((r) => ({
+          expedienteId: r.expediente_id,
+          correlative: r.correlative,
+          masterBl: r.master_bl,
+          consigneeName: r.consignee_name,
+          cargoType: r.cargo_type,
+          seniatRequestNumber: r.seniat_request_number,
+          containerId: r.container_id,
+          siglas: r.siglas,
+          expectedSealCode: r.expected_seal_code,
+          containerStatus: r.container_status,
+        }));
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findConsolidatedContainers')),
     );
   }
 

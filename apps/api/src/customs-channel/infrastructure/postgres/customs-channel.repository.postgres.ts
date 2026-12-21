@@ -2,13 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type { ContainerStatus, CustomsChannel } from '@almacen/contracts';
+import type { ContainerStatus, CustomsChannel, PositioningItemStatus } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   ContainerChannelState,
   CreatePositioningBatchInput,
   ICustomsChannelRepository,
   ListPositioningBatchesFilter,
+  PositioningBatchDetailRecord,
   PositioningBatchesPageResult,
   PositioningBatchRecord,
 } from '../../application/ports/i-customs-channel-repository.interface';
@@ -209,6 +210,45 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('listPositioningBatches')),
+    );
+  }
+
+  public findPositioningBatchDetail(
+    batchId: string,
+  ): Promise<Either<ErrorData, PositioningBatchDetailRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const [batchRes, itemsRes] = await Promise.all([
+          this.db.query<BatchRow>(CUSTOMS_CHANNEL_SQL.FIND_BATCH_BY_ID, [batchId]),
+          this.db.query<{
+            id: string;
+            siglas: string;
+            container_id: string | null;
+            match_status: PositioningItemStatus;
+          }>(CUSTOMS_CHANNEL_SQL.FIND_BATCH_ITEMS, [batchId]),
+        ]);
+
+        const b = batchRes.rows[0];
+        if (!b) return undefined;
+
+        return {
+          id: b.id,
+          warehouseId: b.warehouse_id,
+          scheduledFor: b.scheduled_for,
+          sourceFileName: b.source_file_name,
+          totalRequested: b.total_requested,
+          matchedInYard: b.matched_in_yard,
+          notInYard: b.not_in_yard,
+          createdAt: new Date(b.created_at),
+          items: itemsRes.rows.map((i) => ({
+            id: i.id,
+            siglas: i.siglas,
+            containerId: i.container_id,
+            matchStatus: i.match_status,
+          })),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findPositioningBatchDetail')),
     );
   }
 

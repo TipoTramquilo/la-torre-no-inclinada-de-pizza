@@ -11,3 +11,11 @@ export const GetExpedientesSchema = z.strictObject({
 });
 
 export type GetExpedientesDTO = z.infer<typeof GetExpedientesSchema>;
+
+export const GetConsolidatedContainersSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  vesselName: z.string().trim().min(1).max(140),
+  voyageNumber: z.string().trim().min(1).max(60),
+});
+
+export type GetConsolidatedContainersDTO = z.infer<typeof GetConsolidatedContainersSchema>;

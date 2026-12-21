@@ -24,8 +24,12 @@ import { AttachHouseBlCommand } from '../../application/commands/attach-house-bl
 import { RegisterSeniatRequestCommand } from '../../application/commands/register-seniat-request/register-seniat-request.command';
 import { ListExpedientesQuery } from '../../application/queries/list-expedientes/list-expedientes.query';
 import { ListConsolidatedRequestsQuery } from '../../application/queries/list-consolidated-requests/list-consolidated-requests.query';
+import { ListConsolidatedContainersQuery } from '../../application/queries/list-consolidated-containers/list-consolidated-containers.query';
 import { GetExpedienteByIdQuery } from '../../application/queries/get-expediente-by-id/get-expediente-by-id.query';
-import type { ConsolidatedRequestGroupContract } from '@almacen/contracts';
+import type {
+  ConsolidatedContainerItemContract,
+  ConsolidatedRequestGroupContract,
+} from '@almacen/contracts';
 import type {
   AttachHouseBlResponse,
   CreateExpedienteResponse,
@@ -47,7 +51,12 @@ import {
   RegisterSeniatRequestSchema,
   type RegisterSeniatRequestDTO,
 } from '../dtos/register-seniat-request.dto';
-import { GetExpedientesSchema, type GetExpedientesDTO } from '../dtos/get-expedientes.dto';
+import {
+  GetConsolidatedContainersSchema,
+  GetExpedientesSchema,
+  type GetConsolidatedContainersDTO,
+  type GetExpedientesDTO,
+} from '../dtos/get-expedientes.dto';
 import { ExpedienteParamsSchema, type ExpedienteParamsDTO } from '../dtos/expediente.params.dto';
 
 @Controller('expedientes')
@@ -82,6 +91,22 @@ export class ExpedientesController {
   ): Promise<Either<ErrorData, ConsolidatedRequestGroupContract[]>> {
     return this.queryBus.execute<ListConsolidatedRequestsQuery, ConsolidatedRequestGroupContract[]>(
       new ListConsolidatedRequestsQuery(query.warehouseId),
+    );
+  }
+
+  @Get('consolidated-requests/containers')
+  public listConsolidatedContainers(
+    @ZodQuery(GetConsolidatedContainersSchema) query: GetConsolidatedContainersDTO,
+  ): Promise<Either<ErrorData, ConsolidatedContainerItemContract[]>> {
+    return this.queryBus.execute<
+      ListConsolidatedContainersQuery,
+      ConsolidatedContainerItemContract[]
+    >(
+      new ListConsolidatedContainersQuery({
+        warehouseId: query.warehouseId,
+        vesselName: query.vesselName,
+        voyageNumber: query.voyageNumber,
+      }),
     );
   }
 

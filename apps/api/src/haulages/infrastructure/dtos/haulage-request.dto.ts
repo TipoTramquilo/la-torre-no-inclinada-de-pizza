@@ -29,6 +29,10 @@ export const GetHaulagesSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   carrierType: z.enum(CARRIER_TYPES).optional(),
   status: z.enum(HAULAGE_STATUSES).optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD.')
+    .optional(),
   sortOrder: z.enum(['desc', 'asc']).default('desc'),
   search: z.string().trim().max(120).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),

@@ -4,6 +4,7 @@ import type {
   ContainerStatus,
   CustomsChannel,
   PositioningBatchesPageSummaryContract,
+  PositioningItemContract,
 } from '@almacen/contracts';
 
 export interface ContainerChannelState {
@@ -47,6 +48,10 @@ export interface PositioningBatchesPageResult {
   summary?: PositioningBatchesPageSummaryContract;
 }
 
+export interface PositioningBatchDetailRecord extends PositioningBatchRecord {
+  items: PositioningItemContract[];
+}
+
 export interface ICustomsChannelRepository {
   findContainerState(
     containerId: string,
@@ -62,4 +67,7 @@ export interface ICustomsChannelRepository {
   listPositioningBatches(
     filter: ListPositioningBatchesFilter,
   ): Promise<Either<ErrorData, PositioningBatchesPageResult>>;
+  findPositioningBatchDetail(
+    batchId: string,
+  ): Promise<Either<ErrorData, PositioningBatchDetailRecord | undefined>>;
 }

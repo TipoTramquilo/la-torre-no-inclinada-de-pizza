@@ -25,6 +25,7 @@ describe('AssignCustomsChannelHandler (RF-20 — Semáforo Aduanero)', () => {
       ),
       createPositioningBatch: vi.fn<ICustomsChannelRepository['createPositioningBatch']>(),
       listPositioningBatches: vi.fn<ICustomsChannelRepository['listPositioningBatches']>(),
+      findPositioningBatchDetail: vi.fn<ICustomsChannelRepository['findPositioningBatchDetail']>(),
     };
     return new AssignCustomsChannelHandler(repo);
   };

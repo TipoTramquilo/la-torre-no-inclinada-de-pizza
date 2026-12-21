@@ -3,11 +3,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ChevronLeft, ChevronRight, Eye, FileText, Plus, Search, Upload, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  FileText,
+  ListChecks,
+  Plus,
+  Printer,
+  Search,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   CARGO_TYPES,
   ENTRY_MODALITIES,
   EXPEDIENTE_STATUSES,
+  type ConsolidatedContainerItemContract,
+  type ConsolidatedRequestGroupContract,
   type ContainersPageContract,
   type ContainerStatus,
   type ExpedienteContract,
@@ -31,6 +45,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { KpiValueSkeleton, ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
+import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
 const STATUS_LABELS: Record<ExpedienteStatus, string> = {
   OPEN: 'Abierto',
@@ -114,6 +129,9 @@ export function ExpedientesView({
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [consolidatedOpen, setConsolidatedOpen] = useState(false);
+  const [selectedVesselGroup, setSelectedVesselGroup] =
+    useState<ConsolidatedRequestGroupContract | null>(null);
   const [selectedExpedienteId, setSelectedExpedienteId] = useState<string | null>(null);
   const [docKind, setDocKind] = useState<DocumentKind>('LETTER');
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -201,6 +219,38 @@ export function ExpedientesView({
       return apiClient.get<ExpedientesPageContract>(`/expedientes?${params.toString()}`, signal);
     },
     enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const consolidatedGroupsQuery = useQuery({
+    queryKey: ['expedientes', 'consolidated-requests'],
+    queryFn: ({ signal }) =>
+      apiClient.get<ConsolidatedRequestGroupContract[]>(
+        '/expedientes/consolidated-requests',
+        signal,
+      ),
+    enabled: isAuthenticated && consolidatedOpen,
+    retry: false,
+  });
+
+  const consolidatedContainersQuery = useQuery({
+    queryKey: [
+      'expedientes',
+      'consolidated-containers',
+      selectedVesselGroup?.vesselName ?? '',
+      selectedVesselGroup?.voyageNumber ?? '',
+    ],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        vesselName: selectedVesselGroup?.vesselName ?? '',
+        voyageNumber: selectedVesselGroup?.voyageNumber ?? '',
+      });
+      return apiClient.get<ConsolidatedContainerItemContract[]>(
+        `/expedientes/consolidated-requests/containers?${params.toString()}`,
+        signal,
+      );
+    },
+    enabled: isAuthenticated && consolidatedOpen && Boolean(selectedVesselGroup),
     retry: false,
   });
 
@@ -373,17 +423,32 @@ export function ExpedientesView({
             </select>
           </div>
 
-          <button
-            type="button"
-            disabled={!isAuthenticated}
-            onClick={() => {
-              setModalOpen(true);
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Nuevo Expediente</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setSelectedVesselGroup(null);
+                setConsolidatedOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+              <span>Solicitud Consolidada SENIAT</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setModalOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nuevo Expediente</span>
+            </button>
+          </div>
         </div>
 
         {!isAuthenticated ? (
@@ -902,6 +967,226 @@ export function ExpedientesView({
                     </div>
                   </div>
                 )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Modal Solicitud Consolidada por Buque para SENIAT (RF-02) */}
+      {consolidatedOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+        >
+          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Solicitud Consolidada de Servicios · SENIAT (RF-02)
+                </h3>
+                <p className="text-[11px] text-muted">
+                  Selecciona un buque y viaje para generar el listado consolidado de contenedores.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar solicitud consolidada"
+                onClick={() => {
+                  setConsolidatedOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {consolidatedGroupsQuery.isLoading ? (
+              <TableSkeleton rows={5} columns={5} />
+            ) : consolidatedGroupsQuery.isError ? (
+              <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
+                {consolidatedGroupsQuery.error instanceof ApiProblemError
+                  ? consolidatedGroupsQuery.error.detail
+                  : 'No se pudieron cargar los buques consolidados (requiere rol Operaciones o Administración).'}
+              </div>
+            ) : !selectedVesselGroup ? (
+              <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                      <th className="px-3 py-2">Buque</th>
+                      <th className="px-3 py-2">Viaje</th>
+                      <th className="px-3 py-2">Naviera</th>
+                      <th className="px-3 py-2 text-right">Expedientes</th>
+                      <th className="px-3 py-2 text-right">Contenedores</th>
+                      <th className="px-3 py-2 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(consolidatedGroupsQuery.data ?? []).map((g) => (
+                      <tr
+                        key={`${g.vesselName}-${g.voyageNumber}-${g.shippingLine}`}
+                        className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                      >
+                        <td className="px-3 py-2.5 font-semibold text-t1">{g.vesselName}</td>
+                        <td className="px-3 py-2.5 text-t2">{g.voyageNumber}</td>
+                        <td className="px-3 py-2.5 text-t2">{g.shippingLine}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-t1">
+                          {formatInt(g.expedientesCount)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-t1">
+                          {formatInt(g.containersCount)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedVesselGroup(g);
+                            }}
+                            className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[10.5px] font-semibold text-card hover:opacity-90"
+                          >
+                            <span>Generar listado</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl bg-sub px-3 py-2 text-xs">
+                  <div>
+                    <strong className="text-t1">{selectedVesselGroup.vesselName}</strong> · Viaje{' '}
+                    <strong className="text-t1">{selectedVesselGroup.voyageNumber}</strong> ·{' '}
+                    <span className="text-t2">{selectedVesselGroup.shippingLine}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVesselGroup(null);
+                      }}
+                      className="h-7 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub"
+                    >
+                      Cambiar buque
+                    </button>
+                    <button
+                      type="button"
+                      disabled={(consolidatedContainersQuery.data ?? []).length === 0}
+                      onClick={() => {
+                        const rows = consolidatedContainersQuery.data ?? [];
+                        downloadCsvFile(
+                          `solicitud-consolidada-${selectedVesselGroup.vesselName}-${selectedVesselGroup.voyageNumber}.csv`,
+                          [
+                            'Correlativo',
+                            'Master BL',
+                            'Consignatario',
+                            'Tipo Carga',
+                            'Trámite SENIAT',
+                            'Siglas Contenedor',
+                            'Precinto BL',
+                          ],
+                          rows.map((r) => [
+                            r.correlative,
+                            r.masterBl,
+                            r.consigneeName,
+                            r.cargoType === 'FULL' ? 'Full' : 'Consolidada',
+                            r.seniatRequestNumber ?? 'Pendiente',
+                            r.siglas ?? 'Sin contenedor',
+                            r.expectedSealCode ?? '—',
+                          ]),
+                        );
+                      }}
+                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={(consolidatedContainersQuery.data ?? []).length === 0}
+                      onClick={() => {
+                        const rows = consolidatedContainersQuery.data ?? [];
+                        printListDocument({
+                          title: 'Solicitud Consolidada de Servicios — SENIAT',
+                          subtitle: `Buque: ${selectedVesselGroup.vesselName} · Viaje: ${selectedVesselGroup.voyageNumber} · Naviera: ${selectedVesselGroup.shippingLine}`,
+                          meta: [
+                            {
+                              label: 'Expedientes',
+                              value: formatInt(selectedVesselGroup.expedientesCount),
+                            },
+                            {
+                              label: 'Contenedores',
+                              value: formatInt(selectedVesselGroup.containersCount),
+                            },
+                          ],
+                          headers: [
+                            '#',
+                            'Expediente',
+                            'Master BL',
+                            'Consignatario',
+                            'Contenedor',
+                            'Precinto BL',
+                            'Trámite SENIAT',
+                          ],
+                          rows: rows.map((r, idx) => [
+                            idx + 1,
+                            r.correlative,
+                            r.masterBl,
+                            r.consigneeName,
+                            r.siglas ?? '—',
+                            r.expectedSealCode ?? '—',
+                            r.seniatRequestNumber ?? 'Pendiente',
+                          ]),
+                        });
+                      }}
+                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-40"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Imprimir Solicitud</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+                  {consolidatedContainersQuery.isLoading ? (
+                    <div className="p-3">
+                      <TableSkeleton rows={5} columns={5} />
+                    </div>
+                  ) : (
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                          <th className="px-3 py-2">Expediente / MBL</th>
+                          <th className="px-3 py-2">Consignatario</th>
+                          <th className="px-3 py-2">Contenedor</th>
+                          <th className="px-3 py-2">Precinto BL</th>
+                          <th className="px-3 py-2">Trámite SENIAT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(consolidatedContainersQuery.data ?? []).map((r, idx) => (
+                          <tr
+                            key={`${r.expedienteId}-${r.containerId ?? String(idx)}`}
+                            className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                          >
+                            <td className="px-3 py-2">
+                              <span className="block font-semibold text-t1">{r.correlative}</span>
+                              <span className="text-[10px] text-muted">{r.masterBl}</span>
+                            </td>
+                            <td className="px-3 py-2 text-t2">{r.consigneeName}</td>
+                            <td className="px-3 py-2 font-semibold text-t1">{r.siglas ?? '—'}</td>
+                            <td className="px-3 py-2 text-t2">{r.expectedSealCode ?? '—'}</td>
+                            <td className="px-3 py-2 text-t2">
+                              {r.seniatRequestNumber ?? 'Pendiente'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
               </>
             )}
           </div>

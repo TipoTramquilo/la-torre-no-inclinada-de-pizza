@@ -11,6 +11,7 @@ import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/a
 import type {
   AssignCustomsChannelResultContract,
   PositioningBatchContract,
+  PositioningBatchDetailContract,
   PositioningBatchesPageContract,
 } from '@almacen/contracts';
 import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
@@ -21,13 +22,16 @@ import {
 import { AssignCustomsChannelCommand } from '../../application/commands/assign-customs-channel/assign-customs-channel.command';
 import { CreatePositioningBatchCommand } from '../../application/commands/create-positioning-batch/create-positioning-batch.command';
 import { ListPositioningBatchesQuery } from '../../application/queries/list-positioning-batches/list-positioning-batches.query';
+import { GetPositioningBatchDetailQuery } from '../../application/queries/get-positioning-batch-detail/get-positioning-batch-detail.query';
 import {
   AssignCustomsChannelRequestSchema,
   CreatePositioningBatchRequestSchema,
   GetPositioningBatchesSchema,
+  PositioningBatchParamsSchema,
   type AssignCustomsChannelRequestDTO,
   type CreatePositioningBatchRequestDTO,
   type GetPositioningBatchesDTO,
+  type PositioningBatchParamsDTO,
 } from '../dtos/customs-channel-request.dto';
 
 @Controller('customs-channel')
@@ -64,6 +68,15 @@ export class CustomsChannelController {
         limit: query.limit,
         cursor: query.cursor,
       }),
+    );
+  }
+
+  @Get('positioning/:batchId')
+  public getPositioningBatchDetail(
+    @ZodParam(PositioningBatchParamsSchema) params: PositioningBatchParamsDTO,
+  ): Promise<Either<ErrorData, PositioningBatchDetailContract>> {
+    return this.queryBus.execute<GetPositioningBatchDetailQuery, PositioningBatchDetailContract>(
+      new GetPositioningBatchDetailQuery(params.batchId),
     );
   }
 

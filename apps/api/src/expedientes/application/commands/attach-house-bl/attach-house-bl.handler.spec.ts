@@ -39,6 +39,7 @@ describe('AttachHouseBlHandler (RF-05)', () => {
       ),
       updateSeniatRequest: vi.fn<IExpedienteRepository['updateSeniatRequest']>(),
       findConsolidatedGroups: vi.fn<IExpedienteRepository['findConsolidatedGroups']>(),
+      findConsolidatedContainers: vi.fn<IExpedienteRepository['findConsolidatedContainers']>(),
     };
     const idGen: IIdGenerator<string> = {
       generateId: vi.fn<() => string>(() => '01950000-0000-7000-8000-000000000200'),

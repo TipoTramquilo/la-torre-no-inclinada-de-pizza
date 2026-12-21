@@ -64,3 +64,16 @@ export interface ConsolidatedRequestGroupContract {
   expedientesCount: number;
   containersCount: number;
 }
+
+export interface ConsolidatedContainerItemContract {
+  expedienteId: string;
+  correlative: string;
+  masterBl: string;
+  consigneeName: string;
+  cargoType: CargoType;
+  seniatRequestNumber: string | null;
+  containerId: string | null;
+  siglas: string | null;
+  expectedSealCode: string | null;
+  containerStatus: string | null;
+}

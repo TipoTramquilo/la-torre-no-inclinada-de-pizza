@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Printer, Search, X } from 'lucide-react';
 import {
   HAULAGE_STATUSES,
   type CarrierType,
@@ -14,6 +14,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
+import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
 const PAGE_SIZE = 20;
 
@@ -56,6 +57,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const [carrierFilter, setCarrierFilter] = useState<CarrierType | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<HaulageStatus | 'ALL'>('ALL');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [cachedSummary, setCachedSummary] = useState<HaulagesPageSummaryContract | undefined>(
     undefined,
@@ -93,6 +96,17 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
     },
     placeholderData: keepPreviousData,
     enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const dailyReportQuery = useQuery({
+    queryKey: ['haulages', 'daily-report', reportDate],
+    queryFn: ({ signal }) =>
+      apiClient.get<HaulagesPageContract>(
+        `/haulages?limit=100&date=${encodeURIComponent(reportDate)}`,
+        signal,
+      ),
+    enabled: isAuthenticated && reportOpen,
     retry: false,
   });
 
@@ -240,6 +254,18 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               <option value="asc">Más antiguos</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            disabled={!isAuthenticated}
+            onClick={() => {
+              setReportOpen(true);
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Reporte Diario</span>
+          </button>
         </div>
 
         {!isAuthenticated ? (
@@ -370,6 +396,210 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
           </div>
         )}
       </section>
+      {/* Modal Reporte Diario de Acarreos (RF-18) */}
+      {reportOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+        >
+          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Reporte Diario de Acarreos (RF-18)
+                </h3>
+                <p className="text-[11px] text-muted">
+                  Traslados ejecutados en la jornada seleccionada (hora Venezuela).
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar reporte diario"
+                onClick={() => {
+                  setReportOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] font-semibold text-t2" htmlFor="haulage-report-date">
+                  Fecha de jornada:
+                </label>
+                <input
+                  id="haulage-report-date"
+                  type="date"
+                  value={reportDate}
+                  onChange={(e) => {
+                    setReportDate(e.target.value);
+                  }}
+                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={(dailyReportQuery.data?.items ?? []).length === 0}
+                  onClick={() => {
+                    const reportItems = dailyReportQuery.data?.items ?? [];
+                    downloadCsvFile(
+                      `reporte-diario-acarreos-${reportDate}.csv`,
+                      [
+                        'Contenedor',
+                        'Tipo Flota',
+                        'Transportista',
+                        'Placa',
+                        'Chofer',
+                        'Costo USD',
+                        'Estatus',
+                      ],
+                      reportItems.map((h) => [
+                        h.containerSiglas,
+                        h.carrierType === 'OWN' ? 'Flota Propia' : 'Tercero',
+                        h.carrierName,
+                        h.truckPlate,
+                        h.driverName,
+                        h.agreedCostUsd,
+                        HAULAGE_STATUS_LABELS[h.status],
+                      ]),
+                    );
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-3 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={(dailyReportQuery.data?.items ?? []).length === 0}
+                  onClick={() => {
+                    const reportItems = dailyReportQuery.data?.items ?? [];
+                    const repSummary = dailyReportQuery.data?.summary;
+                    printListDocument({
+                      title: 'Reporte Diario de Acarreos',
+                      subtitle: `Jornada: ${reportDate}`,
+                      meta: [
+                        {
+                          label: 'Total Traslados',
+                          value: formatInt(repSummary?.total ?? reportItems.length),
+                        },
+                        { label: 'Flota Propia', value: formatInt(repSummary?.own ?? 0) },
+                        { label: 'Terceros', value: formatInt(repSummary?.thirdParty ?? 0) },
+                        {
+                          label: 'Corte Terceros USD',
+                          value: formatMoney(repSummary?.thirdPartyUsd ?? 0, 'USD'),
+                        },
+                      ],
+                      headers: [
+                        '#',
+                        'Contenedor',
+                        'Flota / Transportista',
+                        'Placa / Chofer',
+                        'Costo USD',
+                        'Estatus',
+                      ],
+                      rows: reportItems.map((h, idx) => [
+                        idx + 1,
+                        h.containerSiglas,
+                        h.carrierType === 'OWN' ? 'Flota Propia' : h.carrierName,
+                        `${h.truckPlate} · ${h.driverName}`,
+                        formatMoney(h.agreedCostUsd, 'USD'),
+                        HAULAGE_STATUS_LABELS[h.status],
+                      ]),
+                    });
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-40"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Imprimir Reporte</span>
+                </button>
+              </div>
+            </div>
+
+            {dailyReportQuery.data?.summary && (
+              <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-2.5 text-xs sm:grid-cols-4">
+                <div>
+                  <span className="block text-[10px] text-muted">Total jornada</span>
+                  <strong className="text-t1 tabular-nums">
+                    {formatInt(dailyReportQuery.data.summary.total)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-muted">Flota Propia</span>
+                  <strong className="text-t1 tabular-nums">
+                    {formatInt(dailyReportQuery.data.summary.own)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-muted">Terceros</span>
+                  <strong className="text-t1 tabular-nums">
+                    {formatInt(dailyReportQuery.data.summary.thirdParty)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-muted">Monto Terceros</span>
+                  <strong className="text-t1 tabular-nums">
+                    {formatMoney(dailyReportQuery.data.summary.thirdPartyUsd, 'USD')}
+                  </strong>
+                </div>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+              {dailyReportQuery.isLoading ? (
+                <div className="p-3">
+                  <TableSkeleton rows={5} columns={5} />
+                </div>
+              ) : (dailyReportQuery.data?.items ?? []).length === 0 ? (
+                <div className="p-6 text-center text-xs text-muted">
+                  No hay acarreos registrados para la fecha {reportDate}.
+                </div>
+              ) : (
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                      <th className="px-3 py-2">Contenedor</th>
+                      <th className="px-3 py-2">Flota / Transportista</th>
+                      <th className="px-3 py-2">Placa / Chofer</th>
+                      <th className="px-3 py-2 text-right">Costo USD</th>
+                      <th className="px-3 py-2">Estatus</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(dailyReportQuery.data?.items ?? []).map((h) => (
+                      <tr
+                        key={h.id}
+                        className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                      >
+                        <td className="px-3 py-2 font-semibold text-t1">{h.containerSiglas}</td>
+                        <td className="px-3 py-2 text-t2">
+                          {h.carrierType === 'OWN' ? 'Flota Propia' : h.carrierName}
+                        </td>
+                        <td className="px-3 py-2 text-t2">
+                          {h.truckPlate} · {h.driverName}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-t1">
+                          {formatMoney(h.agreedCostUsd, 'USD')}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                            {HAULAGE_STATUS_LABELS[h.status]}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

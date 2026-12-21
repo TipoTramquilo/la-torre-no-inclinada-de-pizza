@@ -65,4 +65,31 @@ export const CUSTOMS_CHANNEL_SQL = {
     LEFT JOIN positioning_items i ON i.batch_id = b.id
     WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)
   `,
+  FIND_BATCH_BY_ID: `
+    SELECT
+      b.id,
+      b.warehouse_id,
+      TO_CHAR(b.scheduled_for, 'YYYY-MM-DD') AS scheduled_for,
+      b.source_file_name,
+      COUNT(i.id)::int AS total_requested,
+      COUNT(i.id) FILTER (WHERE i.match_status = 'MATCHED_IN_YARD')::int AS matched_in_yard,
+      COUNT(i.id) FILTER (WHERE i.match_status = 'NOT_IN_YARD')::int AS not_in_yard,
+      b.created_at
+    FROM positioning_batches b
+    LEFT JOIN positioning_items i ON i.batch_id = b.id
+    WHERE b.id = $1
+    GROUP BY b.id
+  `,
+  FIND_BATCH_ITEMS: `
+    SELECT
+      id,
+      siglas,
+      container_id,
+      match_status
+    FROM positioning_items
+    WHERE batch_id = $1
+    ORDER BY
+      CASE WHEN match_status = 'MATCHED_IN_YARD' THEN 0 ELSE 1 END,
+      siglas ASC
+  `,
 } as const;

@@ -9,6 +9,7 @@ import { AttachHouseBlHandler } from '../../application/commands/attach-house-bl
 import { RegisterSeniatRequestHandler } from '../../application/commands/register-seniat-request/register-seniat-request.handler';
 import { ListExpedientesHandler } from '../../application/queries/list-expedientes/list-expedientes.handler';
 import { ListConsolidatedRequestsHandler } from '../../application/queries/list-consolidated-requests/list-consolidated-requests.handler';
+import { ListConsolidatedContainersHandler } from '../../application/queries/list-consolidated-containers/list-consolidated-containers.handler';
 import { GetExpedienteByIdHandler } from '../../application/queries/get-expediente-by-id/get-expediente-by-id.handler';
 import { PostgresExpedienteRepository } from '../postgres/expediente.repository.postgres';
 import { ExpedientesController } from './expedientes.controller';
@@ -28,6 +29,7 @@ import { ExpedientesController } from './expedientes.controller';
     RegisterSeniatRequestHandler,
     ListExpedientesHandler,
     ListConsolidatedRequestsHandler,
+    ListConsolidatedContainersHandler,
     GetExpedienteByIdHandler,
   ],
   exports: [EXPEDIENTES_TOKENS.REPOSITORY],
