@@ -136,7 +136,6 @@ export function App() {
     queryKey: ['auth', 'me'],
     queryFn: ({ signal }) => apiClient.get<AuthUserContract>('/auth/me', signal),
     enabled: hasToken && !currentUser,
-    retry: false,
   });
 
   const effectiveUser = currentUser ?? meQuery.data ?? null;
@@ -151,7 +150,6 @@ export function App() {
     enabled: isAuthenticated,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const overviewExpedientes = useQuery({
@@ -160,7 +158,6 @@ export function App() {
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const overviewContainers = useQuery({
@@ -169,7 +166,6 @@ export function App() {
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const overviewHaulages = useQuery({
@@ -178,7 +174,6 @@ export function App() {
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const overviewPreliquidations = useQuery({
@@ -188,7 +183,6 @@ export function App() {
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const logoutMutation = useMutation({
