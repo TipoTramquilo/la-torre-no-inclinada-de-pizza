@@ -21,6 +21,10 @@ export type CreatePositioningBatchRequestDTO = z.infer<typeof CreatePositioningB
 
 export const GetPositioningBatchesSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
+  scheduledFor: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD.')
+    .optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.uuid().optional(),
 });

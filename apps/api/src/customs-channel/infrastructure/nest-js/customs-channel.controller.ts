@@ -69,6 +69,7 @@ export class CustomsChannelController {
     return this.queryBus.execute<ListPositioningBatchesQuery, PositioningBatchesPageContract>(
       new ListPositioningBatchesQuery({
         warehouseId: query.warehouseId,
+        scheduledFor: query.scheduledFor,
         limit: query.limit,
         cursor: query.cursor,
       }),

@@ -162,10 +162,12 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
         const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
         const includeSummary = !filter.cursor;
         const wh = filter.warehouseId ?? null;
+        const scheduledFor = filter.scheduledFor ?? null;
 
         const [pageRes, summaryRes] = await Promise.all([
           this.db.query<BatchRow>(CUSTOMS_CHANNEL_SQL.LIST_BATCHES, [
             wh,
+            scheduledFor,
             filter.cursor ?? null,
             limit + 1,
           ]),
@@ -174,7 +176,7 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
                 total_batches: number;
                 total_matched: number;
                 total_not_in_yard: number;
-              }>(CUSTOMS_CHANNEL_SQL.COUNT_SUMMARY, [wh])
+              }>(CUSTOMS_CHANNEL_SQL.COUNT_SUMMARY, [wh, scheduledFor])
             : Promise.resolve(null),
         ]);
 

@@ -36,6 +36,7 @@ export interface CreatePositioningBatchInput {
 
 export interface ListPositioningBatchesFilter {
   warehouseId?: string;
+  scheduledFor?: string;
   limit?: number;
   cursor?: string;
 }

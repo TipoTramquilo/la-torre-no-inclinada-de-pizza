@@ -30,6 +30,7 @@ export class ListPositioningBatchesHandler implements IQueryHandler<
 
     const loaded = await this.repository.listPositioningBatches({
       warehouseId,
+      scheduledFor: query.scheduledFor,
       limit: query.limit,
       cursor: query.cursor,
     });

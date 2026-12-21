@@ -38,9 +38,10 @@ export const CUSTOMS_CHANNEL_SQL = {
         created_at
       FROM positioning_batches
       WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-        AND ($2::uuid IS NULL OR id < $2)
+        AND ($2::date IS NULL OR scheduled_for = $2::date)
+        AND ($3::uuid IS NULL OR id < $3)
       ORDER BY id DESC
-      LIMIT $3
+      LIMIT $4
     )
     SELECT
       p.id,
@@ -58,12 +59,18 @@ export const CUSTOMS_CHANNEL_SQL = {
   `,
   COUNT_SUMMARY: `
     SELECT
-      (SELECT COUNT(*)::int FROM positioning_batches b WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)) AS total_batches,
+      (
+        SELECT COUNT(*)::int
+        FROM positioning_batches b
+        WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)
+          AND ($2::date IS NULL OR b.scheduled_for = $2::date)
+      ) AS total_batches,
       COUNT(i.id) FILTER (WHERE i.match_status = 'MATCHED_IN_YARD')::int AS total_matched,
       COUNT(i.id) FILTER (WHERE i.match_status = 'NOT_IN_YARD')::int AS total_not_in_yard
     FROM positioning_batches b
     LEFT JOIN positioning_items i ON i.batch_id = b.id
     WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)
+      AND ($2::date IS NULL OR b.scheduled_for = $2::date)
   `,
   FIND_BATCH_BY_ID: `
     SELECT

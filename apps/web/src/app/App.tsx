@@ -40,6 +40,7 @@ import { YardServicesView } from '@/features/yard-services/YardServicesView';
 import { PrivateServicesCatalogView } from '@/features/yard-services/PrivateServicesCatalogView';
 import { BillingProjectionView } from '@/features/billing-projection/BillingProjectionView';
 import { CustomsChannelView } from '@/features/customs-channel/CustomsChannelView';
+import { TodayPositioningsPanel } from '@/features/customs-channel/TodayPositioningsPanel';
 import { AuditLogsView } from '@/features/audit-logs/AuditLogsView';
 import { UsersView } from '@/features/users/UsersView';
 
@@ -59,7 +60,7 @@ const COMPANY_NAV_ITEMS = [
   { id: 'haulages', label: 'Acarreos', icon: Truck },
   { id: 'customs-channel', label: 'Posicionamiento', icon: TrafficCone },
   { id: 'yard-services', label: 'Hoja de Servicios', icon: ClipboardCheck },
-  { id: 'private-services', label: 'Servicios Privados', icon: Settings2 },
+  { id: 'private-services', label: 'Servicios', icon: Settings2 },
   { id: 'billing', label: 'Preliquidaciones', icon: ReceiptText },
   { id: 'users', label: 'Usuarios', icon: Users },
   { id: 'audit-logs', label: 'Auditoría', icon: ShieldCheck },
@@ -266,7 +267,7 @@ export function App() {
             <hr className="m-0 h-0 w-full shrink-0 border-0 border-t border-hairline" />
 
             <nav
-              className="-mr-1.5 flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.9dvh,0.5rem)] overflow-y-auto pr-1.5"
+              className="-mr-1.5 flex min-h-0 flex-1 flex-col gap-[clamp(0.2rem,0.95dvh,0.5rem)] overflow-y-auto pr-1.5"
               aria-label="Navegación principal"
             >
               {navItems.map((item) => {
@@ -280,7 +281,7 @@ export function App() {
                       setActiveNav(item.id);
                     }}
                     title={item.label}
-                    className={`flex h-[clamp(2rem,5.4dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
+                    className={`flex h-[clamp(1.95rem,5.2dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
                       isActive
                         ? 'border-border-strong bg-sub font-semibold text-t1'
                         : 'border-transparent bg-transparent font-medium text-t2 hover:bg-sub/60 hover:text-t1'
@@ -304,8 +305,27 @@ export function App() {
             <hr className="m-0 h-0 w-full shrink-0 border-0 border-t border-hairline" />
 
             <div className="flex items-center gap-2 overflow-hidden pl-0.5">
-              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-full border border-border-strong bg-sub text-[0.625rem] font-semibold text-t2">
-                {effectiveUser.fullName.slice(0, 2).toUpperCase()}
+              <div className="group relative size-8.5 shrink-0">
+                <div
+                  className={`flex size-8.5 items-center justify-center rounded-full border border-border-strong bg-sub text-[0.625rem] font-semibold text-t2 transition-opacity duration-200 ${
+                    collapsed ? 'group-hover:opacity-0 group-focus-within:opacity-0' : ''
+                  }`}
+                >
+                  {effectiveUser.fullName.slice(0, 2).toUpperCase()}
+                </div>
+                {collapsed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logoutMutation.mutate();
+                    }}
+                    aria-label="Cerrar sesión"
+                    title="Salir"
+                    className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-ctrl text-t2 opacity-0 transition-opacity duration-200 hover:bg-sub hover:text-t1 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                )}
               </div>
               <div
                 className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${
@@ -326,7 +346,7 @@ export function App() {
                 }}
                 aria-label="Cerrar sesión"
                 title="Salir"
-                className={`flex size-8 shrink-0 items-center justify-center rounded-ctrl text-t2 transition-all duration-150 hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
+                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ctrl text-t2 transition-all duration-150 hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
                   collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
@@ -459,9 +479,6 @@ export function App() {
                     value: formatInt(openExpedientesCount),
                     caption: 'Abiertos y en trámite SENIAT',
                     loading: overviewExpedientes.isLoading,
-                    onClick: () => {
-                      setActiveNav('expedientes');
-                    },
                   },
                   {
                     id: 'containers',
@@ -470,9 +487,6 @@ export function App() {
                     value: formatInt(inYardCount),
                     caption: 'Inventario físico actual',
                     loading: overviewContainers.isLoading,
-                    onClick: () => {
-                      setActiveNav('containers');
-                    },
                   },
                   {
                     id: 'haulages',
@@ -481,9 +495,6 @@ export function App() {
                     value: formatInt(activeHaulagesCount),
                     caption: 'Unidades en tránsito',
                     loading: overviewHaulages.isLoading,
-                    onClick: () => {
-                      setActiveNav('haulages');
-                    },
                   },
                   {
                     id: 'billing',
@@ -492,11 +503,16 @@ export function App() {
                     value: formatInt(pendingPreliquidationsCount),
                     caption: 'Por registrar pago',
                     loading: overviewPreliquidations.isLoading,
-                    onClick: () => {
-                      setActiveNav('billing');
-                    },
                   },
                 ]}
+              />
+
+              <TodayPositioningsPanel
+                isAuthenticated={isAuthenticated}
+                warehouseId={selectedWarehouseId !== '' ? selectedWarehouseId : undefined}
+                onOpenPositioning={() => {
+                  setActiveNav('customs-channel');
+                }}
               />
             </div>
           )}
