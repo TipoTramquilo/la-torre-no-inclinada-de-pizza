@@ -18,7 +18,7 @@ const loginFormSchema = z.object({
   password: z
     .string()
     .transform(stripWhitespace)
-    .pipe(z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.')),
+    .pipe(z.string().min(1, 'Ingresa tu contraseña.')),
 });
 
 type LoginFormValues = z.infer<typeof loginFormSchema>;
