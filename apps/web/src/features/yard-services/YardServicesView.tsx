@@ -31,6 +31,7 @@ import type {
 } from '@almacen/contracts';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { useFilePicker } from '@/shared/ui/use-file-picker';
+import { TextShimmerWave } from '@/shared/ui/TextShimmerWave';
 
 const PAGE_SIZE = 10;
 
@@ -804,19 +805,38 @@ export function YardServicesView({
                           onClick={() => {
                             signedFilePicker.open(sheet);
                           }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (uploadSignedMutation.isPending) return;
+                            const file = e.dataTransfer.files[0];
+                            if (file) {
+                              uploadSignedMutation.mutate({ sheet, file });
+                            }
+                          }}
                           title={
                             (uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
-                              ? 'Subir una nueva copia firmada para reemplazar la anterior'
-                              : 'Subir copia firmada (PDF, JPG o PNG)'
+                              ? 'Arrastra o haz clic para reemplazar la copia firmada (PDF, JPG o PNG)'
+                              : 'Arrastra o haz clic para subir copia firmada (PDF, JPG o PNG)'
                           }
                           className="inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50 2xl:w-[6.5rem]"
                         >
-                          <Upload className="h-3.5 w-3.5 shrink-0" />
-                          <span>
-                            {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
-                              ? 'Reemplazar'
-                              : 'Subir firmada'}
-                          </span>
+                          {uploadSignedMutation.isPending ? (
+                            <TextShimmerWave className="font-mono text-[0.65625rem]" duration={1}>
+                              Subiendo...
+                            </TextShimmerWave>
+                          ) : (
+                            <>
+                              <Upload className="h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
+                                  ? 'Reemplazar'
+                                  : 'Subir firmada'}
+                              </span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </td>

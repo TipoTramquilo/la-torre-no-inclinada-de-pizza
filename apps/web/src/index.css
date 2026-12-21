@@ -158,6 +158,31 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
 }
 
+@keyframes shimmer-wave {
+  0%,
+  100% {
+    transform: translateY(0);
+    color: var(--t3);
+  }
+  50% {
+    transform: translateY(-2px);
+    color: var(--t1);
+  }
+}
+
+.shimmer-wave-char {
+  animation-name: shimmer-wave;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-wave-char {
+    animation: none;
+    color: var(--t1);
+  }
+}
+
 :where(input, select, textarea):focus-visible {
   outline: none;
   border-color: var(--t1);
