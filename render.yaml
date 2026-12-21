@@ -3,7 +3,7 @@ services:
     name: fnp-api
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @almacen/contracts build && pnpm --filter @almacen/api build
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @almacen/contracts build && pnpm --filter @almacen/api build
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/health/live
     envVars:

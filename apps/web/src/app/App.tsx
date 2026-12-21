@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   ReceiptText,
   TrafficCone,
+  Users,
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
@@ -37,6 +38,7 @@ import { YardServicesView } from '@/features/yard-services/YardServicesView';
 import { BillingProjectionView } from '@/features/billing-projection/BillingProjectionView';
 import { CustomsChannelView } from '@/features/customs-channel/CustomsChannelView';
 import { AuditLogsView } from '@/features/audit-logs/AuditLogsView';
+import { UsersView } from '@/features/users/UsersView';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   CUSTOMS_AGENT: 'Agente Aduanal',
@@ -55,6 +57,7 @@ const COMPANY_NAV_ITEMS = [
   { id: 'customs-channel', label: 'Posicionamiento', icon: TrafficCone },
   { id: 'yard-services', label: 'Hoja de Servicios', icon: ClipboardCheck },
   { id: 'billing', label: 'Preliquidaciones', icon: ReceiptText },
+  { id: 'users', label: 'Usuarios', icon: Users },
   { id: 'audit-logs', label: 'Auditoría', icon: ShieldCheck },
 ] as const;
 
@@ -195,13 +198,15 @@ export function App() {
     );
   }
 
-  const canViewAudit =
+  const canManageAdminViews =
     effectiveUser.role === 'ADMINISTRATION' ||
     effectiveUser.role === 'MANAGEMENT' ||
     effectiveUser.role === 'EXECUTIVE';
   const navItems = isCustomsAgent
     ? AGENT_NAV_ITEMS
-    : COMPANY_NAV_ITEMS.filter((item) => item.id !== 'audit-logs' || canViewAudit);
+    : COMPANY_NAV_ITEMS.filter(
+        (item) => (item.id !== 'audit-logs' && item.id !== 'users') || canManageAdminViews,
+      );
   const resolvedNav: NavId = navItems.some((item) => item.id === activeNav)
     ? activeNav
     : navItems[0].id;
@@ -398,6 +403,8 @@ export function App() {
             <YardServicesView isAuthenticated={isAuthenticated} />
           ) : resolvedNav === 'billing' ? (
             <BillingProjectionView isAuthenticated={isAuthenticated} />
+          ) : resolvedNav === 'users' ? (
+            <UsersView isAuthenticated={isAuthenticated} />
           ) : resolvedNav === 'audit-logs' ? (
             <AuditLogsView isAuthenticated={isAuthenticated} />
           ) : (
