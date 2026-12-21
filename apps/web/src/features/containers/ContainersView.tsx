@@ -637,17 +637,32 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               Ingresar
                             </button>
                           )}
-                          {c.status === 'RELEASED' && (
+                          {c.status === 'RELEASED' && Boolean(c.exitPassNumber) && (
                             <button
                               type="button"
                               disabled={withdrawMutation.isPending}
                               onClick={() => {
                                 withdrawMutation.mutate(c.id);
                               }}
+                              title={`Registrar salida definitiva con Pase ${c.exitPassNumber} (RF-15)`}
                               className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
                             >
                               <LogOut className="h-3 w-3" />
                               <span>Retirar</span>
+                            </button>
+                          )}
+                          {c.status === 'RELEASED' && !c.exitPassNumber && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionError(null);
+                                setManageContainer(c);
+                              }}
+                              title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
+                              className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-amber-400/70 bg-amber-50 px-2.5 text-[0.6875rem] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
+                            >
+                              <LogOut className="h-3 w-3" />
+                              <span>Emitir Pase</span>
                             </button>
                           )}
                           <button
