@@ -23,6 +23,7 @@ export interface ServiceSheetRecord {
   signedBySeniatAt: Date | null;
   signedByAgentAt: Date | null;
   signedByYardAt: Date | null;
+  signedAttachmentId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

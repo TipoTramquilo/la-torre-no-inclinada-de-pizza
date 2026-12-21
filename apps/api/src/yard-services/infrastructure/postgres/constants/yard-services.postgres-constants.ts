@@ -60,10 +60,19 @@ export const YARD_SERVICES_SQL = {
       s.signed_by_seniat_at,
       s.signed_by_agent_at,
       s.signed_by_yard_at,
+      signed_att.id AS signed_attachment_id,
       s.created_at,
       s.updated_at
     FROM service_sheets s
     INNER JOIN containers c ON c.id = s.container_id
+    LEFT JOIN LATERAL (
+      SELECT a.id
+      FROM expediente_attachments a
+      WHERE a.expediente_id = c.expediente_id
+        AND a.file_name LIKE ('HojaFirmada-' || s.sheet_number || '-%')
+      ORDER BY a.created_at DESC
+      LIMIT 1
+    ) signed_att ON TRUE
     WHERE s.id = $1
   `,
   FIND_ALL_SHEETS_DESC: `
@@ -83,10 +92,19 @@ export const YARD_SERVICES_SQL = {
       s.signed_by_seniat_at,
       s.signed_by_agent_at,
       s.signed_by_yard_at,
+      signed_att.id AS signed_attachment_id,
       s.created_at,
       s.updated_at
     FROM service_sheets s
     INNER JOIN containers c ON c.id = s.container_id
+    LEFT JOIN LATERAL (
+      SELECT a.id
+      FROM expediente_attachments a
+      WHERE a.expediente_id = c.expediente_id
+        AND a.file_name LIKE ('HojaFirmada-' || s.sheet_number || '-%')
+      ORDER BY a.created_at DESC
+      LIMIT 1
+    ) signed_att ON TRUE
     WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
       AND ($2::text IS NULL OR s.status = $2)
       AND (
@@ -116,10 +134,19 @@ export const YARD_SERVICES_SQL = {
       s.signed_by_seniat_at,
       s.signed_by_agent_at,
       s.signed_by_yard_at,
+      signed_att.id AS signed_attachment_id,
       s.created_at,
       s.updated_at
     FROM service_sheets s
     INNER JOIN containers c ON c.id = s.container_id
+    LEFT JOIN LATERAL (
+      SELECT a.id
+      FROM expediente_attachments a
+      WHERE a.expediente_id = c.expediente_id
+        AND a.file_name LIKE ('HojaFirmada-' || s.sheet_number || '-%')
+      ORDER BY a.created_at DESC
+      LIMIT 1
+    ) signed_att ON TRUE
     WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
       AND ($2::text IS NULL OR s.status = $2)
       AND (

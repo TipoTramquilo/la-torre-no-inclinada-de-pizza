@@ -26,6 +26,7 @@ export function toServiceSheetReadModel(record: ServiceSheetRecord): ServiceShee
     signedBySeniatAt: record.signedBySeniatAt ? record.signedBySeniatAt.toISOString() : null,
     signedByAgentAt: record.signedByAgentAt ? record.signedByAgentAt.toISOString() : null,
     signedByYardAt: record.signedByYardAt ? record.signedByYardAt.toISOString() : null,
+    signedAttachmentId: record.signedAttachmentId ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

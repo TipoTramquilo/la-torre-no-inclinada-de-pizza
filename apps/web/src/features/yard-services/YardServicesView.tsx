@@ -782,11 +782,12 @@ export function YardServicesView({
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
                         </button>
-                        {uploadedSheetAttachments[sheet.id] && (
+                        {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId) && (
                           <button
                             type="button"
                             onClick={() => {
-                              const attachmentId = uploadedSheetAttachments[sheet.id];
+                              const attachmentId =
+                                uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId;
                               if (!attachmentId) return;
                               void (async () => {
                                 setActionError(null);
@@ -812,7 +813,7 @@ export function YardServicesView({
                             signedFilePicker.open(sheet);
                           }}
                           title={
-                            uploadedSheetAttachments[sheet.id]
+                            (uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
@@ -820,7 +821,9 @@ export function YardServicesView({
                         >
                           <Upload className="h-3 w-3" />
                           <span>
-                            {uploadedSheetAttachments[sheet.id] ? 'Reemplazar' : 'Subir firmada'}
+                            {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
+                              ? 'Reemplazar'
+                              : 'Subir firmada'}
                           </span>
                         </button>
                       </div>

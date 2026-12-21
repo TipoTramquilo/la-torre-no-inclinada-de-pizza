@@ -34,6 +34,7 @@ interface ServiceSheetRow {
   signed_by_seniat_at: Date | null;
   signed_by_agent_at: Date | null;
   signed_by_yard_at: Date | null;
+  signed_attachment_id?: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -65,6 +66,7 @@ function mapSheetRow(row: ServiceSheetRow): ServiceSheetRecord {
     signedBySeniatAt: row.signed_by_seniat_at ? new Date(row.signed_by_seniat_at) : null,
     signedByAgentAt: row.signed_by_agent_at ? new Date(row.signed_by_agent_at) : null,
     signedByYardAt: row.signed_by_yard_at ? new Date(row.signed_by_yard_at) : null,
+    signedAttachmentId: row.signed_attachment_id ?? null,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
