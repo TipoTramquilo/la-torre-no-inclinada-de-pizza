@@ -80,6 +80,11 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   const [statusFilter, setStatusFilter] = useState<ContainerStatus | 'ALL'>('ALL');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [receivingContainer, setReceivingContainer] = useState<ContainerContract | null>(null);
+  const [channelBlockModal, setChannelBlockModal] = useState<{
+    container: ContainerContract;
+    reason: string;
+    canReceiveNow: boolean;
+  } | null>(null);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   useEffect(() => {
@@ -121,13 +126,27 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   });
 
   const channelMutation = useMutation({
-    mutationFn: (payload: { containerId: string; channel: CustomsChannel }) =>
-      apiClient.request<ContainerContract>(`/customs-channel/containers/${payload.containerId}`, {
+    mutationFn: (payload: { container: ContainerContract; channel: CustomsChannel }) =>
+      apiClient.request<ContainerContract>(`/customs-channel/containers/${payload.container.id}`, {
         method: 'PATCH',
         body: { channel: payload.channel },
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err, payload) => {
+      const canReceiveNow =
+        payload.container.status === 'ON_VESSEL' ||
+        payload.container.status === 'AT_PORT' ||
+        payload.container.status === 'IN_HAULAGE';
+      setChannelBlockModal({
+        container: payload.container,
+        reason:
+          err instanceof ApiProblemError
+            ? err.detail
+            : 'No se pudo cambiar el semáforo aduanal de este contenedor.',
+        canReceiveNow,
+      });
     },
   });
 
@@ -376,9 +395,19 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             disabled={channelMutation.isPending}
                             onChange={(e) => {
                               const val = e.target.value as CustomsChannel | '';
-                              if (val) {
-                                channelMutation.mutate({ containerId: c.id, channel: val });
+                              if (!val) return;
+                              if (c.status !== 'IN_YARD' && c.status !== 'IN_INSPECTION') {
+                                setChannelBlockModal({
+                                  container: c,
+                                  reason:
+                                    c.status === 'LEGAL_ABANDONMENT'
+                                      ? `El contenedor ${c.siglas} se encuentra en Abandono Legal. No es posible asignar ni modificar su semáforo aduanal.`
+                                      : `El contenedor ${c.siglas} tiene estatus "${STATUS_LABELS[c.status]}" y no está en patio. Solo se puede asignar o cambiar el semáforo aduanal cuando el contenedor está En Patio o En Reconocimiento.`,
+                                  canReceiveNow: canReceive,
+                                });
+                                return;
                               }
+                              channelMutation.mutate({ container: c, channel: val });
                             }}
                             className={`h-7 rounded-chip border px-2 text-[10.5px] font-semibold outline-none ${
                               c.customsChannel
@@ -696,6 +725,63 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Modal de bloqueo: cambio de semáforo solo permitido en patio */}
+      {channelBlockModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="channel-block-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+        >
+          <div className="flex w-full max-w-105 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-4.5 w-4.5 shrink-0 text-amber-700" />
+                <h3 id="channel-block-title" className="text-sm font-semibold text-t1">
+                  Cambio de semáforo no permitido
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar aviso"
+                onClick={() => {
+                  setChannelBlockModal(null);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-t2">{channelBlockModal.reason}</p>
+
+            <div className="mt-1 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setChannelBlockModal(null);
+                }}
+                className="min-h-9 rounded-ctrl border border-border-strong bg-card px-4 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                Entendido
+              </button>
+              {channelBlockModal.canReceiveNow && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = channelBlockModal.container;
+                    setChannelBlockModal(null);
+                    openReceiveModal(target);
+                  }}
+                  className="min-h-9 rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card hover:opacity-90"
+                >
+                  Recibir en Patio ahora
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
