@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
-const MAX_TRANSIENT_RETRIES = 2;
+const MAX_TRANSIENT_RETRIES = 3;
 
 export const queryClient = new QueryClient({
   defaultOptions: {
