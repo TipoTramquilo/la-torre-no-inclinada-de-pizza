@@ -9,13 +9,19 @@ export type OfficialPdfDocType =
   | 'EXIT_PASS'
   | 'PRELIQUIDATION';
 
-export interface DocumentPreviewPayload {
-  objectUrl: string;
-  mimeType: string;
-  fileName: string;
-}
+export type DocumentPreviewPayload =
+  | {
+      status: 'loading';
+      fileName: string;
+    }
+  | {
+      status: 'ready';
+      objectUrl: string;
+      mimeType: string;
+      fileName: string;
+    };
 
-type PreviewListener = (payload: DocumentPreviewPayload) => void;
+type PreviewListener = (payload: DocumentPreviewPayload | null) => void;
 const previewListeners = new Set<PreviewListener>();
 
 export function subscribeDocumentPreview(listener: PreviewListener): () => void {
@@ -44,9 +50,31 @@ async function openAuthenticatedBlob(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
+  const hasModal = previewListeners.size > 0;
+  if (hasModal) {
+    for (const listener of previewListeners) {
+      listener({ status: 'loading', fileName: fallbackFileName });
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
+  } catch (err) {
+    if (hasModal) {
+      for (const listener of previewListeners) {
+        listener(null);
+      }
+    }
+    throw err;
+  }
 
   if (!response.ok) {
+    if (hasModal) {
+      for (const listener of previewListeners) {
+        listener(null);
+      }
+    }
     try {
       const raw: unknown = await response.json();
       if (isProblemDetails(raw)) {
@@ -73,7 +101,7 @@ async function openAuthenticatedBlob(
 
   if (previewListeners.size > 0) {
     for (const listener of previewListeners) {
-      listener({ objectUrl, mimeType, fileName });
+      listener({ status: 'ready', objectUrl, mimeType, fileName });
     }
     return;
   }

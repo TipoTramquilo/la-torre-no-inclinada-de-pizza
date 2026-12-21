@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, FileText, X } from 'lucide-react';
+import { Download, ExternalLink, FileText, Loader2, X } from 'lucide-react';
 import {
   subscribeDocumentPreview,
   type DocumentPreviewPayload,
@@ -11,7 +11,7 @@ export function DocumentPreviewModal() {
   useEffect(() => {
     return subscribeDocumentPreview((next) => {
       setDoc((prev) => {
-        if (prev) {
+        if (prev?.status === 'ready') {
           URL.revokeObjectURL(prev.objectUrl);
         }
         return next;
@@ -23,7 +23,9 @@ export function DocumentPreviewModal() {
     if (!doc) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        URL.revokeObjectURL(doc.objectUrl);
+        if (doc.status === 'ready') {
+          URL.revokeObjectURL(doc.objectUrl);
+        }
         setDoc(null);
       }
     };
@@ -38,12 +40,15 @@ export function DocumentPreviewModal() {
   }
 
   const close = () => {
-    URL.revokeObjectURL(doc.objectUrl);
+    if (doc.status === 'ready') {
+      URL.revokeObjectURL(doc.objectUrl);
+    }
     setDoc(null);
   };
 
-  const isPdf = doc.mimeType.includes('pdf');
-  const isImage = doc.mimeType.startsWith('image/');
+  const isLoading = doc.status === 'loading';
+  const isPdf = doc.status === 'ready' && doc.mimeType.includes('pdf');
+  const isImage = doc.status === 'ready' && doc.mimeType.startsWith('image/');
 
   return (
     <div
@@ -69,24 +74,28 @@ export function DocumentPreviewModal() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <a
-              href={doc.objectUrl}
-              download={doc.fileName}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Descargar</span>
-            </a>
+            {doc.status === 'ready' && (
+              <>
+                <a
+                  href={doc.objectUrl}
+                  download={doc.fileName}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Descargar</span>
+                </a>
 
-            <a
-              href={doc.objectUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Abrir aparte</span>
-            </a>
+                <a
+                  href={doc.objectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Abrir aparte</span>
+                </a>
+              </>
+            )}
 
             <button
               type="button"
@@ -104,7 +113,12 @@ export function DocumentPreviewModal() {
             isPdf ? 'overflow-hidden' : 'overflow-auto'
           }`}
         >
-          {isPdf ? (
+          {isLoading ? (
+            <div className="flex flex-col items-center gap-3 p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-t2" />
+              <p className="text-xs font-medium text-t2">Cargando documento...</p>
+            </div>
+          ) : isPdf ? (
             <iframe src={doc.objectUrl} title={doc.fileName} className="h-full w-full border-0" />
           ) : isImage ? (
             <img
