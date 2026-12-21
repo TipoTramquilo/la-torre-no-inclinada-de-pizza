@@ -8,8 +8,10 @@ import {
   Plus,
   Printer,
   Search,
+  Upload,
 } from 'lucide-react';
 import type {
+  ContainerContract,
   ContainersPageContract,
   ContainerStatus,
   ServiceProviderType,
@@ -251,6 +253,8 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     );
   };
 
+  const [uploadedSheetIds, setUploadedSheetIds] = useState<string[]>([]);
+
   const signMutation = useMutation({
     mutationFn: (payload: { sheetId: string; signatureRole: SignatureRole }) =>
       apiClient.request<ServiceSheetContract>(`/yard-services/sheets/${payload.sheetId}/sign`, {
@@ -259,6 +263,45 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['yard-services'] });
+    },
+  });
+
+  const uploadSignedMutation = useMutation({
+    mutationFn: async (payload: { sheet: ServiceSheetContract; file: File }) => {
+      const container =
+        containers.find((c) => c.id === payload.sheet.containerId) ??
+        (await apiClient.get<ContainerContract>(`/containers/${payload.sheet.containerId}`));
+
+      const bytes = new Uint8Array(await payload.file.arrayBuffer());
+      let binary = '';
+      for (const byte of bytes) {
+        binary += String.fromCodePoint(byte);
+      }
+      const contentBase64 = btoa(binary);
+
+      const safeFileName = `HojaFirmada-${payload.sheet.sheetNumber}-${payload.file.name}`.slice(
+        0,
+        160,
+      );
+      await apiClient.post(`/documents/expedientes/${container.expedienteId}/attachments`, {
+        warehouseId: payload.sheet.warehouseId,
+        documentKind: 'OTHER',
+        fileName: safeFileName,
+        contentBase64,
+      });
+
+      return payload.sheet.id;
+    },
+    onSuccess: (sheetId) => {
+      setUploadedSheetIds((prev) => (prev.includes(sheetId) ? prev : [...prev, sheetId]));
+      setRegisterFeedback('Hoja firmada subida como respaldo en el expediente.');
+    },
+    onError: (err) => {
+      setRegisterFeedback(
+        err instanceof ApiProblemError
+          ? err.detail
+          : 'No se pudo subir la hoja firmada (usa PDF, JPG o PNG).',
+      );
     },
   });
 
@@ -622,16 +665,37 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                       </span>
                     </td>
                     <td className="px-2.5 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
-                        }}
-                        className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
-                      >
-                        <Printer className="h-3 w-3" />
-                        <span>Imprimir</span>
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
+                          }}
+                          className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
+                        >
+                          <Printer className="h-3 w-3" />
+                          <span>Imprimir</span>
+                        </button>
+                        <label className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub">
+                          <Upload className="h-3 w-3" />
+                          <span>
+                            {uploadedSheetIds.includes(sheet.id) ? 'Subida' : 'Subir firmada'}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg"
+                            disabled={uploadSignedMutation.isPending}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) {
+                                uploadSignedMutation.mutate({ sheet, file });
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
                     </td>
                   </tr>
                 ))}
