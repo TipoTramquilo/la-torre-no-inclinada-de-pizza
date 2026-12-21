@@ -25,11 +25,10 @@ import type {
 } from '@almacen/contracts';
 import {
   apiClient,
-  getStoredAccessToken,
   setStoredAccessToken,
   subscribeUnauthorized,
 } from '@/shared/http/http-client';
-import { getErrorMessage } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { DocumentPreviewModal } from '@/shared/ui/DocumentPreviewModal';
@@ -90,6 +89,25 @@ function consumeOAuthHash(): { oauthError: string | null } {
   return { oauthError: error };
 }
 
+const THEME_STORAGE_KEY = 'almacen_theme';
+const WAREHOUSE_STORAGE_KEY = 'almacen_warehouse_id';
+
+function readStoredNightMode(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+function readStoredWarehouseId(): string {
+  try {
+    return globalThis.localStorage?.getItem(WAREHOUSE_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function App() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -98,10 +116,32 @@ export function App() {
   const [collapsed, setCollapsed] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768,
   );
-  const [nightMode, setNightMode] = useState(false);
+  const [nightMode, setNightMode] = useState<boolean>(readStoredNightMode);
   const [tabletMode, setTabletMode] = useState(false);
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
+  const [selectedWarehouseId, setSelectedWarehouseIdState] = useState<string>(readStoredWarehouseId);
   const [currentUser, setCurrentUser] = useState<AuthUserContract | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', nightMode);
+    try {
+      globalThis.localStorage?.setItem(THEME_STORAGE_KEY, nightMode ? 'dark' : 'light');
+    } catch {
+      // Entornos sin localStorage
+    }
+  }, [nightMode]);
+
+  const setSelectedWarehouseId = (warehouseId: string) => {
+    setSelectedWarehouseIdState(warehouseId);
+    try {
+      if (warehouseId) {
+        globalThis.localStorage?.setItem(WAREHOUSE_STORAGE_KEY, warehouseId);
+      } else {
+        globalThis.localStorage?.removeItem(WAREHOUSE_STORAGE_KEY);
+      }
+    } catch {
+      // Entornos sin localStorage
+    }
+  };
 
   useEffect(() => {
     return subscribeUnauthorized(() => {
@@ -114,16 +154,13 @@ export function App() {
   }, [qc, navigate]);
 
   const toggleNightMode = () => {
-    const next = !nightMode;
-    setNightMode(next);
-    document.documentElement.classList.toggle('dark', next);
+    setNightMode((prev) => !prev);
   };
 
-  const hasToken = Boolean(getStoredAccessToken());
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: ({ signal }) => apiClient.get<AuthUserContract>('/auth/me', signal),
-    enabled: hasToken && !currentUser,
+    enabled: !currentUser,
   });
 
   const effectiveUser = currentUser ?? meQuery.data ?? null;
@@ -193,7 +230,7 @@ export function App() {
   );
 
   // Pantalla de carga mientras valida sesión guardada
-  if (hasToken && !effectiveUser && meQuery.isLoading) {
+  if (!effectiveUser && meQuery.isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stage text-xs text-t2">
         Verificando sesión…
@@ -202,7 +239,11 @@ export function App() {
   }
 
   // Error de red o servidor al validar sesión guardada (no 401)
-  if (hasToken && !effectiveUser && meQuery.isError) {
+  if (
+    !effectiveUser &&
+    meQuery.isError &&
+    !(meQuery.error instanceof ApiProblemError && meQuery.error.status === 401)
+  ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stage p-6 text-t1">
         <div className="surface-card w-full max-w-md rounded-shell border border-border-strong bg-card p-6">

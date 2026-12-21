@@ -36,7 +36,7 @@ import type { UserReadModel } from '../../application/dtos/queries/user.read-mod
 import { LoginRequestSchema, type LoginRequestDTO } from '../dtos/login-request.dto';
 import { CreateUserRequestSchema, type CreateUserRequestDTO } from '../dtos/create-user-request.dto';
 import { OAuthProviderClient } from '../oauth/oauth-provider.client';
-import { AuthGuard, extractBearerToken } from './auth.guard';
+import { AUTH_COOKIE_NAME, AuthGuard, extractBearerToken } from './auth.guard';
 
 function parseOAuthProvider(raw: string): OAuthProviderName | null {
   const normalized = raw.trim().toLowerCase();
@@ -109,29 +109,37 @@ export class AuthController {
       return;
     }
 
+    this.setAuthCookie(res, loginResult.getRight().accessToken);
     const webBase = this.getWebPublicUrl();
-    res.redirect(
-      302,
-      `${webBase}/#oauth_token=${encodeURIComponent(loginResult.getRight().accessToken)}`,
-    );
+    res.redirect(302, `${webBase}/`);
   }
 
   @Post('login')
   @HttpCode(200)
-  public login(
+  public async login(
     @ZodBody(LoginRequestSchema) body: LoginRequestDTO,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<Either<ErrorData, LoginResponse>> {
-    return this.commandBus.execute<LoginCommand, LoginResponse>(
+    const result = await this.commandBus.execute<LoginCommand, LoginResponse>(
       new LoginCommand({ email: body.email, password: body.password }),
     );
+    if (result.isRight()) {
+      this.setAuthCookie(res, result.getRight().accessToken);
+    }
+    return result;
   }
 
   @Post('logout')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  public logout(@Req() req: Request): Promise<Either<ErrorData, void>> {
+  public async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Either<ErrorData, void>> {
     const token = extractBearerToken(req) ?? '';
-    return this.commandBus.execute<LogoutCommand, void>(new LogoutCommand(token));
+    const result = await this.commandBus.execute<LogoutCommand, void>(new LogoutCommand(token));
+    this.clearAuthCookie(res);
+    return result;
   }
 
   @Post('sse-ticket')
@@ -183,5 +191,30 @@ export class AuthController {
   private redirectWithError(res: Response, message: string): void {
     const webBase = this.getWebPublicUrl();
     res.redirect(302, `${webBase}/#oauth_error=${encodeURIComponent(message)}`);
+  }
+
+  private isProduction(): boolean {
+    return this.config.get<string>('NODE_ENV') === 'production';
+  }
+
+  private setAuthCookie(res: Response, token: string): void {
+    const isProd = this.isProduction();
+    res.cookie(AUTH_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+  }
+
+  private clearAuthCookie(res: Response): void {
+    const isProd = this.isProduction();
+    res.clearCookie(AUTH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
+      path: '/',
+    });
   }
 }

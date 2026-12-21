@@ -8,11 +8,28 @@ import { AUTH_TOKENS } from '../../application/dependency-tokens/auth.tokens';
 import type { IAuthSessionRepository } from '../../application/ports/i-auth-repositories.interface';
 import type { IOpaqueTokenGenerator } from '../../application/ports/i-auth-security.interface';
 
+export const AUTH_COOKIE_NAME = 'almacen_session';
+
+export function extractCookieToken(request: Request): string | undefined {
+  const cookieHeader = request.headers.cookie;
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(';')) {
+    const [rawName, ...rest] = part.trim().split('=');
+    if (rawName === AUTH_COOKIE_NAME) {
+      const value = rest.join('=').trim();
+      return value ? decodeURIComponent(value) : undefined;
+    }
+  }
+  return undefined;
+}
+
 export function extractBearerToken(request: Request): string | undefined {
   const header = request.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return undefined;
-  const token = header.slice('Bearer '.length).trim();
-  return token || undefined;
+  if (header?.startsWith('Bearer ')) {
+    const token = header.slice('Bearer '.length).trim();
+    if (token) return token;
+  }
+  return extractCookieToken(request);
 }
 
 @Injectable()

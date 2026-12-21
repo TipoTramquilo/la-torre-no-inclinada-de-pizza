@@ -65,7 +65,7 @@ export class HttpClient {
 
     if (!response.ok) {
       const problem = await this.parseProblem(response, normalizedPath);
-      if (problem.status === 401 && this.onUnauthorized) {
+      if (problem.status === 401 && normalizedPath !== '/auth/me' && this.onUnauthorized) {
         this.onUnauthorized();
       }
       throw new ApiProblemError(problem);
@@ -116,20 +116,12 @@ export class HttpClient {
 const AUTH_TOKEN_KEY = 'almacen_access_token';
 
 export function getStoredAccessToken(): string | null {
-  try {
-    return globalThis.localStorage?.getItem(AUTH_TOKEN_KEY) ?? null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
-export function setStoredAccessToken(token: string | null): void {
+export function setStoredAccessToken(_token: string | null): void {
   try {
-    if (token) {
-      globalThis.localStorage?.setItem(AUTH_TOKEN_KEY, token);
-    } else {
-      globalThis.localStorage?.removeItem(AUTH_TOKEN_KEY);
-    }
+    globalThis.localStorage?.removeItem(AUTH_TOKEN_KEY);
   } catch {
     // Entornos sin localStorage
   }
