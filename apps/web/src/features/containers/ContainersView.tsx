@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -32,23 +32,27 @@ import {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 
-const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string }> = {
+const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
   GREEN: {
     label: 'Verde',
     badge: 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+    dot: 'bg-emerald-600 dark:bg-emerald-400',
   },
   YELLOW: {
     label: 'Amarillo',
     badge: 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+    dot: 'bg-amber-500 dark:bg-amber-400',
   },
   RED: {
     label: 'Rojo',
     badge: 'bg-red-100/80 text-red-800 dark:bg-red-950/60 dark:text-red-300',
+    dot: 'bg-red-600 dark:bg-red-400',
   },
 };
 
@@ -448,53 +452,55 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
               />
             </div>
 
-            <select
+            <Select
               aria-label="Filtrar contenedores por estatus"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as ContainerStatus | 'ALL');
+              onChange={(val) => {
+                setStatusFilter(val as ContainerStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los estatus</option>
-              {CONTAINER_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los estatus' },
+                ...CONTAINER_STATUSES.map((status) => ({
+                  value: status,
+                  label: STATUS_LABELS[status],
+                })),
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
 
-            <select
+            <Select
               aria-label="Filtrar contenedores por semáforo"
               value={channelFilter}
-              onChange={(e) => {
-                setChannelFilter(e.target.value as CustomsChannel | 'NONE' | 'ALL');
+              onChange={(val) => {
+                setChannelFilter(val as CustomsChannel | 'NONE' | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los semáforos</option>
-              {CUSTOMS_CHANNELS.map((ch) => (
-                <option key={ch} value={ch}>
-                  Canal {CHANNEL_META[ch].label}
-                </option>
-              ))}
-              <option value="NONE">Sin canal</option>
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los semáforos' },
+                ...CUSTOMS_CHANNELS.map((ch) => ({
+                  value: ch,
+                  label: `Canal ${CHANNEL_META[ch].label}`,
+                  dotClassName: CHANNEL_META[ch].dot,
+                })),
+                { value: 'NONE', label: 'Sin canal' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
 
-            <select
+            <Select
               aria-label="Ordenar contenedores por fecha"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as 'desc' | 'asc');
+              onChange={(val) => {
+                setSortOrder(val as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="desc">Más recientes</option>
-              <option value="asc">Más antiguos</option>
-            </select>
+              options={[
+                { value: 'desc', label: 'Más recientes' },
+                { value: 'asc', label: 'Más antiguos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <button
@@ -570,13 +576,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                         )}
                       </td>
                       <td className="px-3 py-3">
-                        <select
+                        <Select
                           aria-label={`Semáforo de ${c.siglas}`}
                           value={c.customsChannel ?? ''}
+                          placeholder="Sin canal"
                           disabled={channelMutation.isPending}
-                          onChange={(e) => {
-                            const val = e.target.value as CustomsChannel | '';
-                            if (!val) return;
+                          onChange={(val) => {
+                            const nextChannel = val as CustomsChannel | '';
+                            if (!nextChannel) return;
                             if (c.status !== 'IN_YARD' && c.status !== 'IN_INSPECTION') {
                               setChannelBlockModal({
                                 container: c,
@@ -588,23 +595,19 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               });
                               return;
                             }
-                            channelMutation.mutate({ container: c, channel: val });
+                            channelMutation.mutate({ container: c, channel: nextChannel });
                           }}
-                          className={`h-7 cursor-pointer rounded-chip border-0 px-2 text-[0.65625rem] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-t1 ${
+                          options={CUSTOMS_CHANNELS.map((ch) => ({
+                            value: ch,
+                            label: CHANNEL_META[ch].label,
+                            dotClassName: CHANNEL_META[ch].dot,
+                          }))}
+                          className={`h-7 w-24 rounded-chip border border-transparent px-2.5 text-[0.65625rem] font-semibold ${
                             c.customsChannel
                               ? CHANNEL_META[c.customsChannel].badge
-                              : 'bg-sub text-muted'
+                              : 'bg-sub text-muted hover:text-t1'
                           }`}
-                        >
-                          <option value="" disabled className="bg-card text-muted">
-                            Sin canal
-                          </option>
-                          {CUSTOMS_CHANNELS.map((ch) => (
-                            <option key={ch} value={ch} className="bg-card text-t1">
-                              {CHANNEL_META[ch].label}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td className="px-3 py-3 text-t2">
                         {c.siduneaReference ? (
@@ -768,21 +771,27 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Expediente
                 </label>
-                <select
-                  {...registerForm.register('expedienteId')}
-                  className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
-                >
-                  <option value="">
-                    {expedientesQuery.isLoading
-                      ? 'Cargando expedientes...'
-                      : 'Selecciona un expediente...'}
-                  </option>
-                  {(expedientesQuery.data?.items ?? []).map((exp) => (
-                    <option key={exp.id} value={exp.id}>
-                      {exp.correlative} · {exp.masterBl} ({exp.consigneeName})
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  control={registerForm.control}
+                  name="expedienteId"
+                  render={({ field }) => (
+                    <Select
+                      aria-label="Expediente"
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder={
+                        expedientesQuery.isLoading
+                          ? 'Cargando expedientes...'
+                          : 'Selecciona un expediente...'
+                      }
+                      options={(expedientesQuery.data?.items ?? []).map((exp) => ({
+                        value: exp.id,
+                        label: `${exp.correlative} · ${exp.masterBl} (${exp.consigneeName})`,
+                      }))}
+                      className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
+                    />
+                  )}
+                />
                 {registerForm.formState.errors.expedienteId && (
                   <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {registerForm.formState.errors.expedienteId.message}
@@ -1367,22 +1376,19 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 4. Control de Carga: Reasignar o Anular (RF-04)
               </span>
               <div className="mb-2 flex gap-2">
-                <select
+                <Select
+                  aria-label="Reasignar a otro expediente"
                   value={reassignExpedienteId}
-                  onChange={(e) => {
-                    setReassignExpedienteId(e.target.value);
-                  }}
-                  className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
-                >
-                  <option value="">Reasignar a otro expediente...</option>
-                  {(expedientesQuery.data?.items ?? [])
+                  onChange={setReassignExpedienteId}
+                  placeholder="Reasignar a otro expediente..."
+                  options={(expedientesQuery.data?.items ?? [])
                     .filter((exp) => exp.id !== manageContainer.expedienteId)
-                    .map((exp) => (
-                      <option key={exp.id} value={exp.id}>
-                        {exp.correlative} · {exp.masterBl}
-                      </option>
-                    ))}
-                </select>
+                    .map((exp) => ({
+                      value: exp.id,
+                      label: `${exp.correlative} · ${exp.masterBl}`,
+                    }))}
+                  className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                />
                 <button
                   type="button"
                   disabled={reassignMutation.isPending || !reassignExpedienteId}

@@ -48,6 +48,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 };
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openAttachment, openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
@@ -433,29 +434,28 @@ export function YardServicesView({
             >
               Contenedor
             </label>
-            <select
+            <Select
               id="yard-container-select"
+              aria-label="Contenedor"
               value={selectedContainerId}
-              onChange={(e) => {
-                setSelectedContainerId(e.target.value);
+              onChange={(val) => {
+                setSelectedContainerId(val);
                 setSelectedServiceIds([]);
                 setRegisterFeedback(null);
               }}
-              className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
-            >
-              <option value="">
-                {containersQuery.isLoading
+              placeholder={
+                containersQuery.isLoading
                   ? 'Cargando contenedores...'
                   : containers.length === 0
                     ? 'No hay contenedores registrados todavía'
-                    : 'Selecciona un contenedor...'}
-              </option>
-              {containers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.siglas} ({CONTAINER_STATUS_LABELS[c.status]})
-                </option>
-              ))}
-            </select>
+                    : 'Selecciona un contenedor...'
+              }
+              options={containers.map((c) => ({
+                value: c.id,
+                label: `${c.siglas} (${CONTAINER_STATUS_LABELS[c.status]})`,
+              }))}
+              className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+            />
           </div>
 
           <div className="mb-3">
@@ -608,18 +608,19 @@ export function YardServicesView({
               </button>
             ))}
 
-            <select
+            <Select
               aria-label="Ordenar hojas de servicios por fecha"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as 'desc' | 'asc');
+              onChange={(val) => {
+                setSortOrder(val as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="desc">Más recientes</option>
-              <option value="asc">Más antiguos</option>
-            </select>
+              options={[
+                { value: 'desc', label: 'Más recientes' },
+                { value: 'asc', label: 'Más antiguos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -896,25 +897,23 @@ export function YardServicesView({
             </div>
 
             <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-2">
-              <select
+              <Select
+                aria-label="Seleccionar contenedor para acta de precintaje"
                 value={sealContainerId}
-                onChange={(e) => {
-                  const id = e.target.value;
+                onChange={(id) => {
                   setSealContainerId(id);
                   const found = containers.find((c) => c.id === id);
                   if (found) {
                     setPreviousSealCode(found.physicalSealCode ?? found.expectedSealCode);
                   }
                 }}
-                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
-              >
-                <option value="">Selecciona contenedor...</option>
-                {containers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.siglas} (Precinto actual: {c.physicalSealCode ?? c.expectedSealCode})
-                  </option>
-                ))}
-              </select>
+                placeholder="Selecciona contenedor..."
+                options={containers.map((c) => ({
+                  value: c.id,
+                  label: `${c.siglas} (Precinto actual: ${c.physicalSealCode ?? c.expectedSealCode})`,
+                }))}
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+              />
               <input
                 value={previousSealCode}
                 onChange={(e) => {

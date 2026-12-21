@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Briefcase, Building2, Plus, Search, UserCheck, Users, X } from 'lucide-react';
@@ -12,6 +12,7 @@ import {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
@@ -163,21 +164,18 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               />
             </div>
 
-            <select
+            <Select
               aria-label="Filtrar por rol"
               value={roleFilter}
-              onChange={(e) => {
-                setRoleFilter(e.target.value as UserRole | 'ALL');
+              onChange={(val) => {
+                setRoleFilter(val as UserRole | 'ALL');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los roles</option>
-              {USER_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los roles' },
+                ...USER_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] })),
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <button
@@ -330,33 +328,44 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Rol</label>
-                  <select
-                    {...form.register('role')}
-                    className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                  >
-                    {USER_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABELS[r]}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                      <Select
+                        aria-label="Rol"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={USER_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                        className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Sede asignada
                   </label>
-                  <select
-                    {...form.register('warehouseId')}
-                    className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                  >
-                    <option value="">Global / Sin sede</option>
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.code} · {w.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    control={form.control}
+                    name="warehouseId"
+                    render={({ field }) => (
+                      <Select
+                        aria-label="Sede asignada"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          { value: '', label: 'Global / Sin sede' },
+                          ...warehouses.map((w) => ({
+                            value: w.id,
+                            label: `${w.code} · ${w.name}`,
+                          })),
+                        ]}
+                        className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
               </div>
 

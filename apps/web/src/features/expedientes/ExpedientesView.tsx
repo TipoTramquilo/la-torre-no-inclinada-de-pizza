@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -52,6 +52,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
@@ -277,6 +278,7 @@ export function ExpedientesView({
   });
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -404,35 +406,36 @@ export function ExpedientesView({
               />
             </div>
 
-            <select
+            <Select
               aria-label="Filtrar expedientes por estatus"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as ExpedienteStatus | 'ALL');
+              onChange={(val) => {
+                setStatusFilter(val as ExpedienteStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los estatus</option>
-              {EXPEDIENTE_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los estatus' },
+                ...EXPEDIENTE_STATUSES.map((status) => ({
+                  value: status,
+                  label: STATUS_LABELS[status],
+                })),
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
 
-            <select
+            <Select
               aria-label="Ordenar expedientes por fecha"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as 'desc' | 'asc');
+              onChange={(val) => {
+                setSortOrder(val as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="desc">Más recientes</option>
-              <option value="asc">Más antiguos</option>
-            </select>
+              options={[
+                { value: 'desc', label: 'Más recientes' },
+                { value: 'asc', label: 'Más antiguos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -680,25 +683,43 @@ export function ExpedientesView({
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Modalidad de ingreso
                   </label>
-                  <select
-                    {...register('entryModality')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
-                  >
-                    <option value="VESSEL_SIDE">Costado de Buque</option>
-                    <option value="AGD_TRANSFER">Transferencia</option>
-                  </select>
+                  <Controller
+                    control={control}
+                    name="entryModality"
+                    render={({ field }) => (
+                      <Select
+                        aria-label="Modalidad de ingreso"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          { value: 'VESSEL_SIDE', label: 'Costado de Buque' },
+                          { value: 'AGD_TRANSFER', label: 'Transferencia' },
+                        ]}
+                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Tipo de carga
                   </label>
-                  <select
-                    {...register('cargoType')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
-                  >
-                    <option value="FULL">Full</option>
-                    <option value="CONSOLIDATED">Consolidada</option>
-                  </select>
+                  <Controller
+                    control={control}
+                    name="cargoType"
+                    render={({ field }) => (
+                      <Select
+                        aria-label="Tipo de carga"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          { value: 'FULL', label: 'Full' },
+                          { value: 'CONSOLIDATED', label: 'Consolidada' },
+                        ]}
+                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
               </div>
 
@@ -707,17 +728,26 @@ export function ExpedientesView({
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Sede / Almacén
                   </label>
-                  <select
-                    {...register('warehouseId')}
-                    defaultValue={warehouses[0]?.id ?? ''}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
-                  >
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.code} · {w.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    control={control}
+                    name="warehouseId"
+                    render={({ field }) => (
+                      <Select
+                        aria-label="Sede o Almacén"
+                        value={
+                          field.value && field.value.length > 0
+                            ? field.value
+                            : (warehouses[0]?.id ?? '')
+                        }
+                        onChange={field.onChange}
+                        options={warehouses.map((w) => ({
+                          value: w.id,
+                          label: `${w.code} · ${w.name}`,
+                        }))}
+                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
               )}
 
@@ -898,20 +928,20 @@ export function ExpedientesView({
                     </h4>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <select
+                      <Select
                         aria-label="Tipo de documento"
                         value={docKind}
-                        onChange={(e) => {
-                          setDocKind(e.target.value as DocumentKind);
+                        onChange={(val) => {
+                          setDocKind(val as DocumentKind);
                         }}
-                        className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2 text-[0.6875rem] text-t1"
-                      >
-                        {(Object.keys(DOCUMENT_KIND_LABELS) as DocumentKind[]).map((kind) => (
-                          <option key={kind} value={kind}>
-                            {DOCUMENT_KIND_LABELS[kind]}
-                          </option>
-                        ))}
-                      </select>
+                        options={(Object.keys(DOCUMENT_KIND_LABELS) as DocumentKind[]).map(
+                          (kind) => ({
+                            value: kind,
+                            label: DOCUMENT_KIND_LABELS[kind],
+                          }),
+                        )}
+                        className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-[0.6875rem] text-t1"
+                      />
 
                       <button
                         type="button"

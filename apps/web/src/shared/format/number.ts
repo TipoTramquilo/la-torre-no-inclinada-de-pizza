@@ -4,6 +4,7 @@ function getFormatter(decimals: number): Intl.NumberFormat {
   let formatter = formatterCache.get(decimals);
   if (!formatter) {
     formatter = new Intl.NumberFormat(undefined, {
+      useGrouping: 'always',
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });

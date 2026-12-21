@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -23,6 +23,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 
 const catalogFormSchema = z.object({
@@ -338,18 +339,19 @@ export function PrivateServicesCatalogView({
               </button>
             ))}
 
-            <select
+            <Select
               aria-label="Filtrar por estado del servicio"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
+              onChange={(val) => {
+                setStatusFilter(val as 'ALL' | 'ACTIVE' | 'INACTIVE');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los estados</option>
-              <option value="ACTIVE">Solo activos</option>
-              <option value="INACTIVE">Solo inactivos</option>
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los estados' },
+                { value: 'ACTIVE', label: 'Solo activos' },
+                { value: 'INACTIVE', label: 'Solo inactivos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <button
@@ -505,18 +507,24 @@ export function PrivateServicesCatalogView({
                   >
                     Sede operativa
                   </label>
-                  <select
-                    id="svc-warehouse"
-                    {...form.register('warehouseId')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
-                  >
-                    <option value="">Selecciona una sede...</option>
-                    {warehouses.map((wh) => (
-                      <option key={wh.id} value={wh.id}>
-                        {wh.code} · {wh.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    control={form.control}
+                    name="warehouseId"
+                    render={({ field }) => (
+                      <Select
+                        id="svc-warehouse"
+                        aria-label="Sede operativa"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Selecciona una sede..."
+                        options={warehouses.map((wh) => ({
+                          value: wh.id,
+                          label: `${wh.code} · ${wh.name}`,
+                        }))}
+                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                   {form.formState.errors.warehouseId && (
                     <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.warehouseId.message}
@@ -577,30 +585,38 @@ export function PrivateServicesCatalogView({
                   >
                     Tipo de proveedor
                   </label>
-                  <select
-                    id="svc-provider-type"
-                    {...form.register('providerType', {
-                      onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
-                        const next = e.target.value as ServiceProviderType;
-                        const currentName = form.getValues('defaultProviderName').trim();
-                        if (
-                          !editingItem &&
-                          (currentName === '' ||
-                            currentName === 'FNP Patio' ||
-                            currentName === 'Proveedor externo')
-                        ) {
-                          form.setValue(
-                            'defaultProviderName',
-                            next === 'OWN' ? 'FNP Patio' : 'Proveedor externo',
-                          );
-                        }
-                      },
-                    })}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
-                  >
-                    <option value="OWN">Propio</option>
-                    <option value="THIRD_PARTY">Tercero</option>
-                  </select>
+                  <Controller
+                    control={form.control}
+                    name="providerType"
+                    render={({ field }) => (
+                      <Select
+                        id="svc-provider-type"
+                        aria-label="Tipo de proveedor"
+                        value={field.value}
+                        onChange={(val) => {
+                          const next = val as ServiceProviderType;
+                          field.onChange(next);
+                          const currentName = form.getValues('defaultProviderName').trim();
+                          if (
+                            !editingItem &&
+                            (currentName === '' ||
+                              currentName === 'FNP Patio' ||
+                              currentName === 'Proveedor externo')
+                          ) {
+                            form.setValue(
+                              'defaultProviderName',
+                              next === 'OWN' ? 'FNP Patio' : 'Proveedor externo',
+                            );
+                          }
+                        }}
+                        options={[
+                          { value: 'OWN', label: 'Propio' },
+                          { value: 'THIRD_PARTY', label: 'Tercero' },
+                        ]}
+                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                      />
+                    )}
+                  />
                 </div>
 
                 <div>

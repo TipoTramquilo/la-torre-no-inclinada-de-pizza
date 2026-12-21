@@ -31,6 +31,7 @@ import {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TextMorph } from '@/shared/ui/TextMorph';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
@@ -314,35 +315,36 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               </button>
             ))}
 
-            <select
+            <Select
               aria-label="Filtrar acarreos por estatus"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as HaulageStatus | 'ALL');
+              onChange={(val) => {
+                setStatusFilter(val as HaulageStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="ALL">Todos los estatus</option>
-              {HAULAGE_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {HAULAGE_STATUS_LABELS[st]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: 'Todos los estatus' },
+                ...HAULAGE_STATUSES.map((st) => ({
+                  value: st,
+                  label: HAULAGE_STATUS_LABELS[st],
+                })),
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
 
-            <select
+            <Select
               aria-label="Ordenar acarreos por fecha"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as 'desc' | 'asc');
+              onChange={(val) => {
+                setSortOrder(val as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="desc">Más recientes</option>
-              <option value="asc">Más antiguos</option>
-            </select>
+              options={[
+                { value: 'desc', label: 'Más recientes' },
+                { value: 'asc', label: 'Más antiguos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -802,55 +804,53 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Contenedor
                 </label>
-                <select
+                <Select
+                  aria-label="Contenedor"
                   value={newContainerId}
-                  onChange={(e) => {
-                    setNewContainerId(e.target.value);
-                  }}
+                  onChange={setNewContainerId}
+                  placeholder="Selecciona contenedor..."
+                  options={(containersSelectorQuery.data?.items ?? []).map((c) => ({
+                    value: c.id,
+                    label: `${c.siglas} (${CONTAINER_STATUS_LABELS[c.status]})`,
+                  }))}
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                >
-                  <option value="">Selecciona contenedor...</option>
-                  {(containersSelectorQuery.data?.items ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.siglas} ({CONTAINER_STATUS_LABELS[c.status]})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Tipo de Chofer / Flota
                 </label>
-                <select
+                <Select
+                  aria-label="Tipo de Chofer o Flota"
                   value={newCarrierType}
-                  onChange={(e) => {
-                    const next = e.target.value as CarrierType;
+                  onChange={(val) => {
+                    const next = val as CarrierType;
                     setNewCarrierType(next);
                     if (next === 'OWN') setNewCarrierName('Flota Propia AGD');
                   }}
+                  options={[
+                    { value: 'OWN', label: 'Propio' },
+                    { value: 'THIRD_PARTY', label: 'Tercero' },
+                  ]}
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                >
-                  <option value="OWN">Propio</option>
-                  <option value="THIRD_PARTY">Tercero</option>
-                </select>
+                />
               </div>
 
               <div>
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Origen</label>
-                <select
+                <Select
+                  aria-label="Origen"
                   value={newOrigin}
-                  onChange={(e) => {
-                    setNewOrigin(e.target.value as HaulageOrigin);
+                  onChange={(val) => {
+                    setNewOrigin(val as HaulageOrigin);
                   }}
+                  options={HAULAGE_ORIGINS.map((o) => ({
+                    value: o,
+                    label: o === 'BOLIPUERTOS' ? 'Bolipuertos' : 'Otro AGD',
+                  }))}
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                >
-                  {HAULAGE_ORIGINS.map((o) => (
-                    <option key={o} value={o}>
-                      {o === 'BOLIPUERTOS' ? 'Bolipuertos' : 'Otro AGD'}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>

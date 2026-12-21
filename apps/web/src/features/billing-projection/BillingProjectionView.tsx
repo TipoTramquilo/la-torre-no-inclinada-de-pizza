@@ -26,6 +26,7 @@ import type {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
@@ -330,18 +331,19 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               </button>
             ))}
 
-            <select
+            <Select
               aria-label="Ordenar preliquidaciones por fecha"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as 'desc' | 'asc');
+              onChange={(val) => {
+                setSortOrder(val as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
-            >
-              <option value="desc">Más recientes</option>
-              <option value="asc">Más antiguos</option>
-            </select>
+              options={[
+                { value: 'desc', label: 'Más recientes' },
+                { value: 'asc', label: 'Más antiguos' },
+              ]}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 hover:bg-sub/60"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -592,24 +594,21 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                 Contenedor
               </label>
-              <select
+              <Select
+                aria-label="Contenedor"
                 value={containerId}
-                onChange={(e) => {
-                  setContainerId(e.target.value);
-                }}
-                className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-              >
-                <option value="">
-                  {containersQuery.isLoading
+                onChange={setContainerId}
+                placeholder={
+                  containersQuery.isLoading
                     ? 'Cargando contenedores...'
-                    : 'Selecciona un contenedor...'}
-                </option>
-                {(containersQuery.data?.items ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.siglas}
-                  </option>
-                ))}
-              </select>
+                    : 'Selecciona un contenedor...'
+                }
+                options={(containersQuery.data?.items ?? []).map((c) => ({
+                  value: c.id,
+                  label: c.siglas,
+                }))}
+                className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+              />
             </div>
 
             {selectedContainer && (
