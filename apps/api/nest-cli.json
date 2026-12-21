@@ -3,7 +3,12 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "builder": "rspack",
+    "builder": {
+      "type": "rspack",
+      "options": {
+        "configPath": "rspack.config.mjs"
+      }
+    },
     "deleteOutDir": true
   }
 }
