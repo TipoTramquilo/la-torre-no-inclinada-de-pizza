@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ShortTtlCache } from '@core/infrastructure/cache/short-ttl-cache';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
@@ -98,6 +99,13 @@ function mapRow(row: PreliquidationRow): PreliquidationRecord {
 
 @Injectable()
 export class PostgresPreliquidationRepository implements IPreliquidationRepository {
+  private readonly summaryCache = new ShortTtlCache<{
+    total: number;
+    issued: number;
+    settled: number;
+    totalUsd: number;
+  }>();
+
   public constructor(
     private readonly db: PostgresClient,
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
@@ -138,6 +146,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           record.exchangeRateDate,
           record.totalVes,
         ]);
+        this.summaryCache.clear();
         return mapRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
@@ -173,19 +182,37 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           limit + 1,
         ]);
 
-        const summaryPromise = filter.cursor
-          ? Promise.resolve(null)
-          : this.db.query<{
-              total: number;
-              issued: number;
-              settled: number;
-              total_usd: number;
-            }>(PRELIQUIDATION_SQL.COUNT_SUMMARY, [
-              filter.warehouseId ?? null,
-              filter.customsAgentId ?? null,
-              filter.status ?? null,
-              filter.search ?? null,
-            ]);
+        const summaryCacheKey =
+          !filter.cursor && !filter.status && !filter.search
+            ? `${filter.warehouseId ?? ''}|${filter.customsAgentId ?? ''}`
+            : null;
+        const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
+
+        const useSimpleSummary = !filter.customsAgentId && !filter.search;
+        const summaryPromise =
+          filter.cursor || cachedSummary
+            ? Promise.resolve(null)
+            : useSimpleSummary
+              ? this.db.query<{
+                  total: number;
+                  issued: number;
+                  settled: number;
+                  total_usd: number;
+                }>(PRELIQUIDATION_SQL.COUNT_SUMMARY_SIMPLE, [
+                  filter.warehouseId ?? null,
+                  filter.status ?? null,
+                ])
+              : this.db.query<{
+                  total: number;
+                  issued: number;
+                  settled: number;
+                  total_usd: number;
+                }>(PRELIQUIDATION_SQL.COUNT_SUMMARY, [
+                  filter.warehouseId ?? null,
+                  filter.customsAgentId ?? null,
+                  filter.status ?? null,
+                  filter.search ?? null,
+                ]);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
         const hasMore = rowsRes.rows.length > limit;
@@ -193,19 +220,26 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
         const items = pageRows.map(mapRow);
         const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
         const s = summaryRes?.rows[0];
-
-        return {
-          items,
-          nextCursor,
-          hasMore,
-          summary: summaryRes
+        const summary =
+          cachedSummary ??
+          (summaryRes
             ? {
                 total: s?.total ?? 0,
                 issued: s?.issued ?? 0,
                 settled: s?.settled ?? 0,
                 totalUsd: s?.total_usd ?? 0,
               }
-            : null,
+            : null);
+
+        if (summaryCacheKey && summary && !cachedSummary) {
+          this.summaryCache.set(summaryCacheKey, summary);
+        }
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary,
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),

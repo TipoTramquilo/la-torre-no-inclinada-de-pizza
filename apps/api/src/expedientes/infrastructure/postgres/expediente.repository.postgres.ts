@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ShortTtlCache } from '@core/infrastructure/cache/short-ttl-cache';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
@@ -83,6 +84,13 @@ function mapHouseBlRow(row: HouseBlRow): HouseBlRecord {
 
 @Injectable()
 export class PostgresExpedienteRepository implements IExpedienteRepository {
+  private readonly summaryCache = new ShortTtlCache<{
+    total: number;
+    open: number;
+    seniatSubmitted: number;
+    consolidated: number;
+  }>();
+
   public constructor(
     private readonly db: PostgresClient,
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
@@ -104,6 +112,7 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
           record.customsAgentId,
           record.consigneeName,
         ]);
+        this.summaryCache.clear();
         return mapExpedienteRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
@@ -137,19 +146,26 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
 
         // Solo calcula el agregado de KPIs en la primera página (sin cursor);
         // al paginar con cursor ejecuta únicamente el keyset O(log N).
-        const summaryPromise = filter.cursor
-          ? Promise.resolve(null)
-          : this.db.query<{
-              total: number;
-              open: number;
-              seniat_submitted: number;
-              consolidated: number;
-            }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
-              filter.warehouseId ?? null,
-              filter.customsAgentId ?? null,
-              filter.status ?? null,
-              filter.search ?? null,
-            ]);
+        const summaryCacheKey =
+          !filter.cursor && !filter.status && !filter.search
+            ? `${filter.warehouseId ?? ''}|${filter.customsAgentId ?? ''}`
+            : null;
+        const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
+
+        const summaryPromise =
+          filter.cursor || cachedSummary
+            ? Promise.resolve(null)
+            : this.db.query<{
+                total: number;
+                open: number;
+                seniat_submitted: number;
+                consolidated: number;
+              }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
+                filter.warehouseId ?? null,
+                filter.customsAgentId ?? null,
+                filter.status ?? null,
+                filter.search ?? null,
+              ]);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
 
@@ -158,19 +174,26 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
         const items = pageRows.map(mapExpedienteRow);
         const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
         const s = summaryRes?.rows[0];
-
-        return {
-          items,
-          nextCursor,
-          hasMore,
-          summary: summaryRes
+        const summary =
+          cachedSummary ??
+          (summaryRes
             ? {
                 total: s?.total ?? 0,
                 open: s?.open ?? 0,
                 seniatSubmitted: s?.seniat_submitted ?? 0,
                 consolidated: s?.consolidated ?? 0,
               }
-            : null,
+            : null);
+
+        if (summaryCacheKey && summary && !cachedSummary) {
+          this.summaryCache.set(summaryCacheKey, summary);
+        }
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary,
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),

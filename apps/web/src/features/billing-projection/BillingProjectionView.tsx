@@ -943,72 +943,81 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             </div>
 
             <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
-                    <th className="px-3 py-2">Código</th>
-                    <th className="px-3 py-2">Concepto</th>
-                    <th className="px-3 py-2 text-right">Precio USD</th>
-                    <th className="px-3 py-2 text-right">Equivalente Bs</th>
-                    <th className="px-3 py-2 text-right">Estado / Guardar</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(tariffsQuery.data ?? []).map((t) => {
-                    const draftPrice = editingPrices[t.id] ?? String(t.priceUsd);
-                    return (
-                      <tr key={t.id} className="border-b border-hairline last:border-b-0">
-                        <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
-                          {t.code}
-                        </td>
-                        <td className="px-3 py-2 text-t1">{t.name}</td>
-                        <td className="px-3 py-2 text-right">
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={draftPrice}
-                            onChange={(e) => {
-                              setEditingPrices((prev) => ({ ...prev, [t.id]: e.target.value }));
-                            }}
-                            className="h-7 w-24 rounded-ctrl border border-border-strong bg-canvas px-2 text-right text-xs tabular-nums text-t1"
-                          />
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-t2">
-                          {t.priceVes !== undefined ? formatMoney(t.priceVes, 'VES') : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={updateTariffMutation.isPending}
-                              onClick={() => {
-                                updateTariffMutation.mutate({
-                                  id: t.id,
-                                  priceUsd: Number(draftPrice) || 0,
-                                });
+              {tariffsQuery.isError ? (
+                <div
+                  role="alert"
+                  className="m-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                >
+                  {getErrorMessage(tariffsQuery.error, 'No se pudo cargar el tarifario.')}
+                </div>
+              ) : (
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                      <th className="px-3 py-2">Código</th>
+                      <th className="px-3 py-2">Concepto</th>
+                      <th className="px-3 py-2 text-right">Precio USD</th>
+                      <th className="px-3 py-2 text-right">Equivalente Bs</th>
+                      <th className="px-3 py-2 text-right">Estado / Guardar</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(tariffsQuery.data ?? []).map((t) => {
+                      const draftPrice = editingPrices[t.id] ?? String(t.priceUsd);
+                      return (
+                        <tr key={t.id} className="border-b border-hairline last:border-b-0">
+                          <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
+                            {t.code}
+                          </td>
+                          <td className="px-3 py-2 text-t1">{t.name}</td>
+                          <td className="px-3 py-2 text-right">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={draftPrice}
+                              onChange={(e) => {
+                                setEditingPrices((prev) => ({ ...prev, [t.id]: e.target.value }));
                               }}
-                              className="h-7 rounded-ctrl border border-t1 bg-t1 px-2 text-[11px] font-semibold text-card disabled:opacity-50"
-                            >
-                              Guardar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={updateTariffMutation.isPending}
-                              onClick={() => {
-                                updateTariffMutation.mutate({ id: t.id, isActive: !t.isActive });
-                              }}
-                              className="h-7 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t2 hover:bg-sub"
-                            >
-                              {t.isActive ? 'Desactivar' : 'Activar'}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                              className="h-7 w-24 rounded-ctrl border border-border-strong bg-canvas px-2 text-right text-xs tabular-nums text-t1"
+                            />
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-t2">
+                            {t.priceVes !== undefined ? formatMoney(t.priceVes, 'VES') : '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={updateTariffMutation.isPending}
+                                onClick={() => {
+                                  updateTariffMutation.mutate({
+                                    id: t.id,
+                                    priceUsd: Number(draftPrice) || 0,
+                                  });
+                                }}
+                                className="h-7 rounded-ctrl border border-t1 bg-t1 px-2 text-[11px] font-semibold text-card disabled:opacity-50"
+                              >
+                                Guardar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={updateTariffMutation.isPending}
+                                onClick={() => {
+                                  updateTariffMutation.mutate({ id: t.id, isActive: !t.isActive });
+                                }}
+                                className="h-7 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t2 hover:bg-sub"
+                              >
+                                {t.isActive ? 'Desactivar' : 'Activar'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>
@@ -1041,6 +1050,16 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
             {projectedBalanceQuery.isLoading ? (
               <TableSkeleton rows={5} columns={4} />
+            ) : projectedBalanceQuery.isError ? (
+              <div
+                role="alert"
+                className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+              >
+                {getErrorMessage(
+                  projectedBalanceQuery.error,
+                  'No se pudo cargar el balance proyectado.',
+                )}
+              </div>
             ) : projectedBalanceQuery.data ? (
               <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">

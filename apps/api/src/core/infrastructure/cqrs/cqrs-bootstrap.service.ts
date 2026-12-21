@@ -17,6 +17,7 @@ import type { IQueryHandler } from '../../application/cqrs/query-handler.interfa
 import type { ICommand } from '../../application/cqrs/command.interface';
 import type { IQuery } from '../../application/cqrs/query.interface';
 import { formatTimestamp } from '../logger/format-timestamp';
+import { RequestContext } from '../context/request-context';
 import { LOG_METADATA } from '../../application/aspects/log/log.decorator';
 import type { ILogger } from '../../application/aspects/log/logger.interface';
 import { APPLICATION_CORE_TOKENS } from '../../application/dependency-tokens/core.tokens';
@@ -226,6 +227,22 @@ export class CqrsBootstrapService implements OnModuleInit {
         .replace('Command', '');
 
       const startTime = Date.now();
+      const startStore = RequestContext.get();
+      const startDbMs = startStore?.dbMs ?? 0;
+      const startDbQueries = startStore?.dbQueries ?? 0;
+
+      const buildTimingMeta = (duration: number) => {
+        const endStore = RequestContext.get();
+        const dbMs = Math.round(((endStore?.dbMs ?? startDbMs) - startDbMs) * 10) / 10;
+        const dbQueries = (endStore?.dbQueries ?? startDbQueries) - startDbQueries;
+        const appMs = Math.max(0, Math.round((duration - dbMs) * 10) / 10);
+        return {
+          duration_ms: duration,
+          db_ms: dbMs,
+          app_ms: appMs,
+          db_queries: dbQueries,
+        };
+      };
 
       try {
         const result = await originalExecute.apply(handlerInstance, args);
@@ -247,7 +264,7 @@ export class CqrsBootstrapService implements OnModuleInit {
               const meta = {
                 operation: operationName,
                 status: 'failed',
-                duration_ms: duration,
+                ...buildTimingMeta(duration),
                 error: sanitized,
               };
 
@@ -261,7 +278,7 @@ export class CqrsBootstrapService implements OnModuleInit {
             this.appLogger.log(`${operationName} completed in ${duration}ms`, {
               operation: operationName,
               status: 'completed',
-              duration_ms: duration,
+              ...buildTimingMeta(duration),
             });
           }
         }
@@ -273,7 +290,7 @@ export class CqrsBootstrapService implements OnModuleInit {
         this.appLogger.error(`${operationName} failed in ${duration}ms`, error, {
           operation: operationName,
           status: 'failed',
-          duration_ms: duration,
+          ...buildTimingMeta(duration),
         });
 
         throw error;

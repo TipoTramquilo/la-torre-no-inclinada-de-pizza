@@ -131,6 +131,20 @@ export const HAULAGE_SQL = {
     ORDER BY h.id ASC
     LIMIT $7
   `,
+  COUNT_SUMMARY_SIMPLE: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'OWN' AND h.status = 'ARRIVED_AT_YARD'), 0)::float8 AS own_usd,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
+    FROM haulages h
+    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
+      AND ($2::text IS NULL OR h.carrier_type = $2)
+      AND ($3::text IS NULL OR h.status = $3)
+      AND ($4::date IS NULL OR (h.created_at AT TIME ZONE 'America/Caracas')::date = $4::date)
+  `,
   COUNT_SUMMARY: `
     SELECT
       COUNT(*)::int AS total,

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ShortTtlCache } from '@core/infrastructure/cache/short-ttl-cache';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
@@ -69,6 +70,15 @@ function round2(value: number): number {
 
 @Injectable()
 export class PostgresHaulageRepository implements IHaulageRepository {
+  private readonly summaryCache = new ShortTtlCache<{
+    total: number;
+    active: number;
+    own: number;
+    ownUsd: number;
+    thirdParty: number;
+    thirdPartyUsd: number;
+  }>();
+
   public constructor(
     private readonly db: PostgresClient,
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
@@ -121,17 +131,39 @@ export class PostgresHaulageRepository implements IHaulageRepository {
 
         const querySql =
           filter.sortOrder === 'asc' ? HAULAGE_SQL.FIND_ALL_ASC : HAULAGE_SQL.FIND_ALL_DESC;
+        const summaryCacheKey =
+          includeSummary && !filter.carrierType && !filter.status && !filter.search && !filter.date
+            ? (filter.warehouseId ?? '')
+            : null;
+        const cachedSummary =
+          summaryCacheKey !== null ? this.summaryCache.get(summaryCacheKey) : undefined;
+        const useSimpleSummary = !filter.search;
+
         const [pageRes, summaryRes] = await Promise.all([
           this.db.query<HaulageRow>(querySql, [...baseParams, filter.cursor ?? null, limit + 1]),
-          includeSummary
-            ? this.db.query<{
-                total: number;
-                active: number;
-                own: number;
-                own_usd: number;
-                third_party: number;
-                third_party_usd: number;
-              }>(HAULAGE_SQL.COUNT_SUMMARY, baseParams)
+          includeSummary && !cachedSummary
+            ? useSimpleSummary
+              ? this.db.query<{
+                  total: number;
+                  active: number;
+                  own: number;
+                  own_usd: number;
+                  third_party: number;
+                  third_party_usd: number;
+                }>(HAULAGE_SQL.COUNT_SUMMARY_SIMPLE, [
+                  filter.warehouseId ?? null,
+                  filter.carrierType ?? null,
+                  filter.status ?? null,
+                  filter.date ?? null,
+                ])
+              : this.db.query<{
+                  total: number;
+                  active: number;
+                  own: number;
+                  own_usd: number;
+                  third_party: number;
+                  third_party_usd: number;
+                }>(HAULAGE_SQL.COUNT_SUMMARY, baseParams)
             : Promise.resolve(null),
         ]);
 
@@ -140,24 +172,29 @@ export class PostgresHaulageRepository implements IHaulageRepository {
         const items = pageRows.map(mapHaulageRow);
         const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
         const s = summaryRes?.rows[0];
+        const summary =
+          cachedSummary ??
+          (includeSummary
+            ? {
+                total: s?.total ?? 0,
+                active: s?.active ?? 0,
+                own: s?.own ?? 0,
+                ownUsd: s?.own_usd ?? 0,
+                thirdParty: s?.third_party ?? 0,
+                thirdPartyUsd: s?.third_party_usd ?? 0,
+              }
+            : undefined);
+
+        if (summaryCacheKey !== null && summary && !cachedSummary) {
+          this.summaryCache.set(summaryCacheKey, summary);
+        }
 
         return {
           items,
           nextCursor,
           hasMore,
           limit,
-          ...(includeSummary
-            ? {
-                summary: {
-                  total: s?.total ?? 0,
-                  active: s?.active ?? 0,
-                  own: s?.own ?? 0,
-                  ownUsd: s?.own_usd ?? 0,
-                  thirdParty: s?.third_party ?? 0,
-                  thirdPartyUsd: s?.third_party_usd ?? 0,
-                },
-              }
-            : {}),
+          ...(summary ? { summary } : {}),
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
@@ -174,6 +211,7 @@ export class PostgresHaulageRepository implements IHaulageRepository {
           haulageId,
           milestone,
         ]);
+        this.summaryCache.clear();
         return mapHaulageRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('advanceMilestone')),

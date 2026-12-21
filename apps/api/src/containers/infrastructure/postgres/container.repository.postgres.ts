@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ShortTtlCache } from '@core/infrastructure/cache/short-ttl-cache';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
@@ -75,6 +76,13 @@ function mapContainerRow(row: ContainerRow): ContainerRecord {
 
 @Injectable()
 export class PostgresContainerRepository implements IContainerRepository {
+  private readonly summaryCache = new ShortTtlCache<{
+    total: number;
+    inYard: number;
+    overFreeDays: number;
+    withDiscrepancy: number;
+  }>();
+
   public constructor(
     private readonly db: PostgresClient,
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
@@ -128,14 +136,39 @@ export class PostgresContainerRepository implements IContainerRepository {
           limit + 1,
         ]);
 
-        const summaryPromise = filter.cursor
-          ? Promise.resolve(null)
-          : this.db.query<{
-              total: number;
-              in_yard: number;
-              over_free_days: number;
-              with_discrepancy: number;
-            }>(CONTAINER_SQL.COUNT_SUMMARY, baseParams);
+        const summaryCacheKey =
+          !filter.cursor &&
+          !filter.expedienteId &&
+          !filter.status &&
+          !filter.customsChannel &&
+          !filter.search
+            ? `${filter.warehouseId ?? ''}|${filter.customsAgentId ?? ''}`
+            : null;
+        const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
+
+        const useSimpleSummary = !filter.customsAgentId;
+        const summaryPromise =
+          filter.cursor || cachedSummary
+            ? Promise.resolve(null)
+            : useSimpleSummary
+              ? this.db.query<{
+                  total: number;
+                  in_yard: number;
+                  over_free_days: number;
+                  with_discrepancy: number;
+                }>(CONTAINER_SQL.COUNT_SUMMARY_SIMPLE, [
+                  filter.warehouseId ?? null,
+                  filter.expedienteId ?? null,
+                  filter.status ?? null,
+                  filter.customsChannel ?? null,
+                  filter.search ?? null,
+                ])
+              : this.db.query<{
+                  total: number;
+                  in_yard: number;
+                  over_free_days: number;
+                  with_discrepancy: number;
+                }>(CONTAINER_SQL.COUNT_SUMMARY, baseParams);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
         const hasMore = rowsRes.rows.length > limit;
@@ -143,19 +176,26 @@ export class PostgresContainerRepository implements IContainerRepository {
         const items = pageRows.map(mapContainerRow);
         const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
         const s = summaryRes?.rows[0];
-
-        return {
-          items,
-          nextCursor,
-          hasMore,
-          summary: summaryRes
+        const summary =
+          cachedSummary ??
+          (summaryRes
             ? {
                 total: s?.total ?? 0,
                 inYard: s?.in_yard ?? 0,
                 overFreeDays: s?.over_free_days ?? 0,
                 withDiscrepancy: s?.with_discrepancy ?? 0,
               }
-            : null,
+            : null);
+
+        if (summaryCacheKey && summary && !cachedSummary) {
+          this.summaryCache.set(summaryCacheKey, summary);
+        }
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary,
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),

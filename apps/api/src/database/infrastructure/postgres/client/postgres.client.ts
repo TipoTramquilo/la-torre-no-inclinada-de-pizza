@@ -1,6 +1,8 @@
+import { performance } from 'node:perf_hooks';
 import { Injectable } from '@nestjs/common';
 import type { OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { RequestContext } from '@core/infrastructure/context/request-context';
 import { AppLogger } from '@core/infrastructure/logger/app-logger';
 import { Pool } from 'pg';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
@@ -16,11 +18,16 @@ export class PostgresClient implements OnApplicationShutdown {
 
   public constructor(private readonly config: ConfigService) {}
 
-  public query<T extends QueryResultRow = QueryResultRow>(
+  public async query<T extends QueryResultRow = QueryResultRow>(
     text: string,
     params?: readonly unknown[],
   ): Promise<QueryResult<T>> {
-    return this.getPool().query<T>(text, params as unknown[]);
+    const start = performance.now();
+    try {
+      return await this.getPool().query<T>(text, params as unknown[]);
+    } finally {
+      RequestContext.recordDbQuery(performance.now() - start);
+    }
   }
 
   public async transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -60,13 +67,18 @@ export class PostgresClient implements OnApplicationShutdown {
       databaseUrl.includes('supabase.co') ||
       databaseUrl.includes('supabase.com');
 
+    const parsedMax = Number.parseInt(this.config.get<string>('PG_POOL_MAX') ?? '5', 10);
+    const maxConnections = Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 5;
+
     this.pool = new Pool({
       connectionString: databaseUrl,
       ssl: sslEnabled ? { rejectUnauthorized: false } : undefined,
-      max: 10,
-      idleTimeoutMillis: 30_000,
+      max: maxConnections,
+      idleTimeoutMillis: 180_000,
       connectionTimeoutMillis: 5_000,
       statement_timeout: 10_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
     });
 
     this.pool.on('error', (error: Error) => {

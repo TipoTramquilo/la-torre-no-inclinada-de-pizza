@@ -665,6 +665,16 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 <div className="p-3">
                   <TableSkeleton rows={5} columns={5} />
                 </div>
+              ) : dailyReportQuery.isError ? (
+                <div
+                  role="alert"
+                  className="m-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                >
+                  {getErrorMessage(
+                    dailyReportQuery.error,
+                    'No se pudo cargar el reporte diario de acarreos.',
+                  )}
+                </div>
               ) : (dailyReportQuery.data?.items ?? []).length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted">
                   No hay acarreos registrados para la fecha {reportDate}.
@@ -944,6 +954,16 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
 
             {settlementQuery.isLoading ? (
               <TableSkeleton rows={4} columns={4} />
+            ) : settlementQuery.isError ? (
+              <div
+                role="alert"
+                className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+              >
+                {getErrorMessage(
+                  settlementQuery.error,
+                  'No se pudo cargar la liquidación de acarreos.',
+                )}
+              </div>
             ) : settlementQuery.data ? (
               <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">

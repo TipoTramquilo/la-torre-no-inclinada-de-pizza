@@ -161,6 +161,16 @@ export const PRELIQUIDATION_SQL = {
     ORDER BY p.id ASC
     LIMIT $6
   `,
+  COUNT_SUMMARY_SIMPLE: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE p.status = 'ISSUED')::int AS issued,
+      COUNT(*) FILTER (WHERE p.status = 'SETTLED')::int AS settled,
+      COALESCE(SUM(p.total_usd) FILTER (WHERE p.status IN ('ISSUED', 'SETTLED')), 0)::float8 AS total_usd
+    FROM preliquidations p
+    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
+      AND ($2::text IS NULL OR p.status = $2)
+  `,
   COUNT_SUMMARY: `
     SELECT
       COUNT(*)::int AS total,

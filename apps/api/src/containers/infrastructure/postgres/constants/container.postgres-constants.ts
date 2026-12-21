@@ -122,6 +122,32 @@ export const CONTAINER_SQL = {
     ORDER BY c.id ASC
     LIMIT $8
   `,
+  COUNT_SUMMARY_SIMPLE: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE c.status IN ('IN_YARD', 'IN_INSPECTION'))::int AS in_yard,
+      COUNT(*) FILTER (
+        WHERE c.received_at IS NOT NULL
+          AND c.status IN ('IN_YARD', 'IN_INSPECTION')
+          AND c.received_at <= NOW() - INTERVAL '21 days'
+      )::int AS over_free_days,
+      COUNT(*) FILTER (
+        WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
+      )::int AS with_discrepancy
+    FROM containers c
+    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR c.expediente_id = $2)
+      AND ($3::text IS NULL OR c.status = $3)
+      AND (
+        $4::text IS NULL
+        OR ($4 = 'NONE' AND c.customs_channel IS NULL)
+        OR ($4 <> 'NONE' AND c.customs_channel = $4)
+      )
+      AND (
+        $5::text IS NULL
+        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $5 || '%'
+      )
+  `,
   COUNT_SUMMARY: `
     SELECT
       COUNT(*)::int AS total,

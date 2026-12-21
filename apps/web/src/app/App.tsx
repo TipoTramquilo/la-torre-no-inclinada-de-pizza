@@ -149,6 +149,8 @@ export function App() {
     queryKey: ['warehouses'],
     queryFn: ({ signal }) => apiClient.get<WarehouseContract[]>('/warehouses', signal),
     enabled: isAuthenticated,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -156,6 +158,8 @@ export function App() {
     queryKey: ['expedientes', 'overview'],
     queryFn: ({ signal }) => apiClient.get<ExpedientesPageContract>('/expedientes?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -163,6 +167,8 @@ export function App() {
     queryKey: ['containers', 'overview'],
     queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -170,6 +176,8 @@ export function App() {
     queryKey: ['haulages', 'overview'],
     queryFn: ({ signal }) => apiClient.get<HaulagesPageContract>('/haulages?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -178,6 +186,8 @@ export function App() {
     queryFn: ({ signal }) =>
       apiClient.get<PreliquidationsPageContract>('/preliquidations?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 

@@ -19,6 +19,8 @@ export interface Actor {
 export interface RequestStore {
   requestId: string;
   actor?: Actor;
+  dbMs?: number;
+  dbQueries?: number;
 }
 
 export class RequestContext {
@@ -41,5 +43,12 @@ export class RequestContext {
     if (store) {
       store.actor = { kind, id, ...extra };
     }
+  }
+
+  static recordDbQuery(durationMs: number): void {
+    const store = this.storage.getStore();
+    if (!store) return;
+    store.dbMs = (store.dbMs ?? 0) + durationMs;
+    store.dbQueries = (store.dbQueries ?? 0) + 1;
   }
 }
