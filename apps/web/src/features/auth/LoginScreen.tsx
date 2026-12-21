@@ -53,7 +53,7 @@ export function LoginScreen({
   const apiBase = getApiBaseUrl();
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
+    <div className="bg-dots relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
       <div className="fixed top-4 right-4">
         <button
           type="button"

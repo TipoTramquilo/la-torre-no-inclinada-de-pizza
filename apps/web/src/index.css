@@ -22,6 +22,7 @@
   --channel-red: #ef4444;
   --shadow-card: -2px 2px 6px rgba(37, 34, 30, 0.08), -1px 1px 2px rgba(37, 34, 30, 0.05);
   --shadow-menu: 0 10px 28px -6px rgba(37, 34, 30, 0.16), 0 2px 8px -2px rgba(37, 34, 30, 0.08);
+  --dot-color: rgba(113, 106, 96, 0.22);
   --r-shell: 12px;
   --r-card: 8px;
   --r-ctrl: 4px;
@@ -50,6 +51,7 @@
   --primary-border: #6d6356;
   --shadow-card: -2px 3px 10px rgba(0, 0, 0, 0.4), -1px 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-menu: 0 14px 32px -6px rgba(0, 0, 0, 0.6);
+  --dot-color: rgba(210, 202, 191, 0.12);
 }
 
 /* Botones y superficies primarias en modo nocturno: contraste alto sin deslumbramiento blanco */
@@ -252,6 +254,17 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
 
 .surface-card {
   box-shadow: var(--shadow-card);
+}
+
+.bg-dots {
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+
+.title-dot-clear {
+  background: var(--bg-canvas);
+  box-shadow: 0 0 6px 2px var(--bg-canvas);
+  border-radius: 2px;
 }
 
 .select-menu-surface {

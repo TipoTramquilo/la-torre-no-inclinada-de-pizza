@@ -261,7 +261,7 @@ export function App() {
   const activeItem = navItems.find((item) => item.to === pathname) ?? navItems[0];
 
   return (
-    <div className="flex min-h-screen bg-canvas text-t1">
+    <div className="bg-dots flex min-h-screen bg-canvas text-t1">
       {!tabletMode && (
         <aside
           className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
@@ -391,7 +391,7 @@ export function App() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1.5">
-          <h1 className="pl-1.5 text-xl font-semibold leading-tight tracking-tight text-t1 sm:text-[1.75rem]">
+          <h1 className="title-dot-clear ml-1.5 text-xl font-semibold leading-tight tracking-tight text-t1 sm:text-[1.75rem]">
             {activeItem.label}
           </h1>
 

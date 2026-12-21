@@ -305,10 +305,10 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   setCarrierFilter(type);
                   setCursorStack([]);
                 }}
-                className={`inline-flex h-8 items-center rounded-chip border px-3 text-[0.6875rem] font-semibold transition-colors ${
+                className={`inline-flex h-8 items-center rounded-ctrl border px-3 text-[0.6875rem] transition-colors ${
                   carrierFilter === type
-                    ? 'border-t1 bg-act text-t1'
-                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
+                    ? 'border-border-strong bg-sub font-semibold text-t1'
+                    : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
                 }`}
               >
                 {type === 'ALL' ? 'Todos' : type === 'OWN' ? 'Flota Propia' : 'Terceros'}
