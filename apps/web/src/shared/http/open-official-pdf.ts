@@ -9,14 +9,7 @@ export type OfficialPdfDocType =
   | 'EXIT_PASS'
   | 'PRELIQUIDATION';
 
-/**
- * Descarga un PDF oficial autenticado desde `apps/api` y lo abre en una nueva pestaña
- * para impresión directa (RNF-04). Lanza un error tipado si la descarga falla.
- */
-export async function openOfficialPdf(
-  docType: OfficialPdfDocType,
-  referenceId: string,
-): Promise<void> {
+async function openAuthenticatedBlob(path: string, fallbackDetail: string): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const token = getStoredAccessToken();
   const headers: Record<string, string> = {};
@@ -24,7 +17,6 @@ export async function openOfficialPdf(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const path = `/documents/${encodeURIComponent(docType)}/${encodeURIComponent(referenceId)}/pdf`;
   const response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
 
   if (!response.ok) {
@@ -41,7 +33,7 @@ export async function openOfficialPdf(
       type: 'about:blank',
       title: response.statusText || 'HTTP Error',
       status: response.status,
-      detail: 'No fue posible descargar el documento PDF.',
+      detail: fallbackDetail,
       instance: path,
     });
   }
@@ -52,10 +44,30 @@ export async function openOfficialPdf(
   if (!opened) {
     URL.revokeObjectURL(objectUrl);
     throw new Error(
-      'El navegador bloqueó la ventana emergente del PDF. Permite ventanas emergentes e intenta nuevamente.',
+      'El navegador bloqueó la ventana emergente del documento. Permite ventanas emergentes e intenta nuevamente.',
     );
   }
   setTimeout(() => {
     URL.revokeObjectURL(objectUrl);
   }, 60_000);
+}
+
+/**
+ * Descarga un PDF oficial autenticado desde `apps/api` y lo abre en una nueva pestaña
+ * para impresión directa (RNF-04). Lanza un error tipado si la descarga falla.
+ */
+export async function openOfficialPdf(
+  docType: OfficialPdfDocType,
+  referenceId: string,
+): Promise<void> {
+  const path = `/documents/${encodeURIComponent(docType)}/${encodeURIComponent(referenceId)}/pdf`;
+  return openAuthenticatedBlob(path, 'No fue posible descargar el documento PDF.');
+}
+
+/**
+ * Abre un documento adjunto de expediente en una nueva pestaña.
+ */
+export async function openAttachment(attachmentId: string): Promise<void> {
+  const path = `/documents/attachments/${encodeURIComponent(attachmentId)}`;
+  return openAuthenticatedBlob(path, 'No fue posible abrir el documento adjunto.');
 }

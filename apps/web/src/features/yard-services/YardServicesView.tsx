@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   DollarSign,
+  Eye,
   Lock,
   PenLine,
   Plus,
@@ -48,7 +49,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
-import { openOfficialPdf } from '@/shared/http/open-official-pdf';
+import { openAttachment, openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 
 const STATUS_LABELS: Record<ServiceSheetStatus, string> = {
@@ -252,7 +253,9 @@ export function YardServicesView({
     );
   };
 
-  const [uploadedSheetIds, setUploadedSheetIds] = useState<string[]>([]);
+  const [uploadedSheetAttachments, setUploadedSheetAttachments] = useState<Record<string, string>>(
+    {},
+  );
   const [uploadFeedback, setUploadFeedback] = useState<{
     kind: 'success' | 'error';
     message: string;
@@ -304,20 +307,23 @@ export function YardServicesView({
         0,
         255,
       );
-      await apiClient.post(`/documents/expedientes/${container.expedienteId}/attachments`, {
-        warehouseId: payload.sheet.warehouseId,
-        documentKind: 'OTHER',
-        fileName: safeFileName,
-        contentBase64,
-      });
+      const created = await apiClient.post<{ id: string }>(
+        `/documents/expedientes/${container.expedienteId}/attachments`,
+        {
+          warehouseId: payload.sheet.warehouseId,
+          documentKind: 'OTHER',
+          fileName: safeFileName,
+          contentBase64,
+        },
+      );
 
-      return payload.sheet.id;
+      return { sheetId: payload.sheet.id, attachmentId: created.id };
     },
     onMutate: () => {
       setUploadFeedback(null);
     },
-    onSuccess: (sheetId) => {
-      setUploadedSheetIds((prev) => (prev.includes(sheetId) ? prev : [...prev, sheetId]));
+    onSuccess: ({ sheetId, attachmentId }) => {
+      setUploadedSheetAttachments((prev) => ({ ...prev, [sheetId]: attachmentId }));
       setUploadFeedback({
         kind: 'success',
         message: 'Hoja firmada subida correctamente como respaldo en el expediente.',
@@ -775,6 +781,29 @@ export function YardServicesView({
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
                         </button>
+                        {uploadedSheetAttachments[sheet.id] && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const attachmentId = uploadedSheetAttachments[sheet.id];
+                              if (!attachmentId) return;
+                              void (async () => {
+                                setActionError(null);
+                                try {
+                                  await openAttachment(attachmentId);
+                                } catch (err: unknown) {
+                                  setActionError(
+                                    getErrorMessage(err, 'No fue posible abrir la hoja firmada.'),
+                                  );
+                                }
+                              })();
+                            }}
+                            className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                          >
+                            <Eye className="h-3 w-3" />
+                            <span>Ver firmada</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={uploadSignedMutation.isPending}
@@ -782,7 +811,7 @@ export function YardServicesView({
                             signedFilePicker.open(sheet);
                           }}
                           title={
-                            uploadedSheetIds.includes(sheet.id)
+                            uploadedSheetAttachments[sheet.id]
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
@@ -790,7 +819,7 @@ export function YardServicesView({
                         >
                           <Upload className="h-3 w-3" />
                           <span>
-                            {uploadedSheetIds.includes(sheet.id) ? 'Reemplazar' : 'Subir firmada'}
+                            {uploadedSheetAttachments[sheet.id] ? 'Reemplazar' : 'Subir firmada'}
                           </span>
                         </button>
                       </div>

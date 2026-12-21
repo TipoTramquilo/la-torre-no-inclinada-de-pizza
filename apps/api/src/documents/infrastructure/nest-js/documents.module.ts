@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DOCUMENTS_TOKENS } from '../../application/dependency-tokens/documents.tokens';
 import {
+  AttachmentDownloadAuthorizer,
   ExpedienteAttachmentAuthorizer,
   OfficialPdfAccessAuthorizer,
 } from '../../application/authorizers/document.authorizers';
+import { DownloadAttachmentHandler } from '../../application/queries/download-attachment/download-attachment.handler';
 import { GenerateOfficialPdfHandler } from '../../application/queries/generate-official-pdf/generate-official-pdf.handler';
 import { ListAttachmentsHandler } from '../../application/queries/list-attachments/list-attachments.handler';
 import { UploadAttachmentHandler } from '../../application/commands/upload-attachment/upload-attachment.handler';
@@ -26,8 +28,10 @@ import { DocumentsController } from './documents.controller';
       useExisting: PdfLibDocumentGenerator,
     },
     PostgresOfficialPdfDataReader,
+    AttachmentDownloadAuthorizer,
     ExpedienteAttachmentAuthorizer,
     OfficialPdfAccessAuthorizer,
+    DownloadAttachmentHandler,
     GenerateOfficialPdfHandler,
     ListAttachmentsHandler,
     UploadAttachmentHandler,

@@ -35,6 +35,7 @@ import {
   type WarehouseContract,
 } from '@almacen/contracts';
 import { formatInt } from '@/shared/format/number';
+import { openAttachment } from '@/shared/http/open-official-pdf';
 import { useFilePicker } from '@/shared/ui/use-file-picker';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
@@ -948,9 +949,34 @@ export function ExpedientesView({
                               </span>
                             </div>
                           </div>
-                          <span className="shrink-0 text-[0.625rem] text-muted">
-                            {new Date(att.createdAt).toLocaleDateString('es-VE')}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="text-[0.625rem] text-muted">
+                              {new Date(att.createdAt).toLocaleDateString('es-VE')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void (async () => {
+                                  setUploadError(null);
+                                  try {
+                                    await openAttachment(att.id);
+                                  } catch (err: unknown) {
+                                    setUploadError(
+                                      err instanceof ApiProblemError
+                                        ? err.detail
+                                        : err instanceof Error
+                                          ? err.message
+                                          : 'No fue posible abrir el documento adjunto.',
+                                    );
+                                  }
+                                })();
+                              }}
+                              className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>Ver</span>
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>

@@ -25,6 +25,10 @@ interface ExpedienteAttachmentInput {
   readonly warehouseId?: string;
 }
 
+interface AttachmentDownloadInput {
+  readonly attachmentId: string;
+}
+
 interface OfficialPdfInput {
   readonly docType: OfficialPdfType;
   readonly referenceId: string;
@@ -93,6 +97,51 @@ export class ExpedienteAttachmentAuthorizer implements IAuthorizer<ExpedienteAtt
             actorId: actor.id,
           }),
           APPLICATION_ERROR_MESSAGES.INSUFFICIENT_ROLE,
+        ),
+      );
+    }
+
+    return Either.right(undefined);
+  }
+}
+
+@Injectable()
+export class AttachmentDownloadAuthorizer implements IAuthorizer<AttachmentDownloadInput> {
+  public constructor(private readonly db: PostgresClient) {}
+
+  public async authorize(input: AttachmentDownloadInput): Promise<Either<ErrorData, void>> {
+    const actor = RequestContext.get()?.actor;
+    if (!actor?.role) {
+      return Either.left(
+        AppErrorFactory.forbidden(
+          createApplicationContext('authorizeAttachmentDownload', {
+            resourceType: 'Expediente',
+            resourceTargetId: input.attachmentId,
+          }),
+          APPLICATION_ERROR_MESSAGES.INSUFFICIENT_ROLE,
+        ),
+      );
+    }
+
+    const res = await this.db.query<ResourceOwnershipRow>(
+      `SELECT e.warehouse_id, e.customs_agent_id
+       FROM expediente_attachments a
+       INNER JOIN expedientes e ON e.id = a.expediente_id
+       WHERE a.id = $1
+       LIMIT 1`,
+      [input.attachmentId],
+    );
+
+    const row = res.rows[0];
+    if (!row || !canAccessResource(actor, row)) {
+      return Either.left(
+        AppErrorFactory.notFound(
+          createApplicationContext('authorizeAttachmentDownload', {
+            resourceType: 'Expediente',
+            resourceTargetId: input.attachmentId,
+            actorId: actor.id,
+          }),
+          APPLICATION_ERROR_MESSAGES.EXPEDIENTE_NOT_FOUND,
         ),
       );
     }

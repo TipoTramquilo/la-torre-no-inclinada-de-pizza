@@ -12,6 +12,8 @@ import type { ErrorData } from '@core/errors';
 import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/application-error-messages';
 import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import type { GeneratedPdf } from '../../application/ports/i-pdf-document-generator.interface';
+import { DownloadAttachmentQuery } from '../../application/queries/download-attachment/download-attachment.query';
+import type { DownloadedAttachment } from '../../application/queries/download-attachment/download-attachment.handler';
 import { GenerateOfficialPdfQuery } from '../../application/queries/generate-official-pdf/generate-official-pdf.query';
 import { ListAttachmentsQuery } from '../../application/queries/list-attachments/list-attachments.query';
 import { UploadAttachmentCommand } from '../../application/commands/upload-attachment/upload-attachment.command';
@@ -35,6 +37,10 @@ const ExpedienteAttachmentParamsSchema = z.strictObject({
   expedienteId: z.uuid(),
 });
 
+const AttachmentDownloadParamsSchema = z.strictObject({
+  attachmentId: z.uuid(),
+});
+
 @Controller('documents')
 @UseGuards(AuthGuard)
 export class DocumentsController {
@@ -44,6 +50,26 @@ export class DocumentsController {
     @Inject(APPLICATION_CORE_TOKENS.BUS.QUERY)
     private readonly queryBus: QueryBusPort,
   ) {}
+
+  @Get('attachments/:attachmentId')
+  public async downloadAttachment(
+    @ZodParam(AttachmentDownloadParamsSchema) params: { attachmentId: string },
+    @Res() res: Response,
+  ): Promise<Response> {
+    const result = await this.queryBus.execute<DownloadAttachmentQuery, DownloadedAttachment>(
+      new DownloadAttachmentQuery(params.attachmentId),
+    );
+
+    if (result.isLeft()) {
+      throw result.getLeft();
+    }
+
+    const attachment = result.getRight();
+    const safeFileName = attachment.fileName.replaceAll(/["\r\n\\]/g, '_');
+    res.setHeader('Content-Type', attachment.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
+    return res.status(200).send(attachment.bytes);
+  }
 
   @Get('expedientes/:expedienteId/attachments')
   public listAttachments(
