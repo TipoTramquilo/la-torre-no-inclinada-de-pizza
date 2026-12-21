@@ -574,9 +574,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
           <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-t1">
-                  Reporte Diario de Acarreos (RF-18)
-                </h3>
+                <h3 className="text-sm font-semibold text-t1">Reporte Diario de Acarreos</h3>
                 <p className="text-[0.6875rem] text-muted">
                   Traslados ejecutados en la jornada seleccionada (hora Venezuela).
                 </p>
@@ -791,7 +789,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         >
           <div className="w-full max-w-lg rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-t1">Asignar Nuevo Acarreo (RF-16)</h3>
+              <h3 className="text-sm font-semibold text-t1">Asignar Nuevo Acarreo</h3>
               <button
                 type="button"
                 aria-label="Cerrar modal"
@@ -980,7 +978,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
-                  Liquidación de Acarreos: Propios y Corte Semanal Terceros (RF-19)
+                  Liquidación de Acarreos: Propios y Corte Semanal Terceros
                 </h3>
                 <p className="text-[0.6875rem] text-muted">
                   Acarreos finalizados (llegados a patio) en el rango seleccionado.

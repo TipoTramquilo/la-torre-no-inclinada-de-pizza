@@ -1073,7 +1073,7 @@ export function ExpedientesView({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
-                  Solicitud Consolidada de Servicios · SENIAT (RF-02)
+                  Solicitud Consolidada de Servicios · SENIAT
                 </h3>
                 <p className="text-[0.6875rem] text-muted">
                   Selecciona un buque y viaje para generar el listado consolidado de contenedores.

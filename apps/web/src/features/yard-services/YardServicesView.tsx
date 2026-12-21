@@ -873,7 +873,7 @@ export function YardServicesView({
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-t1">Actas de Precintaje (RF-25)</h3>
+                <h3 className="text-sm font-semibold text-t1">Actas de Precintaje</h3>
                 <p className="text-[0.6875rem] text-muted">
                   Registra el nuevo precinto aportado por el agente aduanal tras reconocimiento e
                   imprime el Acta oficial.

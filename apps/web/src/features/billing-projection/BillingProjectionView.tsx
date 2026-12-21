@@ -889,9 +889,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-t1">
-                  Tarifario Vigente en USD y Bs (RF-26)
-                </h3>
+                <h3 className="text-sm font-semibold text-t1">Tarifario Vigente en USD y Bs</h3>
                 <p className="text-[0.6875rem] text-muted">
                   Administra precios base, almacenaje diario adicional y tarifas operativas.
                 </p>
@@ -1041,7 +1039,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
-                  Balance e Ingresos/Egresos Proyectados (No Contable — RF-26)
+                  Balance e Ingresos/Egresos Proyectados (No Contable)
                 </h3>
                 <p className="text-[0.6875rem] text-muted">
                   Montos esperados a recibir/pagar por contenedores en tránsito, en patio y

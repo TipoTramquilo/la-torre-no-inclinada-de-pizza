@@ -656,7 +656,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               onClick={() => {
                                 withdrawMutation.mutate(c.id);
                               }}
-                              title={`Registrar salida definitiva con Pase ${c.exitPassNumber} (RF-15)`}
+                              title={`Registrar salida definitiva con Pase ${c.exitPassNumber}`}
                               className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50 2xl:w-25"
                             >
                               <LogOut className="h-3.5 w-3.5 shrink-0" />
@@ -670,7 +670,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 setActionError(null);
                                 setManageContainer(c);
                               }}
-                              title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
+                              title="Falta emitir el Pase de Salida interno antes de retirar"
                               className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-transparent bg-channel-yellow/26 px-2 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/34 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22 2xl:w-25"
                             >
                               <LogOut className="h-3.5 w-3.5 shrink-0" />
@@ -688,7 +688,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             onClick={() => {
                               setChargesContainer(c);
                             }}
-                            title="Ver cargos acumulados (RF-07)"
+                            title="Ver cargos acumulados"
                             className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub 2xl:w-25"
                           >
                             <DollarSign className="h-3.5 w-3.5 shrink-0" />
@@ -835,7 +835,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
               <div>
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
-                  Tipo de mercancía (RF-08)
+                  Tipo de mercancía
                 </label>
                 <input
                   {...registerForm.register('merchandiseType')}
@@ -1065,9 +1065,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 <h3 className="text-sm font-semibold text-t1">
                   Cargos Acumulados · {chargesContainer.siglas}
                 </h3>
-                <p className="text-[0.6875rem] text-muted">
-                  Detalle estimado previo al retiro (RF-07)
-                </p>
+                <p className="text-[0.6875rem] text-muted">Detalle estimado previo al retiro</p>
               </div>
               <button
                 type="button"
@@ -1189,7 +1187,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             <div className="rounded-ctrl border border-hairline bg-canvas p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-t1">
-                  1. Soporte Bolipuertos y Acta de Recepción (RF-10)
+                  1. Soporte Bolipuertos y Acta de Recepción
                 </span>
                 {manageContainer.receivedAt && (
                   <button
@@ -1249,7 +1247,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             {/* RF-11: Relocalización SIDUNEA */}
             <div className="rounded-ctrl border border-hairline bg-canvas p-3">
               <span className="mb-2 block text-xs font-semibold text-t1">
-                2. Relocalización SIDUNEA (RF-11)
+                2. Relocalización SIDUNEA
               </span>
               {manageContainer.siduneaReference ? (
                 <p className="text-[0.6875rem] text-t2">
@@ -1288,7 +1286,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             <div className="rounded-ctrl border border-hairline bg-canvas p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-t1">
-                  3. Pase de Salida y Retiro Definitivo (RF-14 / RF-15)
+                  3. Pase de Salida y Retiro Definitivo
                 </span>
                 {manageContainer.exitPassNumber && (
                   <button
@@ -1391,7 +1389,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             {/* RF-04: Reasignar o Anular contenedor */}
             <div className="rounded-ctrl border border-hairline bg-canvas p-3">
               <span className="mb-2 block text-xs font-semibold text-t1">
-                4. Control de Carga: Reasignar o Anular (RF-04)
+                4. Control de Carga: Reasignar o Anular
               </span>
               <div className="mb-2 flex gap-2">
                 <Select
