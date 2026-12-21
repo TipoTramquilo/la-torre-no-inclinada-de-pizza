@@ -122,16 +122,30 @@ export class HttpClient {
 }
 
 const AUTH_TOKEN_KEY = 'almacen_access_token';
+let inMemoryAccessToken: string | null = null;
 
 export function getStoredAccessToken(): string | null {
-  return null;
+  if (inMemoryAccessToken) return inMemoryAccessToken;
+  try {
+    const stored = globalThis.sessionStorage?.getItem(AUTH_TOKEN_KEY) ?? null;
+    inMemoryAccessToken = stored;
+    return stored;
+  } catch {
+    return null;
+  }
 }
 
-export function setStoredAccessToken(_token: string | null): void {
+export function setStoredAccessToken(token: string | null): void {
+  inMemoryAccessToken = token;
   try {
     globalThis.localStorage?.removeItem(AUTH_TOKEN_KEY);
+    if (token) {
+      globalThis.sessionStorage?.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      globalThis.sessionStorage?.removeItem(AUTH_TOKEN_KEY);
+    }
   } catch {
-    // Entornos sin localStorage
+    // Entornos sin storage
   }
 }
 
