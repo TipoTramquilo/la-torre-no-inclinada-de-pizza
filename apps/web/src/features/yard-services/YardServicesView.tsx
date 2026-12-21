@@ -30,6 +30,7 @@ import type {
   YardServiceCatalogItemContract,
 } from '@almacen/contracts';
 import { formatInt, formatMoney } from '@/shared/format/number';
+import { useFilePicker } from '@/shared/ui/use-file-picker';
 
 const PAGE_SIZE = 20;
 
@@ -333,6 +334,14 @@ export function YardServicesView({
         message = err.message;
       }
       setUploadFeedback({ kind: 'error', message });
+    },
+  });
+
+  const signedFilePicker = useFilePicker<ServiceSheetContract>({
+    accept: '.pdf,.png,.jpg,.jpeg',
+    disabled: uploadSignedMutation.isPending,
+    onSelect: (file, sheet) => {
+      uploadSignedMutation.mutate({ sheet, file });
     },
   });
 
@@ -766,32 +775,24 @@ export function YardServicesView({
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
                         </button>
-                        <label
+                        <button
+                          type="button"
+                          disabled={uploadSignedMutation.isPending}
+                          onClick={() => {
+                            signedFilePicker.open(sheet);
+                          }}
                           title={
                             uploadedSheetIds.includes(sheet.id)
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
-                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Upload className="h-3 w-3" />
                           <span>
                             {uploadedSheetIds.includes(sheet.id) ? 'Reemplazar' : 'Subir firmada'}
                           </span>
-                          <input
-                            type="file"
-                            accept=".pdf,.png,.jpg,.jpeg"
-                            disabled={uploadSignedMutation.isPending}
-                            className="sr-only"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              e.target.value = '';
-                              if (file) {
-                                uploadSignedMutation.mutate({ sheet, file });
-                              }
-                            }}
-                          />
-                        </label>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -800,6 +801,8 @@ export function YardServicesView({
             </table>
           </div>
         )}
+
+        {signedFilePicker.input}
 
         {isAuthenticated && items.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">

@@ -35,6 +35,7 @@ import {
   type WarehouseContract,
 } from '@almacen/contracts';
 import { formatInt } from '@/shared/format/number';
+import { useFilePicker } from '@/shared/ui/use-file-picker';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -210,6 +211,20 @@ export function ExpedientesView({
           ? err.detail
           : 'No se pudo subir el documento. Verifica que sea PDF, PNG, JPG o XLSX.',
       );
+    },
+  });
+
+  const attachmentPicker = useFilePicker({
+    accept: '.pdf,.png,.jpg,.jpeg,.xlsx',
+    disabled: uploadAttachmentMutation.isPending,
+    onSelect: (file) => {
+      if (selectedExpedienteId) {
+        uploadAttachmentMutation.mutate({
+          expedienteId: selectedExpedienteId,
+          documentKind: docKind,
+          file,
+        });
+      }
     },
   });
 
@@ -885,29 +900,20 @@ export function ExpedientesView({
                         ))}
                       </select>
 
-                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90">
+                      <button
+                        type="button"
+                        disabled={uploadAttachmentMutation.isPending}
+                        onClick={() => {
+                          attachmentPicker.open();
+                        }}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
                         <Upload className="h-3.5 w-3.5" />
                         <span>
                           {uploadAttachmentMutation.isPending ? 'Subiendo...' : 'Subir archivo'}
                         </span>
-                        <input
-                          type="file"
-                          accept=".pdf,.png,.jpg,.jpeg,.xlsx"
-                          disabled={uploadAttachmentMutation.isPending}
-                          className="sr-only"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file && selectedExpedienteId) {
-                              uploadAttachmentMutation.mutate({
-                                expedienteId: selectedExpedienteId,
-                                documentKind: docKind,
-                                file,
-                              });
-                            }
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
+                      </button>
+                      {attachmentPicker.input}
                     </div>
                   </div>
 

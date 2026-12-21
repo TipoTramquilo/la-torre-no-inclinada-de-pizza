@@ -117,6 +117,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             icon: Users,
             value: formatInt(allUsers.length),
             caption: 'Cuentas registradas',
+            loading: usersQuery.isLoading,
           },
           {
             id: 'internal',
@@ -124,6 +125,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             icon: Briefcase,
             value: formatInt(internalCount),
             caption: 'Empresa y operación',
+            loading: usersQuery.isLoading,
           },
           {
             id: 'agents',
@@ -131,6 +133,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             icon: Building2,
             value: formatInt(agentsCount),
             caption: 'Portal externo',
+            loading: usersQuery.isLoading,
           },
           {
             id: 'active',
@@ -138,6 +141,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             icon: UserCheck,
             value: formatInt(activeCount),
             caption: 'Con acceso habilitado',
+            loading: usersQuery.isLoading,
           },
         ]}
       />

@@ -25,6 +25,7 @@ import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
+import { useFilePicker } from '@/shared/ui/use-file-picker';
 
 const PAGE_SIZE = 20;
 
@@ -168,6 +169,13 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
     createBatchMutation.mutate({ scheduledFor, sourceFileName, siglasList });
   };
 
+  const seniatFilePicker = useFilePicker({
+    accept: '.csv,.txt,.pdf,.xlsx,.xls',
+    onSelect: (file) => {
+      void handleFileImport(file);
+    },
+  });
+
   const detail = batchDetailQuery.data;
   const filteredDetailItems = (detail?.items ?? []).filter((item) =>
     itemFilter === 'ALL' ? true : item.matchStatus === itemFilter,
@@ -259,23 +267,17 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
             </div>
 
             <div>
-              <label
-                htmlFor="seniat-file-upload"
-                className="mb-1 flex cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-dashed border-border-strong bg-canvas px-3 py-2.5 text-[0.6875rem] font-semibold text-t2 hover:border-t1 hover:text-t1"
+              <button
+                type="button"
+                onClick={() => {
+                  seniatFilePicker.open();
+                }}
+                className="mb-1 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-dashed border-border-strong bg-canvas px-3 py-2.5 text-[0.6875rem] font-semibold text-t2 hover:border-t1 hover:text-t1"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 <span>Cargar archivo SENIAT (CSV / TXT / PDF)</span>
-              </label>
-              <input
-                id="seniat-file-upload"
-                type="file"
-                accept=".csv,.txt,.pdf,.xlsx,.xls"
-                onChange={(e) => {
-                  void handleFileImport(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-                className="hidden"
-              />
+              </button>
+              {seniatFilePicker.input}
               {fileFeedback && (
                 <p className="mt-1.5 rounded-ctrl bg-sub px-2.5 py-1.5 text-[0.65625rem] text-t1">
                   {fileFeedback}
