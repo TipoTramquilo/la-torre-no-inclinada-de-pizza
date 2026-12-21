@@ -64,13 +64,23 @@ export class CloudinaryDocumentStorageAdapter implements IDocumentStorage {
     return Either.tryCatchAsync(
       async () => {
         const publicId = this.toPublicId(storageKey);
-        const encodedPublicId = publicId
-          .split('/')
-          .map((segment) => encodeURIComponent(segment))
-          .join('/');
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const signature = this.signParams({
+          public_id: publicId,
+          timestamp,
+          type: 'upload',
+        });
+
+        const params = new URLSearchParams({
+          api_key: this.apiKey,
+          public_id: publicId,
+          timestamp,
+          type: 'upload',
+          signature,
+        });
 
         const response = await fetch(
-          `https://res.cloudinary.com/${encodeURIComponent(this.cloudName)}/raw/upload/${encodedPublicId}`,
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(this.cloudName)}/raw/download?${params.toString()}`,
         );
 
         if (!response.ok) {
