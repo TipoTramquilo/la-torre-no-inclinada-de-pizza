@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PositioningBatchContract } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
 export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boolean }) {
@@ -71,9 +72,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
         <section className="rounded-card border border-hairline bg-card p-4">
-          <h2 className="mb-2 text-[13px] font-semibold text-t1">
-            Cruce Lista Diaria SENIAT
-          </h2>
+          <h2 className="mb-2 text-[13px] font-semibold text-t1">Cruce Lista Diaria SENIAT</h2>
           <p className="mb-3 text-[11px] text-muted">
             Pega las siglas de contenedores del listado SENIAT (una por línea o separadas por coma).
           </p>
@@ -94,9 +93,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-t2">
-                Siglas SENIAT
-              </label>
+              <label className="mb-1 block text-[11px] font-semibold text-t2">Siglas SENIAT</label>
               <textarea
                 rows={5}
                 value={rawSiglas}
@@ -137,7 +134,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               Inicia sesión en el Panel General para consultar lotes de posicionamiento.
             </div>
           ) : batchesQuery.isLoading ? (
-            <p className="py-4 text-xs text-muted">Cargando lotes...</p>
+            <TableSkeleton rows={5} columns={5} />
           ) : batches.length === 0 ? (
             <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
               Aún no se han ejecutado cruces de posicionamiento SENIAT.

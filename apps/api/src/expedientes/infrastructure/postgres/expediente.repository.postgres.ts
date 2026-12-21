@@ -119,44 +119,51 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const [rowsRes, summaryRes] = await Promise.all([
-          this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_ALL, [
-            filter.warehouseId ?? null,
-            filter.customsAgentId ?? null,
-            filter.status ?? null,
-            filter.search ?? null,
-            filter.cursor ?? null,
-            limit + 1,
-          ]),
-          this.db.query<{
-            total: number;
-            open: number;
-            seniat_submitted: number;
-            consolidated: number;
-          }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
-            filter.warehouseId ?? null,
-            filter.customsAgentId ?? null,
-            filter.status ?? null,
-            filter.search ?? null,
-          ]),
+        const rowsPromise = this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_ALL, [
+          filter.warehouseId ?? null,
+          filter.customsAgentId ?? null,
+          filter.status ?? null,
+          filter.search ?? null,
+          filter.cursor ?? null,
+          limit + 1,
         ]);
+
+        // Solo calcula el agregado de KPIs en la primera página (sin cursor);
+        // al paginar con cursor ejecuta únicamente el keyset O(log N).
+        const summaryPromise = filter.cursor
+          ? Promise.resolve(null)
+          : this.db.query<{
+              total: number;
+              open: number;
+              seniat_submitted: number;
+              consolidated: number;
+            }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
+              filter.warehouseId ?? null,
+              filter.customsAgentId ?? null,
+              filter.status ?? null,
+              filter.search ?? null,
+            ]);
+
+        const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
 
         const hasMore = rowsRes.rows.length > limit;
         const pageRows = hasMore ? rowsRes.rows.slice(0, limit) : rowsRes.rows;
         const items = pageRows.map(mapExpedienteRow);
         const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
-        const s = summaryRes.rows[0];
+        const s = summaryRes?.rows[0];
 
         return {
           items,
           nextCursor,
           hasMore,
-          summary: {
-            total: s?.total ?? 0,
-            open: s?.open ?? 0,
-            seniatSubmitted: s?.seniat_submitted ?? 0,
-            consolidated: s?.consolidated ?? 0,
-          },
+          summary: summaryRes
+            ? {
+                total: s?.total ?? 0,
+                open: s?.open ?? 0,
+                seniatSubmitted: s?.seniat_submitted ?? 0,
+                consolidated: s?.consolidated ?? 0,
+              }
+            : null,
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),

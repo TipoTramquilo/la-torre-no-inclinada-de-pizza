@@ -21,6 +21,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   LEGAL_ABANDONMENT: 'Abandono Legal',
 };
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
@@ -292,7 +293,10 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
 
           <div className="mb-3">
-            <label htmlFor="yard-container-select" className="mb-1 block text-[11px] font-medium text-t2">
+            <label
+              htmlFor="yard-container-select"
+              className="mb-1 block text-[11px] font-medium text-t2"
+            >
               Contenedor
             </label>
             <select
@@ -400,8 +404,8 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-muted">
-              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)} servicio(s)
-              seleccionado(s)
+              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)}{' '}
+              servicio(s) seleccionado(s)
             </span>
             <button
               type="button"
@@ -412,9 +416,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               className="inline-flex h-9 items-center gap-1.5 rounded-ctrl bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>
-                {registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}
-              </span>
+              <span>{registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}</span>
             </button>
           </div>
 
@@ -478,7 +480,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
             Inicia sesión para gestionar Hojas de Servicios.
           </div>
         ) : sheetsQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando Hojas de Servicios...</p>
+          <TableSkeleton rows={6} columns={6} />
         ) : sheetsQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {sheetsQuery.error instanceof ApiProblemError

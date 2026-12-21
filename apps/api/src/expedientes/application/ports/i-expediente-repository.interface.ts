@@ -69,7 +69,7 @@ export interface ExpedientesPageRecord {
     open: number;
     seniatSubmitted: number;
     consolidated: number;
-  };
+  } | null;
 }
 
 export interface ConsolidatedRequestGroup {
@@ -90,5 +90,7 @@ export interface IExpedienteRepository {
     expedienteId: string,
     seniatRequestNumber: string,
   ): Promise<Either<ErrorData, ExpedienteRecord>>;
-  findConsolidatedGroups(warehouseId?: string): Promise<Either<ErrorData, ConsolidatedRequestGroup[]>>;
+  findConsolidatedGroups(
+    warehouseId?: string,
+  ): Promise<Either<ErrorData, ConsolidatedRequestGroup[]>>;
 }

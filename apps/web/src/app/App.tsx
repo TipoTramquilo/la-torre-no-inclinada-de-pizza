@@ -30,6 +30,7 @@ import type {
 } from '@almacen/contracts';
 import { apiClient, getStoredAccessToken, setStoredAccessToken } from '@/shared/http/http-client';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
+import { KpiValueSkeleton } from '@/shared/ui/Skeleton';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { ExpedientesView } from '@/features/expedientes/ExpedientesView';
 import { ContainersView } from '@/features/containers/ContainersView';
@@ -219,8 +220,8 @@ export function App() {
     (h) => h.status !== 'ARRIVED_AT_YARD',
   ).length;
   const openExpedientesCount =
-    (overviewExpedientes.data?.summary.open ?? 0) +
-    (overviewExpedientes.data?.summary.seniatSubmitted ?? 0);
+    (overviewExpedientes.data?.summary?.open ?? 0) +
+    (overviewExpedientes.data?.summary?.seniatSubmitted ?? 0);
   const pendingPreliquidationsCount = (overviewPreliquidations.data ?? []).filter(
     (p) => p.status === 'ISSUED',
   ).length;
@@ -424,9 +425,13 @@ export function App() {
                   className="flex min-h-24 flex-col justify-between p-4 text-left hover:bg-sub/40"
                 >
                   <span className="text-[11px] text-muted">Expedientes Activos</span>
-                  <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-                    {openExpedientesCount}
-                  </strong>
+                  {overviewExpedientes.isLoading ? (
+                    <KpiValueSkeleton />
+                  ) : (
+                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                      {openExpedientesCount}
+                    </strong>
+                  )}
                   <span className="text-[10.5px] text-t3">Abiertos y en trámite SENIAT</span>
                 </button>
                 <button
@@ -437,9 +442,13 @@ export function App() {
                   className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-t-0 sm:border-l"
                 >
                   <span className="text-[11px] text-muted">Contenedores en Patio</span>
-                  <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-                    {inYardCount}
-                  </strong>
+                  {overviewContainers.isLoading ? (
+                    <KpiValueSkeleton />
+                  ) : (
+                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                      {inYardCount}
+                    </strong>
+                  )}
                   <span className="text-[10.5px] text-t3">Inventario físico actual</span>
                 </button>
                 <button
@@ -450,9 +459,13 @@ export function App() {
                   className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 lg:border-t-0 lg:border-l"
                 >
                   <span className="text-[11px] text-muted">Acarreos en Curso</span>
-                  <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-                    {activeHaulagesCount}
-                  </strong>
+                  {overviewHaulages.isLoading ? (
+                    <KpiValueSkeleton />
+                  ) : (
+                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                      {activeHaulagesCount}
+                    </strong>
+                  )}
                   <span className="text-[10.5px] text-t3">Unidades en tránsito</span>
                 </button>
                 <button
@@ -463,9 +476,13 @@ export function App() {
                   className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-l lg:border-t-0"
                 >
                   <span className="text-[11px] text-muted">Preliquidaciones Pendientes</span>
-                  <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-                    {pendingPreliquidationsCount}
-                  </strong>
+                  {overviewPreliquidations.isLoading ? (
+                    <KpiValueSkeleton />
+                  ) : (
+                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                      {pendingPreliquidationsCount}
+                    </strong>
+                  )}
                   <span className="text-[10.5px] text-t3">Por registrar pago</span>
                 </button>
               </section>

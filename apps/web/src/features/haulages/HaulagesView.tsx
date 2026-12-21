@@ -8,15 +8,19 @@ import type {
   HaulageStatus,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
-const STAGES: ReadonlyArray<{ key: HaulageMilestone; label: string; field: keyof HaulageContract }> =
-  [
-    { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
-    { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
-    { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
-    { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
-  ];
+const STAGES: ReadonlyArray<{
+  key: HaulageMilestone;
+  label: string;
+  field: keyof HaulageContract;
+}> = [
+  { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
+  { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
+  { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
+  { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
+];
 
 const NEXT_STAGE: Record<HaulageStatus, HaulageMilestone | null> = {
   SCHEDULED: 'DEPARTED',
@@ -143,7 +147,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             Inicia sesión en el Panel General para gestionar acarreos y registrar hitos.
           </div>
         ) : haulagesQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando acarreos...</p>
+          <TableSkeleton rows={6} columns={6} />
         ) : haulagesQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {haulagesQuery.error instanceof ApiProblemError

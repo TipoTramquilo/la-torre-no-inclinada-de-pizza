@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AuditLogContract } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
 const RESOURCE_FILTER_LABELS: Record<string, string> = {
@@ -19,7 +20,8 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
   const logsQuery = useQuery({
     queryKey: ['audit-logs', resourceFilter],
     queryFn: ({ signal }) => {
-      const qs = resourceFilter === 'ALL' ? '' : `?resourceType=${encodeURIComponent(resourceFilter)}`;
+      const qs =
+        resourceFilter === 'ALL' ? '' : `?resourceType=${encodeURIComponent(resourceFilter)}`;
       return apiClient.get<AuditLogContract[]>(`/audit-logs${qs}`, signal);
     },
     enabled: isAuthenticated,
@@ -32,33 +34,29 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
     <section className="rounded-card border border-hairline bg-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 className="text-[13px] font-semibold text-t1">
-            Historial de Auditoría
-          </h2>
-          <p className="text-[11px] text-muted">
-            Registro de cambios y movimientos del sistema.
-          </p>
+          <h2 className="text-[13px] font-semibold text-t1">Historial de Auditoría</h2>
+          <p className="text-[11px] text-muted">Registro de cambios y movimientos del sistema.</p>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {(['ALL', 'Expediente', 'Container', 'Haulage', 'ServiceSheet', 'Preliquidation'] as const).map(
-            (type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => {
-                  setResourceFilter(type);
-                }}
-                className={`rounded-chip border px-2.5 py-1 text-[11px] font-semibold ${
-                  resourceFilter === type
-                    ? 'border-t1 bg-act text-t1'
-                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
-                }`}
-              >
-                {RESOURCE_FILTER_LABELS[type] ?? type}
-              </button>
-            ),
-          )}
+          {(
+            ['ALL', 'Expediente', 'Container', 'Haulage', 'ServiceSheet', 'Preliquidation'] as const
+          ).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => {
+                setResourceFilter(type);
+              }}
+              className={`rounded-chip border px-2.5 py-1 text-[11px] font-semibold ${
+                resourceFilter === type
+                  ? 'border-t1 bg-act text-t1'
+                  : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
+              }`}
+            >
+              {RESOURCE_FILTER_LABELS[type] ?? type}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -67,7 +65,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
           Inicia sesión con rol Administración, Gerencia o Directiva para consultar el historial.
         </div>
       ) : logsQuery.isLoading ? (
-        <p className="py-4 text-xs text-muted">Cargando historial...</p>
+        <TableSkeleton rows={6} columns={5} />
       ) : logsQuery.isError ? (
         <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
           {logsQuery.error instanceof ApiProblemError

@@ -12,6 +12,7 @@ import {
   type ExpedientesPageContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
 const SIZE_LABELS: Record<ContainerSize, string> = {
@@ -118,8 +119,12 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   });
 
   const items = containersQuery.data ?? [];
-  const inYardCount = items.filter((c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION').length;
-  const over21Count = items.filter((c) => c.isOverFreeDays && c.status !== 'LEGAL_ABANDONMENT').length;
+  const inYardCount = items.filter(
+    (c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION',
+  ).length;
+  const over21Count = items.filter(
+    (c) => c.isOverFreeDays && c.status !== 'LEGAL_ABANDONMENT',
+  ).length;
   const abandonedCount = items.filter((c) => c.status === 'LEGAL_ABANDONMENT').length;
   const discrepancyCount = items.filter((c) => c.hasDiscrepancy).length;
 
@@ -226,7 +231,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             Inicia sesión en el Panel General para consultar y operar contenedores en patio.
           </div>
         ) : containersQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando contenedores...</p>
+          <TableSkeleton rows={6} columns={6} />
         ) : containersQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {containersQuery.error instanceof ApiProblemError

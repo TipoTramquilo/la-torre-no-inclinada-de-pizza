@@ -11,6 +11,7 @@ import {
   type WarehouseContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -184,7 +185,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
         </div>
 
         {usersQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando usuarios...</p>
+          <TableSkeleton rows={6} columns={5} />
         ) : usersQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {usersQuery.error instanceof ApiProblemError
@@ -222,7 +223,9 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                       </span>
                     </td>
                     <td className="px-2.5 py-3 text-t2">
-                      {u.warehouseId ? (warehouseById.get(u.warehouseId) ?? u.warehouseId) : 'Global / Sin sede'}
+                      {u.warehouseId
+                        ? (warehouseById.get(u.warehouseId) ?? u.warehouseId)
+                        : 'Global / Sin sede'}
                     </td>
                     <td className="px-2.5 py-3">
                       <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">

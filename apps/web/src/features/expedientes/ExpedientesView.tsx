@@ -28,6 +28,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 };
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { KpiValueSkeleton, ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 
 const STATUS_LABELS: Record<ExpedienteStatus, string> = {
   OPEN: 'Abierto',
@@ -146,7 +147,11 @@ export function ExpedientesView({
   });
 
   const uploadAttachmentMutation = useMutation({
-    mutationFn: async (payload: { expedienteId: string; documentKind: DocumentKind; file: File }) => {
+    mutationFn: async (payload: {
+      expedienteId: string;
+      documentKind: DocumentKind;
+      file: File;
+    }) => {
       const contentBase64 = await fileToBase64(payload.file);
       return apiClient.post<ExpedienteAttachment>(
         `/documents/expedientes/${payload.expedienteId}/attachments`,
@@ -234,11 +239,18 @@ export function ExpedientesView({
   });
 
   const page = expedientesQuery.data;
+  const firstPageCached = qc.getQueryData<ExpedientesPageContract>([
+    'expedientes',
+    statusFilter,
+    search,
+    'FIRST',
+  ]);
+  const summary = page?.summary ?? firstPageCached?.summary ?? null;
   const items = page?.items ?? [];
-  const totalCount = page?.summary.total ?? 0;
-  const openCount = page?.summary.open ?? 0;
-  const seniatCount = page?.summary.seniatSubmitted ?? 0;
-  const consolidatedCount = page?.summary.consolidated ?? 0;
+  const totalCount = summary?.total ?? items.length;
+  const openCount = summary?.open ?? 0;
+  const seniatCount = summary?.seniatSubmitted ?? 0;
+  const consolidatedCount = summary?.consolidated ?? 0;
   const pageNumber = cursorStack.length + 1;
   const hasPrevious = cursorStack.length > 0;
   const hasNext = Boolean(page?.hasMore && page.nextCursor);
@@ -253,30 +265,46 @@ export function ExpedientesView({
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex min-h-24 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Total Expedientes</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-            {totalCount}
-          </strong>
+          {expedientesQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+              {totalCount}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Sede activa</span>
         </div>
         <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Abiertos</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-            {openCount}
-          </strong>
+          {expedientesQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+              {openCount}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Pendientes de trámite SENIAT</span>
         </div>
         <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Trámite SENIAT</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-            {seniatCount}
-          </strong>
+          {expedientesQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+              {seniatCount}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Con correlativo sellado</span>
         </div>
         <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Carga Consolidada</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
-            {consolidatedCount}
-          </strong>
+          {expedientesQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+              {consolidatedCount}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Múltiples consignatarios</span>
         </div>
       </section>
@@ -336,7 +364,7 @@ export function ExpedientesView({
             Inicia sesión en el Panel General para consultar y registrar expedientes del almacén.
           </div>
         ) : expedientesQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando expedientes...</p>
+          <TableSkeleton rows={8} columns={7} />
         ) : expedientesQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {expedientesQuery.error instanceof ApiProblemError
@@ -636,8 +664,9 @@ export function ExpedientesView({
                 </h3>
                 {detailQuery.data && (
                   <p className="mt-0.5 text-[11px] text-muted">
-                    BL: {detailQuery.data.masterBl} · {MODALITY_LABELS[detailQuery.data.entryModality]}{' '}
-                    · {CARGO_LABELS[detailQuery.data.cargoType]}
+                    BL: {detailQuery.data.masterBl} ·{' '}
+                    {MODALITY_LABELS[detailQuery.data.entryModality]} ·{' '}
+                    {CARGO_LABELS[detailQuery.data.cargoType]}
                   </p>
                 )}
               </div>
@@ -653,7 +682,7 @@ export function ExpedientesView({
             </div>
 
             {detailQuery.isLoading ? (
-              <p className="py-4 text-xs text-muted">Cargando detalle...</p>
+              <ListSkeleton rows={4} />
             ) : detailQuery.isError || !detailQuery.data ? (
               <div className="rounded-ctrl bg-sub px-3 py-2 text-xs text-t1">
                 {detailQuery.error instanceof ApiProblemError
@@ -665,7 +694,9 @@ export function ExpedientesView({
                 <div className="grid grid-cols-2 gap-3 rounded-ctrl border border-hairline bg-canvas p-3 text-xs sm:grid-cols-3">
                   <div>
                     <span className="block text-[10px] text-muted">Consignatario</span>
-                    <strong className="font-semibold text-t1">{detailQuery.data.consigneeName}</strong>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.consigneeName}
+                    </strong>
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Buque / Viaje</span>
@@ -675,7 +706,9 @@ export function ExpedientesView({
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Naviera</span>
-                    <strong className="font-semibold text-t1">{detailQuery.data.shippingLine}</strong>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.shippingLine}
+                    </strong>
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Estatus</span>
@@ -702,7 +735,7 @@ export function ExpedientesView({
                     Contenedores asociados ({(detailContainersQuery.data ?? []).length})
                   </h4>
                   {detailContainersQuery.isLoading ? (
-                    <p className="text-xs text-muted">Cargando contenedores...</p>
+                    <ListSkeleton rows={2} />
                   ) : (detailContainersQuery.data ?? []).length === 0 ? (
                     <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
                       Aún no hay contenedores asociados a este expediente.
@@ -785,7 +818,7 @@ export function ExpedientesView({
                   )}
 
                   {attachmentsQuery.isLoading ? (
-                    <p className="text-xs text-muted">Cargando documentos...</p>
+                    <ListSkeleton rows={2} />
                   ) : (attachmentsQuery.data ?? []).length === 0 ? (
                     <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
                       Aún no hay documentos cargados (Carta de solicitud, BL, House BL o listado

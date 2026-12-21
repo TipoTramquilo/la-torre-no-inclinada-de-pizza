@@ -9,6 +9,7 @@ import type {
   TariffRateContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
@@ -47,7 +48,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
   const tariffsQuery = useQuery({
     queryKey: ['preliquidations', 'tariffs'],
-    queryFn: ({ signal }) => apiClient.get<TariffRateContract[]>('/preliquidations/tariffs', signal),
+    queryFn: ({ signal }) =>
+      apiClient.get<TariffRateContract[]>('/preliquidations/tariffs', signal),
     enabled: isAuthenticated && generateOpen,
     retry: false,
   });
@@ -217,7 +219,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             Inicia sesión en el Panel General para consultar y liquidar preliquidaciones.
           </div>
         ) : listQuery.isLoading ? (
-          <p className="py-4 text-xs text-muted">Cargando preliquidaciones...</p>
+          <TableSkeleton rows={6} columns={6} />
         ) : listQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {listQuery.error instanceof ApiProblemError
@@ -291,7 +293,9 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                             Registrar Pago
                           </button>
                         ) : (
-                          <span className="text-[11px] text-muted">{p.paymentReference ?? '—'}</span>
+                          <span className="text-[11px] text-muted">
+                            {p.paymentReference ?? '—'}
+                          </span>
                         )}
                       </div>
                     </td>

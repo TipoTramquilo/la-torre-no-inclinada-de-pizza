@@ -54,7 +54,7 @@ export interface ExpedientesPageContract {
   items: ExpedienteContract[];
   nextCursor: string | null;
   hasMore: boolean;
-  summary: ExpedientesPageSummaryContract;
+  summary: ExpedientesPageSummaryContract | null;
 }
 
 export interface ConsolidatedRequestGroupContract {
