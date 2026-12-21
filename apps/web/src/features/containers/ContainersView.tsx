@@ -451,7 +451,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   setCursorStack([]);
                 }}
                 placeholder="Buscar siglas, precinto o ubicación en patio..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-56 2xl:min-w-64"
               />
             </div>
 
@@ -539,22 +539,25 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             <table className="table-bleed w-full text-xs">
               <thead>
                 <tr className="text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-5">Siglas</th>
-                  <th className="px-3 py-2.5">Precinto BL / Físico</th>
-                  <th className="px-3 py-2.5">Días en Patio</th>
-                  <th className="px-3 py-2.5">Semáforo</th>
-                  <th className="px-3 py-2.5">SIDUNEA</th>
-                  <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-5 pl-3 text-right">Acción</th>
+                  <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Siglas</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Precinto BL / Físico</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Días en Patio</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Semáforo</th>
+                  <th className="px-2 py-2.5 2xl:px-3">SIDUNEA</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Estatus</th>
+                  <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((c) => {
                   const canReceive =
                     c.status === 'ON_VESSEL' || c.status === 'AT_PORT' || c.status === 'IN_HAULAGE';
+                  const canWithdraw = c.status === 'RELEASED' && Boolean(c.exitPassNumber);
+                  const needsExitPass = c.status === 'RELEASED' && !c.exitPassNumber;
+                  const hasPrimaryAction = canReceive || canWithdraw || needsExitPass;
                   return (
                     <tr key={c.id} className="transition-colors hover:bg-sub/40">
-                      <td className="py-3 pr-3 pl-5 whitespace-nowrap">
+                      <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
                         <span
                           className={`flex items-center gap-1.5 font-semibold tabular-nums ${
                             c.hasDiscrepancy ? 'text-channel-red dark:text-[#f87171]' : 'text-t1'
@@ -568,7 +571,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           )}
                         </span>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-t2">
+                      <td className="px-2 py-3 whitespace-nowrap text-t2 2xl:px-3">
                         <span className="block font-medium tabular-nums text-t1">
                           {c.expectedSealCode}
                         </span>
@@ -576,15 +579,15 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           Físico: {c.physicalSealCode ?? 'Pendiente'}
                         </span>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap font-semibold tabular-nums text-t1">
+                      <td className="px-2 py-3 whitespace-nowrap font-semibold tabular-nums text-t1 2xl:px-3">
                         {formatInt(c.daysInYard)}d
                         {c.isOverFreeDays && (
-                          <span className="ml-1.5 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[0.625rem] font-semibold text-t1">
+                          <span className="ml-1 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[0.625rem] font-semibold text-t1">
                             &gt;21d
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-2 py-3 2xl:px-3">
                         <Select
                           aria-label={`Semáforo de ${c.siglas}`}
                           value={c.customsChannel ?? ''}
@@ -611,14 +614,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             label: CHANNEL_META[ch].label,
                             dotClassName: CHANNEL_META[ch].dot,
                           }))}
-                          className={`h-7 w-24 rounded-ctrl border border-transparent px-2.5 text-[0.65625rem] font-semibold ${
+                          className={`h-7 w-22 rounded-ctrl border border-transparent px-2 text-[0.65625rem] font-semibold 2xl:w-24 2xl:px-2.5 ${
                             c.customsChannel
                               ? CHANNEL_META[c.customsChannel].badge
                               : 'bg-sub text-t2 hover:bg-act hover:text-t1'
                           }`}
                         />
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-t2">
+                      <td className="px-2 py-3 whitespace-nowrap text-t2 2xl:px-3">
                         {c.siduneaReference ? (
                           <span className="inline-flex items-center gap-1 tabular-nums text-t1">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -628,12 +631,12 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           <span className="text-t3">Pendiente</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                         <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                           {STATUS_LABELS[c.status]}
                         </span>
                       </td>
-                      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+                      <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
                         <div className="flex items-center justify-end gap-1.5">
                           {canReceive && (
                             <button
@@ -641,12 +644,12 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               onClick={() => {
                                 openReceiveModal(c);
                               }}
-                              className="inline-flex min-h-8 w-26 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90"
+                              className="inline-flex h-8 w-24 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-2 text-[0.6875rem] font-semibold text-card hover:opacity-90 2xl:w-25"
                             >
                               Ingresar
                             </button>
                           )}
-                          {c.status === 'RELEASED' && Boolean(c.exitPassNumber) && (
+                          {canWithdraw && (
                             <button
                               type="button"
                               disabled={withdrawMutation.isPending}
@@ -654,13 +657,13 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 withdrawMutation.mutate(c.id);
                               }}
                               title={`Registrar salida definitiva con Pase ${c.exitPassNumber} (RF-15)`}
-                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
+                              className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50 2xl:w-25"
                             >
-                              <LogOut className="h-3 w-3" />
+                              <LogOut className="h-3.5 w-3.5 shrink-0" />
                               <span>Retirar</span>
                             </button>
                           )}
-                          {c.status === 'RELEASED' && !c.exitPassNumber && (
+                          {needsExitPass && (
                             <button
                               type="button"
                               onClick={() => {
@@ -668,11 +671,17 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 setManageContainer(c);
                               }}
                               title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
-                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-transparent bg-channel-yellow/26 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/34 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22"
+                              className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-transparent bg-channel-yellow/26 px-2 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/34 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22 2xl:w-25"
                             >
-                              <LogOut className="h-3 w-3" />
+                              <LogOut className="h-3.5 w-3.5 shrink-0" />
                               <span>Emitir Pase</span>
                             </button>
+                          )}
+                          {!hasPrimaryAction && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex h-8 w-24 shrink-0 rounded-ctrl border border-dashed border-hairline bg-sub/25 2xl:w-25"
+                            />
                           )}
                           <button
                             type="button"
@@ -680,9 +689,9 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               setChargesContainer(c);
                             }}
                             title="Ver cargos acumulados (RF-07)"
-                            className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                            className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub 2xl:w-25"
                           >
-                            <DollarSign className="h-3 w-3" />
+                            <DollarSign className="h-3.5 w-3.5 shrink-0" />
                             <span>Cargos</span>
                           </button>
                           <button
@@ -692,9 +701,9 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               setManageContainer(c);
                             }}
                             title="Gestionar flujo del contenedor"
-                            className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                            className="inline-flex h-8 w-24 items-center justify-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub 2xl:w-25"
                           >
-                            <Settings2 className="h-3 w-3" />
+                            <Settings2 className="h-3.5 w-3.5 shrink-0" />
                             <span>Gestionar</span>
                           </button>
                         </div>

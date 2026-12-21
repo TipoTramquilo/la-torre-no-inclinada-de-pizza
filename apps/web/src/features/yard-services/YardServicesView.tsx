@@ -585,7 +585,7 @@ export function YardServicesView({
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar hoja, siglas o servicio..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-56 2xl:min-w-64"
               />
             </div>
 
@@ -685,18 +685,18 @@ export function YardServicesView({
             <table className="table-bleed w-full text-xs">
               <thead>
                 <tr className="text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-5">Hoja / Contenedor</th>
-                  <th className="px-3 py-2.5">Servicio / Proveedor</th>
-                  <th className="py-2.5 pr-8 pl-3 text-right">Monto USD</th>
-                  <th className="px-3 py-2.5">Firmas (3/3)</th>
-                  <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-5 pl-3 text-right">PDF</th>
+                  <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Hoja / Contenedor</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Servicio / Proveedor</th>
+                  <th className="py-2.5 pr-4 pl-2 text-right 2xl:pr-6 2xl:pl-3">Monto USD</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Firmas (3/3)</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Estatus</th>
+                  <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">PDF</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((sheet) => (
                   <tr key={sheet.id} className="transition-colors hover:bg-sub/40">
-                    <td className="py-3 pr-3 pl-5 whitespace-nowrap">
+                    <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
                       <span className="block font-semibold tabular-nums text-t1">
                         {sheet.sheetNumber}
                       </span>
@@ -704,23 +704,23 @@ export function YardServicesView({
                         {sheet.containerSiglas}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-t2">
+                    <td className="max-w-44 px-2 py-3 text-t2 2xl:max-w-60 2xl:px-3">
                       <span className="block font-medium text-t1">{sheet.serviceName}</span>
                       <span className="mt-0.5 block text-[0.65625rem] text-muted">
                         {sheet.providerType === 'OWN' ? 'Propio' : 'Tercero'} · {sheet.providerName}
                       </span>
                     </td>
-                    <td className="py-3 pr-8 pl-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-4 pl-2 text-right whitespace-nowrap font-semibold tabular-nums text-t1 2xl:pr-6 2xl:pl-3">
                       {formatMoney(sheet.quantity * sheet.unitPriceUsd, 'USD')}
                     </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <td className="px-2 py-3 2xl:px-3">
+                      <div className="flex flex-wrap items-center gap-1">
                         {SIGNATURE_META.map((sig) => {
                           const signed = Boolean(sheet[sig.field]);
                           return signed ? (
                             <span
                               key={sig.role}
-                              className="inline-flex h-7 items-center gap-1 rounded-chip bg-act px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t1"
+                              className="inline-flex h-7 min-w-18 items-center justify-center gap-1 rounded-chip bg-act px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t1"
                             >
                               <CheckCircle2 className="h-3 w-3 shrink-0" />
                               {sig.label}
@@ -736,7 +736,7 @@ export function YardServicesView({
                                   signatureRole: sig.role,
                                 });
                               }}
-                              className="inline-flex h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t2 transition-colors hover:bg-sub hover:text-t1"
+                              className="inline-flex h-7 min-w-22 items-center justify-center rounded-ctrl border border-border-strong bg-card px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t2 transition-colors hover:bg-sub hover:text-t1"
                             >
                               Firmar {sig.label}
                             </button>
@@ -744,13 +744,13 @@ export function YardServicesView({
                         })}
                       </div>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
                         {STATUS_LABELS[sheet.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-1.5">
+                    <td className="py-3 pr-5 pl-2 text-right 2xl:pl-3">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -768,9 +768,9 @@ export function YardServicesView({
                               }
                             })();
                           }}
-                          className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                          className="inline-flex h-8 w-[6.25rem] items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub 2xl:w-[6.5rem]"
                         >
-                          <Printer className="h-3 w-3" />
+                          <Printer className="h-3.5 w-3.5 shrink-0" />
                           <span>Imprimir</span>
                         </button>
                         {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId) && (
@@ -791,9 +791,9 @@ export function YardServicesView({
                                 }
                               })();
                             }}
-                            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                            className="inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub 2xl:w-[6.5rem]"
                           >
-                            <Eye className="h-3 w-3" />
+                            <Eye className="h-3.5 w-3.5 shrink-0" />
                             <span>Ver firmada</span>
                           </button>
                         )}
@@ -808,9 +808,9 @@ export function YardServicesView({
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
-                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50 2xl:w-[6.5rem]"
                         >
-                          <Upload className="h-3 w-3" />
+                          <Upload className="h-3.5 w-3.5 shrink-0" />
                           <span>
                             {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId)
                               ? 'Reemplazar'

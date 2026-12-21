@@ -243,7 +243,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[17.5rem_minmax(0,1fr)] 2xl:grid-cols-3">
         <section className="surface-card rounded-card border border-hairline bg-card p-5">
           <h2 className="mb-2 text-[0.8125rem] font-semibold text-t1">Cruce Lista Diaria SENIAT</h2>
           <p className="mb-3 text-[0.6875rem] text-muted">
@@ -319,7 +319,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
           </div>
         </section>
 
-        <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4 lg:col-span-2">
+        <section className="surface-card min-w-0 rounded-card border border-hairline bg-card px-5 py-4 2xl:col-span-2">
           <h2 className="mb-4 text-[0.8125rem] font-semibold text-t1">
             Historial de Lotes de Posicionamiento
           </h2>
@@ -349,31 +349,38 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               <table className="table-bleed w-full text-xs">
                 <thead>
                   <tr className="text-left text-[0.625rem] font-semibold text-muted">
-                    <th className="py-2.5 pr-3 pl-5">Fecha Programada</th>
-                    <th className="px-3 py-2.5">Origen</th>
-                    <th className="px-3 py-2.5 text-right">Solicitados</th>
-                    <th className="px-3 py-2.5 text-right">En Patio</th>
-                    <th className="px-3 py-2.5 text-right">No Ubicados</th>
-                    <th className="py-2.5 pr-5 pl-3 text-right">Lista de Trabajo</th>
+                    <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Fecha Programada</th>
+                    <th className="px-2 py-2.5 2xl:px-3">Origen</th>
+                    <th className="px-2 py-2.5 text-right 2xl:px-3">Solicitados</th>
+                    <th className="px-2 py-2.5 text-right 2xl:px-3">En Patio</th>
+                    <th className="px-2 py-2.5 text-right 2xl:px-3">No Ubicados</th>
+                    <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Lista de Trabajo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {batches.map((b) => (
                     <tr key={b.id} className="transition-colors hover:bg-sub/40">
-                      <td className="py-3 pr-3 pl-5 font-semibold tabular-nums text-t1">
+                      <td className="py-3 pr-2 pl-5 font-semibold whitespace-nowrap tabular-nums text-t1 2xl:pr-3">
                         {b.scheduledFor}
                       </td>
-                      <td className="px-3 py-3 text-t2">{b.sourceFileName ?? 'Carga directa'}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-t1">
+                      <td className="max-w-36 px-2 py-3 text-t2 2xl:max-w-52 2xl:px-3">
+                        <span
+                          className="block truncate"
+                          title={b.sourceFileName ?? 'Carga directa'}
+                        >
+                          {b.sourceFileName ?? 'Carga directa'}
+                        </span>
+                      </td>
+                      <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums text-t1 2xl:px-3">
                         {formatInt(b.totalRequested)}
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-t1">
+                      <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums text-t1 2xl:px-3">
                         {formatInt(b.matchedInYard)}
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-t2">
+                      <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums text-t2 2xl:px-3">
                         {formatInt(b.notInYard)}
                       </td>
-                      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+                      <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
                         <button
                           type="button"
                           onClick={() => {
@@ -382,7 +389,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                           }}
                           className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
-                          <ListChecks className="h-3.5 w-3.5" />
+                          <ListChecks className="h-3.5 w-3.5 shrink-0" />
                           <span>Ver lista</span>
                         </button>
                       </td>

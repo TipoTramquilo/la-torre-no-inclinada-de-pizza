@@ -309,7 +309,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, siglas o referencia de pago..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-56 2xl:min-w-64"
               />
             </div>
 
@@ -431,18 +431,18 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             <table className="table-bleed w-full text-xs">
               <thead>
                 <tr className="text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-5">Correlativo / Contenedor</th>
-                  <th className="px-3 py-2.5 text-right">Total USD</th>
-                  <th className="px-3 py-2.5 text-right">Tasa BCV</th>
-                  <th className="py-2.5 pr-8 pl-3 text-right">Total Bs</th>
-                  <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-5 pl-3 text-right">Acción</th>
+                  <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Correlativo / Contenedor</th>
+                  <th className="px-2 py-2.5 text-right 2xl:px-3">Total USD</th>
+                  <th className="px-2 py-2.5 text-right 2xl:px-3">Tasa BCV</th>
+                  <th className="py-2.5 pr-4 pl-2 text-right 2xl:pr-6 2xl:pl-3">Total Bs</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Estatus</th>
+                  <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((p) => (
                   <tr key={p.id} className="transition-colors hover:bg-sub/40">
-                    <td className="py-3 pr-3 pl-5 whitespace-nowrap">
+                    <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
                       <span className="block font-semibold tabular-nums text-t1">
                         {p.correlative}
                       </span>
@@ -450,22 +450,52 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                         {p.containerSiglas}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1">
+                    <td className="px-2 py-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1 2xl:px-3">
                       {formatMoney(p.totalUsd, 'USD')}
                     </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums text-t2">
+                    <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums text-t2 2xl:px-3">
                       {formatNumber(p.exchangeRateBcv)}
                     </td>
-                    <td className="py-3 pr-8 pl-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-4 pl-2 text-right whitespace-nowrap font-semibold tabular-nums text-t1 2xl:pr-6 2xl:pl-3">
                       {formatMoney(p.totalVes, 'VES')}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                         {STATUS_LABELS[p.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
+                      <div className="inline-flex items-center justify-end gap-2.5">
+                        {p.status === 'ISSUED' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCancelling(p);
+                                setCancelReason('');
+                              }}
+                              title="Anular preliquidación"
+                              aria-label="Anular preliquidación"
+                              className="inline-flex size-8 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
+                            >
+                              <Ban className="h-3.5 w-3.5 shrink-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSettling(p);
+                                setPaymentReference('');
+                              }}
+                              className="inline-flex h-8 items-center rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90"
+                            >
+                              Registrar Pago
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="inline-block min-w-28 text-right font-mono text-[0.6875rem] text-muted">
+                            {p.paymentReference ?? '—'}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -483,41 +513,11 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                               }
                             })();
                           }}
-                          className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                          className="inline-flex h-8 w-16 items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
-                          <Printer className="h-3 w-3" />
+                          <Printer className="h-3.5 w-3.5 shrink-0" />
                           <span>PDF</span>
                         </button>
-                        {p.status === 'ISSUED' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCancelling(p);
-                              setCancelReason('');
-                            }}
-                            title="Anular preliquidación"
-                            aria-label="Anular preliquidación"
-                            className="inline-flex size-8 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
-                          >
-                            <Ban className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                        {p.status === 'ISSUED' ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSettling(p);
-                              setPaymentReference('');
-                            }}
-                            className="inline-flex h-8 items-center rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90"
-                          >
-                            Registrar Pago
-                          </button>
-                        ) : (
-                          <span className="inline-block min-w-26 text-right font-mono text-[0.6875rem] text-muted">
-                            {p.paymentReference ?? '—'}
-                          </span>
-                        )}
                       </div>
                     </td>
                   </tr>

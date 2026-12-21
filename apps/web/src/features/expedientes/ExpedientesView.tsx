@@ -402,7 +402,7 @@ export function ExpedientesView({
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, BL, buque o consignatario..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-56 2xl:min-w-64"
               />
             </div>
 
@@ -487,13 +487,13 @@ export function ExpedientesView({
             <table className="table-bleed w-full text-xs">
               <thead>
                 <tr className="text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-5">Correlativo / BL</th>
-                  <th className="px-3 py-2.5">Buque / Viaje</th>
-                  <th className="px-3 py-2.5">Consignatario</th>
-                  <th className="px-3 py-2.5">Modalidad / Carga</th>
-                  <th className="px-3 py-2.5">Trámite SENIAT</th>
-                  <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-5 pl-3 text-right">Detalle</th>
+                  <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Correlativo / BL</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Buque / Viaje</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Consignatario</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Modalidad / Carga</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Trámite SENIAT</th>
+                  <th className="px-2 py-2.5 2xl:px-3">Estatus</th>
+                  <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -503,50 +503,53 @@ export function ExpedientesView({
                     onClick={() => {
                       setSelectedExpedienteId(exp.id);
                     }}
-                    className="cursor-pointer transition-colors hover:bg-sub/40"
+                    className="group cursor-pointer transition-colors hover:bg-sub/40"
                   >
-                    <td className="py-3 pr-3 pl-5 whitespace-nowrap">
-                      <span className="block font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
+                      <span className="inline-block font-semibold tabular-nums text-t1 decoration-border-strong underline-offset-2 group-hover:underline">
                         {exp.correlative}
                       </span>
                       <span className="mt-0.5 block font-mono text-[0.65625rem] text-muted">
                         {exp.masterBl}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-t2">
+                    <td className="px-2 py-3 text-t2 2xl:px-3">
                       <span className="block font-medium text-t1">{exp.vesselName}</span>
                       <span className="mt-0.5 block text-[0.65625rem] text-muted">
                         Viaje {exp.voyageNumber} · {exp.shippingLine}
                       </span>
                     </td>
-                    <td className="max-w-56 px-3 py-3 text-t2">
-                      <span className="block truncate">{exp.consigneeName}</span>
+                    <td className="max-w-48 px-2 py-3 text-t2 2xl:max-w-56 2xl:px-3">
+                      <span className="block truncate" title={exp.consigneeName}>
+                        {exp.consigneeName}
+                      </span>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
                         {MODALITY_LABELS[exp.entryModality]} · {CARGO_LABELS[exp.cargoType]}
                         {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
                       </span>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap tabular-nums text-t2">
+                    <td className="px-2 py-3 whitespace-nowrap tabular-nums text-t2 2xl:px-3">
                       {exp.seniatRequestNumber ?? <span className="text-t3">Pendiente</span>}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                         {STATUS_LABELS[exp.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+                    <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
                       <button
                         type="button"
+                        aria-label={`Ver detalle de ${exp.correlative}`}
+                        title="Ver detalle del expediente"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedExpedienteId(exp.id);
                         }}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                        className="inline-flex size-8 items-center justify-center rounded-ctrl text-muted transition-colors hover:bg-sub hover:text-t1 group-hover:text-t1"
                       >
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>Ver</span>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </td>
                   </tr>

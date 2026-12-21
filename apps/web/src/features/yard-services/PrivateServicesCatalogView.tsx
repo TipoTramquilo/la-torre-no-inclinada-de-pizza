@@ -433,9 +433,9 @@ export function PrivateServicesCatalogView({
                           onClick={() => {
                             openEditModal(item);
                           }}
-                          className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                          className="inline-flex h-8 w-23 items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
-                          <Pencil className="h-3 w-3" />
+                          <Pencil className="h-3.5 w-3.5 shrink-0" />
                           <span>Editar</span>
                         </button>
                         <button
