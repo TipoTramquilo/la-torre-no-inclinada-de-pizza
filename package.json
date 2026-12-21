@@ -6,6 +6,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "dev": "pnpm dev:db && pnpm --parallel --filter @almacen/api --filter @almacen/web run dev",
+    "dev:db": "docker compose -f docker/docker-compose.dev.yaml up -d --wait postgres migrate",
     "dev:api": "pnpm --filter @almacen/api start:dev",
     "dev:web": "pnpm --filter @almacen/web dev",
     "build": "pnpm -r --workspace-concurrency=1 build",
