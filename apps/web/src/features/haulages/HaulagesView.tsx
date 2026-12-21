@@ -31,6 +31,7 @@ import {
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { Select } from '@/shared/ui/Select';
+import { DatePicker } from '@/shared/ui/DatePicker';
 import { TextMorph } from '@/shared/ui/TextMorph';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
@@ -610,14 +611,12 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 >
                   Fecha de jornada:
                 </label>
-                <input
+                <DatePicker
                   id="haulage-report-date"
-                  type="date"
+                  aria-label="Fecha de jornada"
                   value={reportDate}
-                  onChange={(e) => {
-                    setReportDate(e.target.value);
-                  }}
-                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  onChange={setReportDate}
+                  className="h-8 min-w-36 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 hover:bg-sub/60"
                 />
               </div>
 
@@ -938,13 +937,12 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Fecha y Hora Programada
                 </label>
-                <input
-                  type="datetime-local"
+                <DatePicker
+                  aria-label="Fecha y Hora Programada"
                   value={newScheduledAt}
-                  onChange={(e) => {
-                    setNewScheduledAt(e.target.value);
-                  }}
-                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  onChange={setNewScheduledAt}
+                  includeTime
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 hover:bg-sub/60"
                 />
               </div>
 
@@ -1035,24 +1033,20 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             <div className="mb-3 flex flex-wrap items-end gap-2">
               <div>
                 <label className="mb-1 block text-[0.625rem] font-semibold text-muted">Desde</label>
-                <input
-                  type="date"
+                <DatePicker
+                  aria-label="Desde"
                   value={settlementFrom}
-                  onChange={(e) => {
-                    setSettlementFrom(e.target.value);
-                  }}
-                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  onChange={setSettlementFrom}
+                  className="h-8 min-w-34 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 hover:bg-sub/60"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-[0.625rem] font-semibold text-muted">Hasta</label>
-                <input
-                  type="date"
+                <DatePicker
+                  aria-label="Hasta"
                   value={settlementTo}
-                  onChange={(e) => {
-                    setSettlementTo(e.target.value);
-                  }}
-                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  onChange={setSettlementTo}
+                  className="h-8 min-w-34 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 hover:bg-sub/60"
                 />
               </div>
             </div>
