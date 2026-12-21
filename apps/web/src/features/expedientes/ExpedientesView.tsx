@@ -37,6 +37,7 @@ import {
 import { formatInt } from '@/shared/format/number';
 import { openAttachment } from '@/shared/http/open-official-pdf';
 import { useFilePicker } from '@/shared/ui/use-file-picker';
+import { FileDropZone } from '@/shared/ui/FileDropZone';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -953,23 +954,29 @@ export function ExpedientesView({
                         )}
                         className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-[0.6875rem] text-t1"
                       />
-
-                      <button
-                        type="button"
-                        disabled={uploadAttachmentMutation.isPending}
-                        onClick={() => {
-                          attachmentPicker.open();
-                        }}
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>
-                          {uploadAttachmentMutation.isPending ? 'Subiendo...' : 'Subir archivo'}
-                        </span>
-                      </button>
-                      {attachmentPicker.input}
                     </div>
                   </div>
+
+                  <FileDropZone
+                    onFileSelect={(file) => {
+                      if (selectedExpedienteId) {
+                        uploadAttachmentMutation.mutate({
+                          expedienteId: selectedExpedienteId,
+                          documentKind: docKind,
+                          file,
+                        });
+                      }
+                    }}
+                    onClickBrowse={() => {
+                      attachmentPicker.open();
+                    }}
+                    isUploading={uploadAttachmentMutation.isPending}
+                    uploadingText="Subiendo documento..."
+                    label="Subir archivo (PDF, PNG, JPG, Excel)"
+                    icon={<Upload className="h-3.5 w-3.5 text-t2" />}
+                    className="mb-3"
+                  />
+                  {attachmentPicker.input}
 
                   {uploadError && (
                     <p className="mb-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[0.6875rem] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
