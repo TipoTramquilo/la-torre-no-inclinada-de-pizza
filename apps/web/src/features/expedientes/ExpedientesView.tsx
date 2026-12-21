@@ -146,7 +146,11 @@ export function ExpedientesView({
   });
 
   const uploadAttachmentMutation = useMutation({
-    mutationFn: async (payload: { expedienteId: string; documentKind: DocumentKind; file: File }) => {
+    mutationFn: async (payload: {
+      expedienteId: string;
+      documentKind: DocumentKind;
+      file: File;
+    }) => {
       const contentBase64 = await fileToBase64(payload.file);
       return apiClient.post<ExpedienteAttachment>(
         `/documents/expedientes/${payload.expedienteId}/attachments`,
@@ -251,30 +255,30 @@ export function ExpedientesView({
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip estilo prototipo-almacen-logistico.html */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Total Expedientes</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalCount}
           </strong>
           <span className="text-[10.5px] text-t3">Sede activa</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Abiertos</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {openCount}
           </strong>
           <span className="text-[10.5px] text-t3">Pendientes de trámite SENIAT</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Trámite SENIAT</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {seniatCount}
           </strong>
           <span className="text-[10.5px] text-t3">Con correlativo sellado</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Carga Consolidada</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {consolidatedCount}
           </strong>
           <span className="text-[10.5px] text-t3">Múltiples consignatarios</span>
@@ -636,8 +640,9 @@ export function ExpedientesView({
                 </h3>
                 {detailQuery.data && (
                   <p className="mt-0.5 text-[11px] text-muted">
-                    BL: {detailQuery.data.masterBl} · {MODALITY_LABELS[detailQuery.data.entryModality]}{' '}
-                    · {CARGO_LABELS[detailQuery.data.cargoType]}
+                    BL: {detailQuery.data.masterBl} ·{' '}
+                    {MODALITY_LABELS[detailQuery.data.entryModality]} ·{' '}
+                    {CARGO_LABELS[detailQuery.data.cargoType]}
                   </p>
                 )}
               </div>
@@ -665,7 +670,9 @@ export function ExpedientesView({
                 <div className="grid grid-cols-2 gap-3 rounded-ctrl border border-hairline bg-canvas p-3 text-xs sm:grid-cols-3">
                   <div>
                     <span className="block text-[10px] text-muted">Consignatario</span>
-                    <strong className="font-semibold text-t1">{detailQuery.data.consigneeName}</strong>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.consigneeName}
+                    </strong>
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Buque / Viaje</span>
@@ -675,7 +682,9 @@ export function ExpedientesView({
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Naviera</span>
-                    <strong className="font-semibold text-t1">{detailQuery.data.shippingLine}</strong>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.shippingLine}
+                    </strong>
                   </div>
                   <div>
                     <span className="block text-[10px] text-muted">Estatus</span>

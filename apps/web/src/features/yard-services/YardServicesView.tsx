@@ -239,30 +239,30 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Hojas de Servicios</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Registro digital de patio</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Pendientes de Firma</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {pendingSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Completadas (3/3)</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {signedSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Servicios Proyectados</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             ${totalUsd.toFixed(0)}
           </strong>
           <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>
@@ -292,7 +292,10 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
 
           <div className="mb-3">
-            <label htmlFor="yard-container-select" className="mb-1 block text-[11px] font-medium text-t2">
+            <label
+              htmlFor="yard-container-select"
+              className="mb-1 block text-[11px] font-medium text-t2"
+            >
               Contenedor
             </label>
             <select
@@ -400,8 +403,8 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-muted">
-              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)} servicio(s)
-              seleccionado(s)
+              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)}{' '}
+              servicio(s) seleccionado(s)
             </span>
             <button
               type="button"
@@ -412,9 +415,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               className="inline-flex h-9 items-center gap-1.5 rounded-ctrl bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>
-                {registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}
-              </span>
+              <span>{registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}</span>
             </button>
           </div>
 

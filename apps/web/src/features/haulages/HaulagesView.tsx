@@ -10,13 +10,16 @@ import type {
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
-const STAGES: ReadonlyArray<{ key: HaulageMilestone; label: string; field: keyof HaulageContract }> =
-  [
-    { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
-    { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
-    { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
-    { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
-  ];
+const STAGES: ReadonlyArray<{
+  key: HaulageMilestone;
+  label: string;
+  field: keyof HaulageContract;
+}> = [
+  { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
+  { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
+  { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
+  { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
+];
 
 const NEXT_STAGE: Record<HaulageStatus, HaulageMilestone | null> = {
   SCHEDULED: 'DEPARTED',
@@ -72,30 +75,30 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Acarreos en Curso</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {activeCount}
           </strong>
           <span className="text-[10.5px] text-t3">Seguimiento por hitos</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Flota Propia</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {ownCount}
           </strong>
           <span className="text-[10.5px] text-t3">Gandolas internas AGD</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Transportistas Terceros</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {thirdPartyCount}
           </strong>
           <span className="text-[10.5px] text-t3">Viajes registrados</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Corte Terceros (USD)</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             ${thirdPartyUsd.toFixed(0)}
           </strong>
           <span className="text-[10.5px] text-t3">Corte semanal de transportistas</span>

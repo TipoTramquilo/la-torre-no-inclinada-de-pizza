@@ -118,8 +118,12 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   });
 
   const items = containersQuery.data ?? [];
-  const inYardCount = items.filter((c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION').length;
-  const over21Count = items.filter((c) => c.isOverFreeDays && c.status !== 'LEGAL_ABANDONMENT').length;
+  const inYardCount = items.filter(
+    (c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION',
+  ).length;
+  const over21Count = items.filter(
+    (c) => c.isOverFreeDays && c.status !== 'LEGAL_ABANDONMENT',
+  ).length;
   const abandonedCount = items.filter((c) => c.status === 'LEGAL_ABANDONMENT').length;
   const discrepancyCount = items.filter((c) => c.hasDiscrepancy).length;
 
@@ -142,30 +146,30 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip estilo prototipo-almacen-logistico.html */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">En Patio / Reconocimiento</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {inYardCount}
           </strong>
           <span className="text-[10.5px] text-t3">Inventario físico activo</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Alerta &gt;21 Días</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {over21Count}
           </strong>
           <span className="text-[10.5px] text-t3">Almacenaje adicional activo</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Abandono Legal &gt;35d</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {abandonedCount}
           </strong>
           <span className="text-[10.5px] text-t3">Cargos adicionales detenidos</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Discrepancias de Precinto</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {discrepancyCount}
           </strong>
           <span className="text-[10.5px] text-t3">Incidencias registradas en ingreso</span>

@@ -47,7 +47,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
   const tariffsQuery = useQuery({
     queryKey: ['preliquidations', 'tariffs'],
-    queryFn: ({ signal }) => apiClient.get<TariffRateContract[]>('/preliquidations/tariffs', signal),
+    queryFn: ({ signal }) =>
+      apiClient.get<TariffRateContract[]>('/preliquidations/tariffs', signal),
     enabled: isAuthenticated && generateOpen,
     retry: false,
   });
@@ -135,30 +136,30 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Proyección Operativa USD</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             ${totalUsd.toFixed(0)}
           </strong>
           <span className="text-[10.5px] text-t3">Cargos acumulados en USD</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Equivalente Bs (Tasa BCV)</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalVes.toLocaleString('es-VE', { maximumFractionDigits: 0 })}
           </strong>
           <span className="text-[10.5px] text-t3">Conversión oficial BCV</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Por Saldar</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {pendingCount}
           </strong>
           <span className="text-[10.5px] text-t3">Previo a Pase de Salida</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Saldadas</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {settledCount}
           </strong>
           <span className="text-[10.5px] text-t3">Pagos verificados</span>
@@ -291,7 +292,9 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                             Registrar Pago
                           </button>
                         ) : (
-                          <span className="text-[11px] text-muted">{p.paymentReference ?? '—'}</span>
+                          <span className="text-[11px] text-muted">
+                            {p.paymentReference ?? '—'}
+                          </span>
                         )}
                       </div>
                     </td>

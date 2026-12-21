@@ -46,23 +46,23 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
   return (
     <div className="flex flex-col gap-2.5">
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-3">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Lotes de Posicionamiento</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {batches.length}
           </strong>
           <span className="text-[10.5px] text-t3">Cruces diarios SENIAT</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Ubicados en Patio</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalMatched}
           </strong>
           <span className="text-[10.5px] text-t3">Listos para lista de trabajo</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">No Encontrados en Patio</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalNotInYard}
           </strong>
           <span className="text-[10.5px] text-t3">Pendientes por arribo o verificación</span>
@@ -71,9 +71,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
         <section className="rounded-card border border-hairline bg-card p-4">
-          <h2 className="mb-2 text-[13px] font-semibold text-t1">
-            Cruce Lista Diaria SENIAT
-          </h2>
+          <h2 className="mb-2 text-[13px] font-semibold text-t1">Cruce Lista Diaria SENIAT</h2>
           <p className="mb-3 text-[11px] text-muted">
             Pega las siglas de contenedores del listado SENIAT (una por línea o separadas por coma).
           </p>
@@ -94,9 +92,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-t2">
-                Siglas SENIAT
-              </label>
+              <label className="mb-1 block text-[11px] font-semibold text-t2">Siglas SENIAT</label>
               <textarea
                 rows={5}
                 value={rawSiglas}
