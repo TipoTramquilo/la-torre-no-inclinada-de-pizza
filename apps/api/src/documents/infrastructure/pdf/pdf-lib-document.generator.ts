@@ -11,6 +11,14 @@ import type {
   OfficialPdfType,
 } from '../../application/ports/i-pdf-document-generator.interface';
 
+const PDF_FILE_PREFIX: Record<OfficialPdfType, string> = {
+  RECEIPT_ACT: 'Acta-de-Recepcion',
+  SERVICE_SHEET: 'Hoja-de-Servicios',
+  SEALING_ACT: 'Acta-de-Precintaje',
+  EXIT_PASS: 'Pase-de-Salida',
+  PRELIQUIDATION: 'Preliquidacion',
+};
+
 const MAX_CONCURRENT_PDF_JOBS = 2;
 const CACHE_TTL_MS = 60_000;
 const MAX_CACHE_ENTRIES = 20;
@@ -367,7 +375,7 @@ export class PdfLibDocumentGenerator implements IPdfDocumentGenerator {
     const bytes = await pdfDoc.save();
     const safeRef = payload.referenceId.replaceAll(/[^A-Za-z0-9_-]/g, '_');
     const generated: GeneratedPdf = {
-      fileName: `${payload.docType.toLowerCase()}-${safeRef}.pdf`,
+      fileName: `${PDF_FILE_PREFIX[payload.docType]}-${safeRef}.pdf`,
       bytes,
     };
     if (cacheKey) {

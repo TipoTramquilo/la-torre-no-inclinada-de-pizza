@@ -119,6 +119,14 @@ async function openAuthenticatedBlob(
  * Descarga un PDF oficial autenticado desde `apps/api` y lo abre en el visor modal in-app
  * para vista previa e impresión directa (RNF-04).
  */
+const PDF_FILE_PREFIX: Record<OfficialPdfDocType, string> = {
+  RECEIPT_ACT: 'Acta-de-Recepcion',
+  SERVICE_SHEET: 'Hoja-de-Servicios',
+  SEALING_ACT: 'Acta-de-Precintaje',
+  EXIT_PASS: 'Pase-de-Salida',
+  PRELIQUIDATION: 'Preliquidacion',
+};
+
 export async function openOfficialPdf(
   docType: OfficialPdfDocType,
   referenceId: string,
@@ -127,7 +135,7 @@ export async function openOfficialPdf(
   return openAuthenticatedBlob(
     path,
     'No fue posible descargar el documento PDF.',
-    `${docType}-${referenceId}.pdf`,
+    `${PDF_FILE_PREFIX[docType]}-${referenceId}.pdf`,
   );
 }
 

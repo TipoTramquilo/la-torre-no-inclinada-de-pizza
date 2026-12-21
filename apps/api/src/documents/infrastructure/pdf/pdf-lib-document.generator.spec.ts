@@ -18,7 +18,7 @@ describe('PdfLibDocumentGenerator (RNF-04)', () => {
 
     expect(res.isRight()).toBe(true);
     const pdf = res.getRight();
-    expect(pdf.fileName).toBe('service_sheet-HS-2026-0001.pdf');
+    expect(pdf.fileName).toBe('Hoja-de-Servicios-HS-2026-0001.pdf');
     expect(Buffer.from(pdf.bytes.slice(0, 5)).toString('ascii')).toBe('%PDF-');
   });
 
