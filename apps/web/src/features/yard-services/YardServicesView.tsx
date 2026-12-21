@@ -5,6 +5,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  DollarSign,
+  PenLine,
   Plus,
   Printer,
   Search,
@@ -36,7 +40,8 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   LEGAL_ABANDONMENT: 'Abandono Legal',
 };
 import { apiClient } from '@/shared/http/http-client';
-import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
@@ -342,52 +347,42 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   return (
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
-      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-26 flex-col justify-between p-4">
-          <span className="text-[11px] text-muted">Hojas de Servicios</span>
-          {sheetsQuery.isLoading && !summary ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(totalSheets)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Registro digital de patio</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
-          <span className="text-[11px] text-muted">Pendientes de Firma</span>
-          {sheetsQuery.isLoading && !summary ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(pendingSheets)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
-          <span className="text-[11px] text-muted">Completadas (3/3)</span>
-          {sheetsQuery.isLoading && !summary ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(signedSheets)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
-          <span className="text-[11px] text-muted">Servicios Proyectados</span>
-          {sheetsQuery.isLoading && !summary ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatMoney(totalUsd, 'USD', { decimals: 0 })}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>
-        </div>
-      </section>
+      <KpiStrip
+        items={[
+          {
+            id: 'total-sheets',
+            label: 'Hojas de Servicios',
+            icon: ClipboardList,
+            value: formatInt(totalSheets),
+            caption: 'Registro digital de patio',
+            loading: sheetsQuery.isLoading && !summary,
+          },
+          {
+            id: 'pending-sheets',
+            label: 'Pendientes de Firma',
+            icon: PenLine,
+            value: formatInt(pendingSheets),
+            caption: 'Requieren 3 firmas (SENIAT/Agente/Patio)',
+            loading: sheetsQuery.isLoading && !summary,
+          },
+          {
+            id: 'signed-sheets',
+            label: 'Completadas (3/3)',
+            icon: ClipboardCheck,
+            value: formatInt(signedSheets),
+            caption: 'Listas para preliquidación e impresión',
+            loading: sheetsQuery.isLoading && !summary,
+          },
+          {
+            id: 'total-usd',
+            label: 'Servicios Proyectados',
+            icon: DollarSign,
+            value: formatMoney(totalUsd, 'USD', { decimals: 0 }),
+            caption: 'Propios y terceros (USD)',
+            loading: sheetsQuery.isLoading && !summary,
+          },
+        ]}
+      />
 
       {/* Selector rápido de servicios prestados */}
       {showPicker && (
@@ -395,7 +390,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-t1">Registrar servicios prestados</h2>
-              <p className="text-[11px] text-muted">
+              <p className="text-[0.6875rem] text-muted">
                 Selecciona el contenedor y marca con un clic los servicios realizados en patio.
               </p>
             </div>
@@ -405,7 +400,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                 setShowPicker(false);
                 setRegisterFeedback(null);
               }}
-              className="rounded-ctrl border border-border-strong bg-sub px-2.5 py-1 text-[11px] font-semibold text-t2 hover:text-t1"
+              className="rounded-ctrl border border-border-strong bg-sub px-2.5 py-1 text-[0.6875rem] font-semibold text-t2 hover:text-t1"
             >
               Cerrar
             </button>
@@ -414,7 +409,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           <div className="mb-3">
             <label
               htmlFor="yard-container-select"
-              className="mb-1 block text-[11px] font-medium text-t2"
+              className="mb-1 block text-[0.6875rem] font-medium text-t2"
             >
               Contenedor
             </label>
@@ -443,7 +438,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
 
           <div className="mb-3">
-            <span className="mb-1.5 block text-[11px] font-medium text-t2">
+            <span className="mb-1.5 block text-[0.6875rem] font-medium text-t2">
               Servicios frecuentes (clic para marcar)
             </span>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -466,7 +461,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                       <span className="block text-xs font-semibold leading-snug text-t1">
                         {svc.name}
                       </span>
-                      <span className="mt-0.5 block text-[10px] text-muted">
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} ·{' '}
                         {formatMoney(svc.defaultPriceUsd, 'USD', { decimals: 0 })}
                       </span>
@@ -523,7 +518,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">
+            <span className="text-[0.6875rem] text-muted">
               {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)}{' '}
               servicio(s) seleccionado(s)
             </span>
@@ -573,7 +568,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                   setStatusFilter(status);
                   setCursorStack([]);
                 }}
-                className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
+                className={`rounded-chip border px-3 py-1.5 text-[0.6875rem] font-semibold ${
                   statusFilter === status
                     ? 'border-t1 bg-act text-t1'
                     : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -629,13 +624,13 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
-                  <th className="px-2.5 py-2">Hoja / Contenedor</th>
-                  <th className="px-2.5 py-2">Servicio / Proveedor</th>
-                  <th className="px-2.5 py-2 text-right">Monto USD</th>
-                  <th className="px-2.5 py-2">Firmas (3/3)</th>
-                  <th className="px-2.5 py-2">Estatus</th>
-                  <th className="px-2.5 py-2 text-right">PDF</th>
+                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-1">Hoja / Contenedor</th>
+                  <th className="px-3 py-2.5">Servicio / Proveedor</th>
+                  <th className="py-2.5 pr-8 pl-3 text-right">Monto USD</th>
+                  <th className="px-3 py-2.5">Firmas (3/3)</th>
+                  <th className="px-3 py-2.5">Estatus</th>
+                  <th className="py-2.5 pr-1 pl-3 text-right">PDF</th>
                 </tr>
               </thead>
               <tbody>
@@ -644,29 +639,29 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                     key={sheet.id}
                     className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
                   >
-                    <td className="px-2.5 py-3">
+                    <td className="py-3 pr-3 pl-1">
                       <span className="block font-semibold text-t1">{sheet.sheetNumber}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted">
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {sheet.containerSiglas}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-t2">
+                    <td className="px-3 py-3 text-t2">
                       <span className="block font-medium text-t1">{sheet.serviceName}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted">
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {sheet.providerType === 'OWN' ? 'Propio' : 'Tercero'} · {sheet.providerName}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-8 pl-3 text-right font-semibold tabular-nums text-t1">
                       {formatMoney(sheet.quantity * sheet.unitPriceUsd, 'USD')}
                     </td>
-                    <td className="px-2.5 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {SIGNATURE_META.map((sig) => {
                           const signed = Boolean(sheet[sig.field]);
                           return signed ? (
                             <span
                               key={sig.role}
-                              className="inline-flex items-center gap-1 rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1"
+                              className="inline-flex items-center gap-1 rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1"
                             >
                               <CheckCircle2 className="h-3 w-3" />
                               {sig.label}
@@ -682,7 +677,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                                   signatureRole: sig.role,
                                 });
                               }}
-                              className="inline-flex min-h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t2 hover:bg-sub hover:text-t1"
+                              className="inline-flex min-h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t2 hover:bg-sub hover:text-t1"
                             >
                               Firmar {sig.label}
                             </button>
@@ -690,19 +685,19 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                         })}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[10px] font-semibold text-t2">
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[0.625rem] font-semibold text-t2">
                         {STATUS_LABELS[sheet.status]}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-right">
+                    <td className="py-3 pr-1 pl-3 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
                             void openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
                           }}
-                          className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
                         >
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
@@ -713,7 +708,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
-                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
                         >
                           <Upload className="h-3 w-3" />
                           <span>
@@ -743,7 +738,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
         )}
 
         {isAuthenticated && items.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
             <span className="tabular-nums">
               Mostrando <strong className="text-t1">{rangeStart}</strong>–
               <strong className="text-t1">{rangeEnd}</strong> de{' '}
@@ -758,7 +753,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -771,7 +766,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                     setCursorStack((prev) => [...prev, page.nextCursor as string]);
                   }
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />

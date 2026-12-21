@@ -11,7 +11,6 @@ import {
   Users,
   ShieldCheck,
   PanelLeftClose,
-  PanelLeftOpen,
   Moon,
   Sun,
   Tablet,
@@ -31,7 +30,7 @@ import type {
 import { formatInt } from '@/shared/format/number';
 import { apiClient, getStoredAccessToken, setStoredAccessToken } from '@/shared/http/http-client';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
-import { KpiValueSkeleton } from '@/shared/ui/Skeleton';
+import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { ExpedientesView } from '@/features/expedientes/ExpedientesView';
 import { ContainersView } from '@/features/containers/ContainersView';
@@ -226,30 +225,45 @@ export function App() {
     <div className="flex min-h-screen bg-canvas text-t1">
       {!tabletMode && (
         <aside
-          className={`flex shrink-0 flex-col justify-between border-r border-hairline bg-card p-2.5 transition-[width] duration-150 ${
-            collapsed ? 'w-15.5 px-2' : 'w-49'
+          className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-out ${
+            collapsed ? 'w-[calc(3.5rem+3px)]' : 'w-49'
           }`}
         >
-          <div className="flex flex-col gap-2.5">
-            <div
-              className={`flex items-center gap-2.5 border-b border-hairline pb-2.5 ${
-                collapsed ? 'justify-center px-0' : 'px-1'
-              }`}
-            >
-              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-ctrl bg-t1 text-xs font-bold tracking-wider text-card">
-                FNP
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+            <div className="flex h-9.5 shrink-0 items-center overflow-hidden">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <strong
+                  className={`block truncate whitespace-nowrap pl-2 text-[0.78125rem] font-semibold tracking-tight text-t1 transition-opacity duration-150 ${
+                    collapsed ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  Fondo Negro Primero
+                </strong>
               </div>
-              {!collapsed && (
-                <div className="overflow-hidden whitespace-nowrap">
-                  <strong className="block text-xs font-semibold text-t1">FNP</strong>
-                  <span className="block text-[10px] text-muted">
-                    {isCustomsAgent ? 'Portal del Agente' : 'Patio y Almacén'}
-                  </span>
-                </div>
-              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCollapsed((prev) => !prev);
+                }}
+                aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
+                title={collapsed ? 'Expandir' : 'Colapsar'}
+                className="flex size-9.5 shrink-0 items-center justify-center rounded-ctrl text-t2 transition-colors hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+              >
+                <PanelLeftClose
+                  className={`h-4 w-4 transition-transform duration-200 ease-out ${
+                    collapsed ? 'rotate-180' : 'rotate-0'
+                  }`}
+                />
+              </button>
             </div>
 
-            <nav className="flex flex-col gap-1" aria-label="Navegación principal">
+            <hr className="m-0 h-0 w-full shrink-0 border-0 border-t border-hairline" />
+
+            <nav
+              className="-mr-1.5 flex min-h-0 flex-1 flex-col gap-[clamp(0.25rem,0.9dvh,0.5rem)] overflow-y-auto pr-1.5"
+              aria-label="Navegación principal"
+            >
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === resolvedNav;
@@ -261,58 +275,58 @@ export function App() {
                       setActiveNav(item.id);
                     }}
                     title={item.label}
-                    className={`flex h-9.5 w-full items-center gap-2.5 rounded-ctrl border text-left text-xs transition-colors ${
-                      collapsed ? 'justify-center px-0' : 'px-2.5'
-                    } ${
+                    className={`flex h-[clamp(2rem,5.4dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
                       isActive
-                        ? 'border-t1 bg-act font-semibold text-t1'
-                        : 'border-transparent bg-transparent font-medium text-t2 hover:bg-sub hover:text-t1'
+                        ? 'border-border-strong bg-sub font-semibold text-t1'
+                        : 'border-transparent bg-transparent font-medium text-t2 hover:bg-sub/60 hover:text-t1'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    <span
+                      className={`truncate whitespace-nowrap transition-opacity duration-150 ${
+                        collapsed ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
                   </button>
                 );
               })}
             </nav>
           </div>
 
-          <div className="flex flex-col gap-2.5 pt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setCollapsed((prev) => !prev);
-              }}
-              className={`flex h-8.5 items-center gap-2 rounded-ctrl border border-border-strong bg-sub text-[11px] font-semibold text-t2 hover:bg-act hover:text-t1 ${
-                collapsed ? 'justify-center px-0' : 'px-2.5'
-              }`}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <>
-                  <PanelLeftClose className="h-3.5 w-3.5 shrink-0" />
-                  <span>Colapsar</span>
-                </>
-              )}
-            </button>
+          <div className="flex shrink-0 flex-col gap-2.5 pt-2.5">
+            <hr className="m-0 h-0 w-full shrink-0 border-0 border-t border-hairline" />
 
-            <div className="h-px bg-hairline" />
-
-            <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'px-1'}`}>
-              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-full border border-border-strong bg-sub text-[10px] font-semibold text-t2">
+            <div className="flex items-center gap-2 overflow-hidden pl-0.5">
+              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-full border border-border-strong bg-sub text-[0.625rem] font-semibold text-t2">
                 {effectiveUser.fullName.slice(0, 2).toUpperCase()}
               </div>
-              {!collapsed && (
-                <div className="min-w-0 flex-1 overflow-hidden whitespace-nowrap">
-                  <strong className="block truncate text-[11px] text-t1">
-                    {effectiveUser.fullName}
-                  </strong>
-                  <span className="block truncate text-[10px] text-muted">
-                    {ROLE_LABELS[effectiveUser.role]}
-                  </span>
-                </div>
-              )}
+              <div
+                className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${
+                  collapsed ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                <strong className="block truncate text-[0.6875rem] text-t1">
+                  {effectiveUser.fullName}
+                </strong>
+                <span className="block truncate text-[0.625rem] text-muted">
+                  {ROLE_LABELS[effectiveUser.role]}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  logoutMutation.mutate();
+                }}
+                aria-label="Cerrar sesión"
+                title="Salir"
+                className={`flex size-8 shrink-0 items-center justify-center rounded-ctrl text-t2 transition-all duration-150 hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
+                  collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </aside>
@@ -321,7 +335,7 @@ export function App() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1.5">
-          <h1 className="pl-1.5 text-[26px] font-semibold leading-tight tracking-tight text-t1">
+          <h1 className="pl-1.5 text-[1.75rem] font-semibold leading-tight tracking-tight text-t1">
             {activeItem.label}
           </h1>
 
@@ -374,16 +388,18 @@ export function App() {
               <span>{nightMode ? 'Claro' : 'Nocturno'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                logoutMutation.mutate();
-              }}
-              className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Salir</span>
-            </button>
+            {tabletMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  logoutMutation.mutate();
+                }}
+                className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Salir</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -412,76 +428,54 @@ export function App() {
             <AuditLogsView isAuthenticated={isAuthenticated} />
           ) : (
             <div className="flex flex-col gap-2.5">
-              <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveNav('expedientes');
-                  }}
-                  className="flex min-h-26 flex-col justify-between p-4 text-left hover:bg-sub/40"
-                >
-                  <span className="text-[11px] text-muted">Expedientes Activos</span>
-                  {overviewExpedientes.isLoading ? (
-                    <KpiValueSkeleton />
-                  ) : (
-                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {formatInt(openExpedientesCount)}
-                    </strong>
-                  )}
-                  <span className="text-[10.5px] text-t3">Abiertos y en trámite SENIAT</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveNav('containers');
-                  }}
-                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-t-0 sm:border-l"
-                >
-                  <span className="text-[11px] text-muted">Contenedores en Patio</span>
-                  {overviewContainers.isLoading ? (
-                    <KpiValueSkeleton />
-                  ) : (
-                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {formatInt(inYardCount)}
-                    </strong>
-                  )}
-                  <span className="text-[10.5px] text-t3">Inventario físico actual</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveNav('haulages');
-                  }}
-                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 lg:border-t-0 lg:border-l"
-                >
-                  <span className="text-[11px] text-muted">Acarreos en Curso</span>
-                  {overviewHaulages.isLoading ? (
-                    <KpiValueSkeleton />
-                  ) : (
-                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {formatInt(activeHaulagesCount)}
-                    </strong>
-                  )}
-                  <span className="text-[10.5px] text-t3">Unidades en tránsito</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveNav('billing');
-                  }}
-                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-l lg:border-t-0"
-                >
-                  <span className="text-[11px] text-muted">Preliquidaciones Pendientes</span>
-                  {overviewPreliquidations.isLoading ? (
-                    <KpiValueSkeleton />
-                  ) : (
-                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {formatInt(pendingPreliquidationsCount)}
-                    </strong>
-                  )}
-                  <span className="text-[10.5px] text-t3">Por registrar pago</span>
-                </button>
-              </section>
+              <KpiStrip
+                items={[
+                  {
+                    id: 'expedientes',
+                    label: 'Expedientes Activos',
+                    icon: FolderOpen,
+                    value: formatInt(openExpedientesCount),
+                    caption: 'Abiertos y en trámite SENIAT',
+                    loading: overviewExpedientes.isLoading,
+                    onClick: () => {
+                      setActiveNav('expedientes');
+                    },
+                  },
+                  {
+                    id: 'containers',
+                    label: 'Contenedores en Patio',
+                    icon: Container,
+                    value: formatInt(inYardCount),
+                    caption: 'Inventario físico actual',
+                    loading: overviewContainers.isLoading,
+                    onClick: () => {
+                      setActiveNav('containers');
+                    },
+                  },
+                  {
+                    id: 'haulages',
+                    label: 'Acarreos en Curso',
+                    icon: Truck,
+                    value: formatInt(activeHaulagesCount),
+                    caption: 'Unidades en tránsito',
+                    loading: overviewHaulages.isLoading,
+                    onClick: () => {
+                      setActiveNav('haulages');
+                    },
+                  },
+                  {
+                    id: 'billing',
+                    label: 'Preliquidaciones Pendientes',
+                    icon: ReceiptText,
+                    value: formatInt(pendingPreliquidationsCount),
+                    caption: 'Por registrar pago',
+                    loading: overviewPreliquidations.isLoading,
+                    onClick: () => {
+                      setActiveNav('billing');
+                    },
+                  },
+                ]}
+              />
             </div>
           )}
         </main>

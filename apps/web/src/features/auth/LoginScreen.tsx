@@ -83,9 +83,9 @@ export function LoginScreen({
           <LoginForm onSuccess={onSuccess} />
 
           <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-hairline" />
-            <span className="text-[11px] font-medium text-muted">o continuar con</span>
-            <div className="h-px flex-1 bg-hairline" />
+            <hr className="m-0 h-0 flex-1 border-0 border-t border-hairline" />
+            <span className="text-[0.6875rem] font-medium text-muted">o continuar con</span>
+            <hr className="m-0 h-0 flex-1 border-0 border-t border-hairline" />
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -108,7 +108,7 @@ export function LoginScreen({
           {oauthError && (
             <p
               role="alert"
-              className="mt-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+              className="mt-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[0.6875rem] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
             >
               {oauthError}
             </p>
