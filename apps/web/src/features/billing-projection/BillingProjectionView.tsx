@@ -41,7 +41,13 @@ const STATUS_LABELS: Record<PreliquidationStatus, string> = {
 
 const PAGE_SIZE = 10;
 
-export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function BillingProjectionView({
+  isAuthenticated,
+  isCustomsAgent = false,
+}: {
+  isAuthenticated: boolean;
+  isCustomsAgent?: boolean;
+}) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -346,38 +352,40 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setTariffsOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
-            >
-              <Tags className="h-3.5 w-3.5" />
-              <span>Tarifario (Bs/USD)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBalanceOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              <span>Balance Proyectado</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setGenerateOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Generar Preliquidación</span>
-            </button>
-          </div>
+          {!isCustomsAgent && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTariffsOpen(true);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                <Tags className="h-3.5 w-3.5" />
+                <span>Tarifario (Bs/USD)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBalanceOpen(true);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                <span>Balance Proyectado</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGenerateOpen(true);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Generar Preliquidación</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {actionError && (
@@ -466,7 +474,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                     </td>
                     <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">
                       <div className="inline-flex items-center justify-end gap-2.5">
-                        {p.status === 'ISSUED' ? (
+                        {!isCustomsAgent && p.status === 'ISSUED' ? (
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"

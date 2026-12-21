@@ -217,8 +217,10 @@ function PrivateServicesCatalogPage() {
 }
 
 function BillingProjectionPage() {
-  const { isAuthenticated } = useAppShell();
-  return <BillingProjectionView isAuthenticated={isAuthenticated} />;
+  const { isAuthenticated, isCustomsAgent } = useAppShell();
+  return (
+    <BillingProjectionView isAuthenticated={isAuthenticated} isCustomsAgent={isCustomsAgent} />
+  );
 }
 
 function UsersPage() {
