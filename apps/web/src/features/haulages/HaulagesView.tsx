@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -30,6 +30,7 @@ import {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { TextMorph } from '@/shared/ui/TextMorph';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
@@ -77,6 +78,17 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const [statusFilter, setStatusFilter] = useState<HaulageStatus | 'ALL'>('ALL');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [reportOpen, setReportOpen] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmingId) return undefined;
+    const timer = window.setTimeout(() => {
+      setConfirmingId(null);
+    }, 3500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [confirmingId]);
   const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [createOpen, setCreateOpen] = useState(false);
   const [newContainerId, setNewContainerId] = useState('');
@@ -255,8 +267,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       />
 
       {/* Stepper de 4 hitos estilo prototipo-almacen-logistico.html (.truck-row / .stages) */}
-      <section className="rounded-card border border-hairline bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -394,13 +406,14 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             No hay acarreos registrados con los filtros actuales.
           </div>
         ) : (
-          <div className="flex flex-col divide-y divide-hairline">
+          <div className="-mx-5 flex flex-col">
             {items.map((h) => {
               const nextMilestone = NEXT_STAGE[h.status];
+              const isConfirming = confirmingId === h.id;
               return (
                 <div
                   key={h.id}
-                  className="grid grid-cols-1 items-center gap-4 px-1 py-3.5 first:pt-1 last:pb-1 lg:grid-cols-[200px_1fr_132px]"
+                  className="relative grid grid-cols-1 items-center gap-4 px-5 py-3.5 transition-colors after:pointer-events-none after:absolute after:inset-x-5 after:bottom-0 after:h-0 after:border-b after:border-hairline last:after:hidden hover:bg-sub/40 lg:grid-cols-[200px_1fr_140px]"
                 >
                   <div>
                     <strong className="block text-xs font-semibold text-t1">
@@ -415,49 +428,74 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {STAGES.map((stage) => {
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-0">
+                    {STAGES.map((stage, idx) => {
                       const timestamp = h[stage.field] as string | null;
                       const isCurr = h.status === stage.key;
                       const isDone = Boolean(timestamp) && !isCurr;
                       return (
-                        <div
-                          key={stage.key}
-                          className={`rounded-ctrl border px-2.5 py-2 text-[0.625rem] ${
-                            isCurr
-                              ? 'border-t1 bg-t1 text-sub'
-                              : isDone
-                                ? 'border-border-strong bg-sub text-t2'
-                                : 'border-hairline bg-canvas text-muted'
-                          }`}
-                        >
-                          <strong
-                            className={`mb-0.5 block text-[0.65625rem] ${
-                              isCurr ? 'text-card' : isDone ? 'text-t1' : 'text-t2'
+                        <Fragment key={stage.key}>
+                          <div
+                            className={`min-w-0 flex-1 rounded-ctrl border px-2.5 py-2 text-[0.625rem] transition-colors ${
+                              isCurr
+                                ? 'border-t1 bg-t1 text-sub'
+                                : isDone
+                                  ? 'border-border-strong bg-sub text-t2'
+                                  : 'border-hairline bg-canvas text-muted'
                             }`}
                           >
-                            {stage.label}
-                          </strong>
-                          <span>{formatHour(timestamp)}</span>
-                        </div>
+                            <strong
+                              className={`mb-0.5 block truncate text-[0.65625rem] ${
+                                isCurr ? 'text-card' : isDone ? 'text-t1' : 'text-t2'
+                              }`}
+                            >
+                              {stage.label}
+                            </strong>
+                            <span className="block truncate">{formatHour(timestamp)}</span>
+                          </div>
+                          {idx < STAGES.length - 1 && (
+                            <div
+                              aria-hidden="true"
+                              className={`hidden h-0 w-4 shrink-0 border-t-2 transition-colors sm:block ${
+                                h.status === STAGES[idx + 1].key
+                                  ? 'border-t1'
+                                  : isDone
+                                    ? 'border-border-strong/60'
+                                    : 'border-hairline'
+                              }`}
+                            />
+                          )}
+                        </Fragment>
                       );
                     })}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-start lg:justify-center">
                     {nextMilestone ? (
                       <button
                         type="button"
                         disabled={advanceMutation.isPending}
+                        onBlur={() => {
+                          if (isConfirming) setConfirmingId(null);
+                        }}
                         onClick={() => {
+                          if (!isConfirming) {
+                            setConfirmingId(h.id);
+                            return;
+                          }
+                          setConfirmingId(null);
                           advanceMutation.mutate({ haulageId: h.id, milestone: nextMilestone });
                         }}
-                        className="min-h-9 rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
+                        className={`inline-flex h-9 w-29 shrink-0 cursor-pointer items-center justify-center rounded-ctrl border px-3 text-[0.6875rem] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-50 ${
+                          isConfirming
+                            ? 'confirm-nudge border-border-strong bg-card text-t1 hover:bg-sub'
+                            : 'border-t1 bg-t1 text-card hover:opacity-90'
+                        }`}
                       >
-                        Avanzar Hito
+                        <TextMorph>{isConfirming ? '¿Proceder?' : 'Avanzar Hito'}</TextMorph>
                       </button>
                     ) : (
-                      <span className="inline-flex rounded-chip bg-act px-2.5 py-1 text-[0.625rem] font-semibold text-t1">
+                      <span className="inline-flex h-9 w-29 shrink-0 items-center justify-center rounded-ctrl border border-hairline bg-sub px-3 text-[0.6875rem] font-semibold text-t2">
                         Completado
                       </span>
                     )}

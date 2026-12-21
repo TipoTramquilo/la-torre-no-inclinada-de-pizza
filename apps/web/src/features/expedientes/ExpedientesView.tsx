@@ -387,8 +387,8 @@ export function ExpedientesView({
       />
 
       {/* Tabla principal de Expedientes */}
-      <section className="rounded-card border border-hairline bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -480,17 +480,17 @@ export function ExpedientesView({
             No hay expedientes registrados con los filtros actuales.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="-mx-5 overflow-x-auto">
+            <table className="table-bleed w-full text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-1">Correlativo / BL</th>
+                <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-5">Correlativo / BL</th>
                   <th className="px-3 py-2.5">Buque / Viaje</th>
                   <th className="px-3 py-2.5">Consignatario</th>
                   <th className="px-3 py-2.5">Modalidad / Carga</th>
                   <th className="px-3 py-2.5">Trámite SENIAT</th>
                   <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-1 pl-3 text-right">Detalle</th>
+                  <th className="py-2.5 pr-5 pl-3 text-right">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -500,9 +500,9 @@ export function ExpedientesView({
                     onClick={() => {
                       setSelectedExpedienteId(exp.id);
                     }}
-                    className="cursor-pointer border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                    className="cursor-pointer transition-colors hover:bg-sub/40"
                   >
-                    <td className="py-3 pr-3 pl-1">
+                    <td className="py-3 pr-3 pl-5">
                       <span className="block font-semibold text-t1">{exp.correlative}</span>
                       <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {exp.masterBl}
@@ -529,7 +529,7 @@ export function ExpedientesView({
                         {STATUS_LABELS[exp.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-1 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right">
                       <button
                         type="button"
                         onClick={(e) => {

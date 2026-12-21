@@ -147,8 +147,8 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
       />
 
       {/* Tabla de Usuarios */}
-      <section className="rounded-card border border-hairline bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -205,23 +205,20 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             No hay usuarios que coincidan con el filtro actual.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="-mx-5 overflow-x-auto">
+            <table className="table-bleed w-full text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="w-[34%] py-2.5 pr-3 pl-1">Nombre / Correo</th>
+                <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="w-[34%] py-2.5 pr-3 pl-5">Nombre / Correo</th>
                   <th className="w-[22%] px-3 py-2.5">Rol</th>
                   <th className="w-[28%] px-3 py-2.5">Sede asignada</th>
-                  <th className="w-[16%] py-2.5 pr-1 pl-3 text-right">Estado</th>
+                  <th className="w-[16%] py-2.5 pr-5 pl-3 text-right">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredUsers.map((u) => (
-                  <tr
-                    key={u.id}
-                    className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                  >
-                    <td className="py-3 pr-3 pl-1">
+                  <tr key={u.id} className="transition-colors hover:bg-sub/40">
+                    <td className="py-3 pr-3 pl-5">
                       <span className="block font-semibold text-t1">{u.fullName}</span>
                       <span className="mt-0.5 block text-[0.625rem] text-muted">{u.email}</span>
                     </td>
@@ -235,7 +232,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                         ? (warehouseById.get(u.warehouseId) ?? u.warehouseId)
                         : 'Global / Sin sede'}
                     </td>
-                    <td className="py-3 pr-1 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right">
                       <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
                         {u.isActive ? 'Activo' : 'Inactivo'}
                       </span>

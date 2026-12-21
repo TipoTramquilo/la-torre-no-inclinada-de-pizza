@@ -295,8 +295,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
       />
 
       {/* Tabla Preliquidaciones */}
-      <section className="rounded-card border border-hairline bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -425,25 +425,22 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             No hay preliquidaciones registradas con los filtros actuales.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="-mx-5 overflow-x-auto">
+            <table className="table-bleed w-full text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-1">Correlativo / Contenedor</th>
+                <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-5">Correlativo / Contenedor</th>
                   <th className="px-3 py-2.5 text-right">Total USD</th>
                   <th className="px-3 py-2.5 text-right">Tasa BCV</th>
                   <th className="py-2.5 pr-8 pl-3 text-right">Total Bs</th>
                   <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-1 pl-3 text-right">Acción</th>
+                  <th className="py-2.5 pr-5 pl-3 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                  >
-                    <td className="py-3 pr-3 pl-1">
+                  <tr key={p.id} className="transition-colors hover:bg-sub/40">
+                    <td className="py-3 pr-3 pl-5">
                       <span className="block font-semibold text-t1">{p.correlative}</span>
                       <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {p.containerSiglas}
@@ -463,7 +460,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                         {STATUS_LABELS[p.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-1 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"

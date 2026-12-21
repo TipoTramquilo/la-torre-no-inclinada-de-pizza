@@ -431,8 +431,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
       />
 
       {/* Tabla principal de Contenedores */}
-      <section className="rounded-card border border-hairline bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -526,17 +526,17 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             No hay contenedores registrados con los filtros actuales.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="-mx-5 overflow-x-auto">
+            <table className="table-bleed w-full text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-1">Siglas</th>
+                <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-5">Siglas</th>
                   <th className="px-3 py-2.5">Precinto BL / Físico</th>
                   <th className="px-3 py-2.5">Días en Patio</th>
                   <th className="px-3 py-2.5">Semáforo</th>
                   <th className="px-3 py-2.5">SIDUNEA</th>
                   <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-1 pl-3 text-right">Acción</th>
+                  <th className="py-2.5 pr-5 pl-3 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -544,11 +544,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   const canReceive =
                     c.status === 'ON_VESSEL' || c.status === 'AT_PORT' || c.status === 'IN_HAULAGE';
                   return (
-                    <tr
-                      key={c.id}
-                      className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                    >
-                      <td className="py-3 pr-3 pl-1">
+                    <tr key={c.id} className="transition-colors hover:bg-sub/40">
+                      <td className="py-3 pr-3 pl-5">
                         <span className="flex items-center gap-1.5 font-semibold text-t1">
                           {c.siglas}
                           {c.hasDiscrepancy && (
@@ -624,7 +621,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           {STATUS_LABELS[c.status]}
                         </span>
                       </td>
-                      <td className="py-3 pr-1 pl-3 text-right">
+                      <td className="py-3 pr-5 pl-3 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
                           {canReceive && (
                             <button

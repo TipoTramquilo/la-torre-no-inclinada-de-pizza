@@ -43,8 +43,8 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
   const rangeEnd = cursorStack.length * PAGE_SIZE + logs.length;
 
   return (
-    <section className="rounded-card border border-hairline bg-card p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+    <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 className="text-[0.8125rem] font-semibold text-t1">Historial de Auditoría</h2>
           <p className="text-[0.6875rem] text-muted">
@@ -92,24 +92,21 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
           Aún no hay eventos registrados con el filtro seleccionado.
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
+        <div className="-mx-5 overflow-x-auto">
+          <table className="table-bleed w-full text-xs">
             <thead>
-              <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                <th className="py-2.5 pr-3 pl-1">Fecha / Hora</th>
+              <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                <th className="py-2.5 pr-3 pl-5">Fecha / Hora</th>
                 <th className="px-3 py-2.5">Actor / Rol</th>
                 <th className="px-3 py-2.5">Acción</th>
                 <th className="px-3 py-2.5">Entidad / Recurso</th>
-                <th className="py-2.5 pr-1 pl-3 text-right">Resultado</th>
+                <th className="py-2.5 pr-5 pl-3 text-right">Resultado</th>
               </tr>
             </thead>
             <tbody>
               {logs.map((log) => (
-                <tr
-                  key={log.id}
-                  className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                >
-                  <td className="py-2.5 pr-3 pl-1 whitespace-nowrap text-[0.6875rem] tabular-nums text-t2">
+                <tr key={log.id} className="transition-colors hover:bg-sub/40">
+                  <td className="py-2.5 pr-3 pl-5 whitespace-nowrap text-[0.6875rem] tabular-nums text-t2">
                     {new Date(log.occurredAt).toLocaleString('es-VE')}
                   </td>
                   <td className="px-3 py-2.5 text-t2">
@@ -123,7 +120,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
                       <span className="ml-1 text-[0.625rem] text-muted">({log.resourceId})</span>
                     ) : null}
                   </td>
-                  <td className="py-2.5 pr-1 pl-3 text-right">
+                  <td className="py-2.5 pr-5 pl-3 text-right">
                     <span className="inline-flex rounded-chip bg-act px-2 py-0.5 text-[0.625rem] font-semibold text-t1">
                       {log.outcome}
                     </span>

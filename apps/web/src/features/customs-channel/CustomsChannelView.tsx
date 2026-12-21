@@ -319,8 +319,8 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
           </div>
         </section>
 
-        <section className="rounded-card border border-hairline bg-card p-4 lg:col-span-2">
-          <h2 className="mb-3 text-[0.8125rem] font-semibold text-t1">
+        <section className="rounded-card border border-hairline bg-card px-5 py-4 lg:col-span-2">
+          <h2 className="mb-4 text-[0.8125rem] font-semibold text-t1">
             Historial de Lotes de Posicionamiento
           </h2>
 
@@ -345,25 +345,22 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               Aún no se han ejecutado cruces de posicionamiento SENIAT.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-xs">
+            <div className="-mx-5 overflow-x-auto">
+              <table className="table-bleed w-full text-xs">
                 <thead>
-                  <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                    <th className="py-2.5 pr-3 pl-1">Fecha Programada</th>
+                  <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                    <th className="py-2.5 pr-3 pl-5">Fecha Programada</th>
                     <th className="px-3 py-2.5">Origen</th>
                     <th className="px-3 py-2.5 text-right">Solicitados</th>
                     <th className="px-3 py-2.5 text-right">En Patio</th>
                     <th className="px-3 py-2.5 text-right">No Ubicados</th>
-                    <th className="py-2.5 pr-1 pl-3 text-right">Lista de Trabajo</th>
+                    <th className="py-2.5 pr-5 pl-3 text-right">Lista de Trabajo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {batches.map((b) => (
-                    <tr
-                      key={b.id}
-                      className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                    >
-                      <td className="py-3 pr-3 pl-1 font-semibold tabular-nums text-t1">
+                    <tr key={b.id} className="transition-colors hover:bg-sub/40">
+                      <td className="py-3 pr-3 pl-5 font-semibold tabular-nums text-t1">
                         {b.scheduledFor}
                       </td>
                       <td className="px-3 py-3 text-t2">{b.sourceFileName ?? 'Carga directa'}</td>
@@ -373,10 +370,10 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                       <td className="px-3 py-3 text-right font-semibold tabular-nums text-t1">
                         {formatInt(b.matchedInYard)}
                       </td>
-                      <td className="py-3 pr-1 pl-3 text-right tabular-nums text-t2">
+                      <td className="px-3 py-3 text-right tabular-nums text-t2">
                         {formatInt(b.notInYard)}
                       </td>
-                      <td className="px-2.5 py-3 text-right">
+                      <td className="py-3 pr-5 pl-3 text-right">
                         <button
                           type="button"
                           onClick={() => {

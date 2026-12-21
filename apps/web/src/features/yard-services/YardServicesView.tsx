@@ -460,7 +460,7 @@ export function YardServicesView({
 
           <div className="mb-3">
             <span className="mb-1.5 block text-[0.6875rem] font-medium text-t2">
-              Servicios privados del catálogo (clic para marcar)
+              Servicios del catálogo (clic para marcar)
             </span>
             {catalogQuery.isLoading ? (
               <div className="rounded-ctrl bg-sub px-3 py-4 text-xs text-muted">
@@ -470,7 +470,7 @@ export function YardServicesView({
               <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-3 text-xs text-t1">
                 {catalogQuery.error instanceof ApiProblemError
                   ? catalogQuery.error.detail
-                  : 'No se pudo cargar el catálogo de servicios privados.'}
+                  : 'No se pudo cargar el catálogo de servicios.'}
               </div>
             ) : activeCatalogServices.length === 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl bg-sub px-3 py-4 text-xs text-t2">

@@ -364,7 +364,7 @@ export function PrivateServicesCatalogView({
 
         {!isAuthenticated ? (
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
-            Inicia sesión para administrar el catálogo de servicios privados.
+            Inicia sesión para administrar el catálogo de servicios.
           </div>
         ) : catalogQuery.isLoading ? (
           <TableSkeleton rows={6} columns={7} />
@@ -372,11 +372,11 @@ export function PrivateServicesCatalogView({
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
             {catalogQuery.error instanceof ApiProblemError
               ? catalogQuery.error.detail
-              : 'No se pudo cargar el catálogo de servicios privados.'}
+              : 'No se pudo cargar el catálogo de servicios.'}
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
-            No se encontraron servicios privados con los filtros seleccionados.
+            No se encontraron servicios con los filtros seleccionados.
           </div>
         ) : (
           <div className="-mx-5 overflow-x-auto">
@@ -463,7 +463,7 @@ export function PrivateServicesCatalogView({
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-t1">
-                  {editingItem ? 'Modificar servicio privado' : 'Nuevo servicio privado'}
+                  {editingItem ? 'Modificar servicio' : 'Nuevo servicio'}
                 </h2>
                 <p className="text-[0.6875rem] text-muted">
                   {editingItem
@@ -657,7 +657,7 @@ export function PrivateServicesCatalogView({
                 <p role="alert" className="rounded-ctrl bg-red-50 px-3 py-2 text-xs text-red-800">
                   {saveMutation.error instanceof ApiProblemError
                     ? saveMutation.error.detail
-                    : 'No se pudo guardar el servicio privado.'}
+                    : 'No se pudo guardar el servicio.'}
                 </p>
               )}
 

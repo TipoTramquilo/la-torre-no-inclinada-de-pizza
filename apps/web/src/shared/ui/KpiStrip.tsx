@@ -15,7 +15,6 @@ export interface KpiItem {
   caption: string;
   meta?: string;
   loading?: boolean;
-  onClick?: () => void;
 }
 
 interface KpiStripProps {
@@ -84,19 +83,6 @@ export function KpiStrip({ items }: KpiStripProps) {
             <span className="truncate text-[0.6875rem] text-t3">{item.caption}</span>
           </>
         );
-
-        if (item.onClick) {
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={item.onClick}
-              className={`${cellClasses} cursor-pointer text-left transition-colors hover:bg-sub/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-t1`}
-            >
-              {content}
-            </button>
-          );
-        }
 
         return (
           <div key={item.id} className={cellClasses}>
