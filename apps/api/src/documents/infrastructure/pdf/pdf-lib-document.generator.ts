@@ -9,6 +9,10 @@ import type {
   OfficialPdfPayload,
 } from '../../application/ports/i-pdf-document-generator.interface';
 
+function truncateText(text: string, maxChars: number): string {
+  return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+}
+
 @Injectable()
 export class PdfLibDocumentGenerator implements IPdfDocumentGenerator {
   public generate(payload: OfficialPdfPayload): Promise<Either<ErrorData, GeneratedPdf>> {
@@ -19,227 +23,258 @@ export class PdfLibDocumentGenerator implements IPdfDocumentGenerator {
         const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
         const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-        const charcoal = rgb(0.11, 0.098, 0.09); // #1C1917
-        const ink = rgb(0.145, 0.133, 0.118); // #25221E
-        const muted = rgb(0.443, 0.416, 0.376); // #716A60
-        const warmPaper = rgb(0.969, 0.961, 0.945); // #F7F5F1
-        const highlightBg = rgb(0.933, 0.918, 0.89); // #EEEAE3
-        const border = rgb(0.835, 0.812, 0.773); // #D5CFC5
-        const white = rgb(1, 1, 1);
-        const lightStone = rgb(0.78, 0.753, 0.71);
+        const ink = rgb(0.11, 0.098, 0.09); // #1C1917
+        const muted = rgb(0.47, 0.443, 0.424); // #78716C
+        const border = rgb(0.84, 0.827, 0.82); // #D6D3D1
+        const lightBorder = rgb(0.906, 0.898, 0.894); // #E7E5E4
 
-        // Encabezado corporativo oscuro
+        const marginX = 44;
+        const contentWidth = 524;
+
+        // Barra superior fina de acento (Opción C · Minimalista / Ahorro de tinta)
         page.drawRectangle({
           x: 0,
-          y: 694,
+          y: 786,
           width: 612,
-          height: 98,
-          color: charcoal,
+          height: 6,
+          color: ink,
         });
 
-        // Monograma FNP
-        page.drawRectangle({
-          x: 44,
-          y: 726,
-          width: 46,
-          height: 36,
-          borderColor: lightStone,
-          borderWidth: 1,
-          color: rgb(0.17, 0.155, 0.142),
-        });
+        // Encabezado limpio sobre fondo blanco
         page.drawText('FNP', {
-          x: 54,
-          y: 739,
-          size: 13,
-          font: fontBold,
-          color: white,
-        });
-
-        // Título y subtítulo del documento
-        page.drawText(payload.title, {
-          x: 104,
-          y: 746,
-          size: 14,
-          font: fontBold,
-          color: white,
-        });
-        page.drawText(payload.subtitle, {
-          x: 104,
-          y: 728,
+          x: marginX,
+          y: 752,
           size: 9.5,
-          font: fontRegular,
-          color: lightStone,
+          font: fontBold,
+          color: muted,
+        });
+        page.drawText(payload.title, {
+          x: marginX,
+          y: 730,
+          size: 16,
+          font: fontBold,
+          color: ink,
         });
 
-        // Folio y fecha a la derecha
         const emittedDate = new Date().toLocaleDateString('es-VE', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',
         });
-        const refText = payload.referenceId;
-        const refWidth = fontBold.widthOfTextAtSize(refText, 11);
-        page.drawText(refText, {
-          x: 568 - refWidth,
-          y: 746,
-          size: 11,
+        const refWidth = fontBold.widthOfTextAtSize(payload.referenceId, 11.5);
+        page.drawText(payload.referenceId, {
+          x: marginX + contentWidth - refWidth,
+          y: 744,
+          size: 11.5,
           font: fontBold,
-          color: white,
+          color: ink,
         });
-        const dateText = `Emitido: ${emittedDate}`;
-        const dateWidth = fontRegular.widthOfTextAtSize(dateText, 8.5);
-        page.drawText(dateText, {
-          x: 568 - dateWidth,
+        const dateWidth = fontRegular.widthOfTextAtSize(emittedDate, 9);
+        page.drawText(emittedDate, {
+          x: marginX + contentWidth - dateWidth,
           y: 730,
-          size: 8.5,
+          size: 9,
           font: fontRegular,
-          color: lightStone,
-        });
-
-        // Sección de detalles en tabla elegante
-        let y = 660;
-        page.drawText('DETALLE DEL DOCUMENTO', {
-          x: 44,
-          y,
-          size: 8.5,
-          font: fontBold,
           color: muted,
         });
-        y -= 10;
 
-        const tableX = 44;
-        const tableWidth = 524;
-        const rowHeight = 28;
-        const tableHeight = payload.fields.length * rowHeight;
-
-        // Marco exterior de la tabla
-        page.drawRectangle({
-          x: tableX,
-          y: y - tableHeight,
-          width: tableWidth,
-          height: tableHeight,
-          borderColor: border,
-          borderWidth: 1,
-          color: white,
+        // Separador del encabezado
+        page.drawLine({
+          start: { x: marginX, y: 714 },
+          end: { x: marginX + contentWidth, y: 714 },
+          thickness: 0.8,
+          color: border,
         });
 
-        for (let idx = 0; idx < payload.fields.length; idx += 1) {
-          const field = payload.fields[idx];
-          const rowTop = y - idx * rowHeight;
-          const rowBottom = rowTop - rowHeight;
-          const isTotal =
-            field.label.toLowerCase().includes('total') ||
-            field.label.toLowerCase().includes('equivalente');
+        let y = 692;
 
-          if (isTotal) {
-            page.drawRectangle({
-              x: tableX + 0.5,
-              y: rowBottom + 0.5,
-              width: tableWidth - 1,
-              height: rowHeight - 1,
-              color: highlightBg,
-            });
-          } else if (idx % 2 === 1) {
-            page.drawRectangle({
-              x: tableX + 0.5,
-              y: rowBottom + 0.5,
-              width: tableWidth - 1,
-              height: rowHeight - 1,
-              color: warmPaper,
-            });
-          }
-
-          if (idx > 0) {
-            page.drawLine({
-              start: { x: tableX, y: rowTop },
-              end: { x: tableX + tableWidth, y: rowTop },
-              thickness: 0.5,
-              color: border,
-            });
-          }
-
-          page.drawText(field.label, {
-            x: tableX + 14,
-            y: rowBottom + 10,
-            size: 9.5,
-            font: isTotal ? fontBold : fontRegular,
-            color: isTotal ? ink : muted,
-          });
-
-          page.drawText(field.value, {
-            x: tableX + 195,
-            y: rowBottom + 10,
-            size: isTotal ? 10.5 : 9.5,
-            font: fontBold,
-            color: ink,
-          });
-        }
-
-        // Recuadros de firmas al pie
-        if (payload.signatureBoxes && payload.signatureBoxes.length > 0) {
-          const sigSectionY = 192;
-          page.drawText('CONFORMIDAD Y FIRMAS', {
-            x: 44,
-            y: sigSectionY + 14,
-            size: 8.5,
-            font: fontBold,
-            color: muted,
-          });
-
-          const count = payload.signatureBoxes.length;
-          const totalWidth = 524;
-          const gap = 14;
-          const boxWidth = (totalWidth - gap * (count - 1)) / count;
-          const boxHeight = 86;
-          const boxBottom = sigSectionY - boxHeight;
-
-          for (let i = 0; i < count; i += 1) {
-            const x = 44 + i * (boxWidth + gap);
-            page.drawRectangle({
+        // Grilla de metadatos (4 columnas) si aplica
+        if (payload.metaGrid && payload.metaGrid.length > 0) {
+          const cols = payload.metaGrid.length;
+          const colW = contentWidth / cols;
+          for (let i = 0; i < cols; i += 1) {
+            const item = payload.metaGrid[i];
+            const x = marginX + i * colW;
+            page.drawText(item.label.toUpperCase(), {
               x,
-              y: boxBottom,
-              width: boxWidth,
-              height: boxHeight,
-              borderColor: border,
-              borderWidth: 0.8,
-              color: warmPaper,
+              y,
+              size: 7.5,
+              font: fontBold,
+              color: muted,
             });
-            page.drawLine({
-              start: { x: x + 14, y: boxBottom + 28 },
-              end: { x: x + boxWidth - 14, y: boxBottom + 28 },
-              thickness: 0.8,
-              color: ink,
-            });
-            const label = payload.signatureBoxes[i];
-            const labelW = fontBold.widthOfTextAtSize(label, 8.5);
-            page.drawText(label, {
-              x: x + (boxWidth - labelW) / 2,
-              y: boxBottom + 12,
-              size: 8.5,
+            page.drawText(truncateText(item.value, 24), {
+              x,
+              y: y - 14,
+              size: 10,
               font: fontBold,
               color: ink,
             });
           }
+          y -= 42;
         }
 
-        // Pie de página
+        // Tabla multi-fila (ej. Hoja de Servicios por Contenedor)
+        if (payload.table) {
+          const { columns, rows, totalLabel, totalValue } = payload.table;
+
+          // Encabezados de tabla
+          let colX = marginX;
+          for (const col of columns) {
+            const label = col.label.toUpperCase();
+            const textW = fontBold.widthOfTextAtSize(label, 8);
+            const drawX = col.align === 'right' ? colX + col.width - textW : colX;
+            page.drawText(label, {
+              x: drawX,
+              y,
+              size: 8,
+              font: fontBold,
+              color: muted,
+            });
+            colX += col.width;
+          }
+
+          y -= 8;
+          page.drawLine({
+            start: { x: marginX, y },
+            end: { x: marginX + contentWidth, y },
+            thickness: 1.5,
+            color: ink,
+          });
+          y -= 18;
+
+          // Filas de ítems
+          const rowHeight = 24;
+          for (const row of rows) {
+            let cellX = marginX;
+            for (let c = 0; c < columns.length; c += 1) {
+              const col = columns[c];
+              const isLast = c === columns.length - 1;
+              const font = isLast ? fontBold : fontRegular;
+              const color = c === 1 ? muted : ink;
+              const maxChars = Math.max(8, Math.floor(col.width / 5.2));
+              const text = truncateText(row[c] ?? '', maxChars);
+              const textW = font.widthOfTextAtSize(text, 9.5);
+              const drawX = col.align === 'right' ? cellX + col.width - textW : cellX;
+              page.drawText(text, {
+                x: drawX,
+                y,
+                size: 9.5,
+                font,
+                color,
+              });
+              cellX += col.width;
+            }
+            page.drawLine({
+              start: { x: marginX, y: y - 8 },
+              end: { x: marginX + contentWidth, y: y - 8 },
+              thickness: 0.5,
+              color: lightBorder,
+            });
+            y -= rowHeight;
+          }
+
+          // Bloque de Total
+          y -= 4;
+          page.drawLine({
+            start: { x: marginX, y: y + 12 },
+            end: { x: marginX + contentWidth, y: y + 12 },
+            thickness: 1.5,
+            color: ink,
+          });
+          const totalValW = fontBold.widthOfTextAtSize(totalValue, 14);
+          page.drawText(totalValue, {
+            x: marginX + contentWidth - totalValW,
+            y: y - 8,
+            size: 14,
+            font: fontBold,
+            color: ink,
+          });
+          const totalLblW = fontBold.widthOfTextAtSize(totalLabel, 8.5);
+          page.drawText(totalLabel, {
+            x: marginX + contentWidth - totalValW - totalLblW - 18,
+            y: y - 6,
+            size: 8.5,
+            font: fontBold,
+            color: muted,
+          });
+        } else {
+          // Tabla clave-valor minimalista para los demás documentos
+          const rowHeight = 26;
+          for (const field of payload.fields) {
+            const isTotal =
+              field.label.toLowerCase().includes('total') ||
+              field.label.toLowerCase().includes('equivalente');
+
+            page.drawText(field.label, {
+              x: marginX,
+              y,
+              size: 9.5,
+              font: isTotal ? fontBold : fontRegular,
+              color: isTotal ? ink : muted,
+            });
+            page.drawText(field.value, {
+              x: marginX + 195,
+              y,
+              size: isTotal ? 10.5 : 9.5,
+              font: fontBold,
+              color: ink,
+            });
+            page.drawLine({
+              start: { x: marginX, y: y - 9 },
+              end: { x: marginX + contentWidth, y: y - 9 },
+              thickness: isTotal ? 1.2 : 0.5,
+              color: isTotal ? ink : lightBorder,
+            });
+            y -= rowHeight;
+          }
+        }
+
+        // Bloque de firmas minimalista al pie
+        if (payload.signatureBoxes && payload.signatureBoxes.length > 0) {
+          const count = payload.signatureBoxes.length;
+          const gap = 24;
+          const boxWidth = (contentWidth - gap * (count - 1)) / count;
+          const lineY = 112;
+
+          for (let i = 0; i < count; i += 1) {
+            const x = marginX + i * (boxWidth + gap);
+            page.drawLine({
+              start: { x, y: lineY },
+              end: { x: x + boxWidth, y: lineY },
+              thickness: 0.9,
+              color: ink,
+            });
+            const label = payload.signatureBoxes[i];
+            const labelW = fontBold.widthOfTextAtSize(label, 9);
+            page.drawText(label, {
+              x: x + (boxWidth - labelW) / 2,
+              y: lineY - 14,
+              size: 9,
+              font: fontBold,
+              color: ink,
+            });
+            const sub = i === 0 ? 'Nombre, C.I. y Sello' : 'Nombre, C.I. y Fecha';
+            const subW = fontRegular.widthOfTextAtSize(sub, 7.5);
+            page.drawText(sub, {
+              x: x + (boxWidth - subW) / 2,
+              y: lineY - 26,
+              size: 7.5,
+              font: fontRegular,
+              color: muted,
+            });
+          }
+        }
+
+        // Pie de página limpio (solo folio)
         page.drawLine({
-          start: { x: 44, y: 54 },
-          end: { x: 568, y: 54 },
+          start: { x: marginX, y: 54 },
+          end: { x: marginX + contentWidth, y: 54 },
           thickness: 0.5,
-          color: border,
+          color: lightBorder,
         });
-        page.drawText('FNP - Almacenadora General de Deposito', {
-          x: 44,
-          y: 38,
-          size: 8,
-          font: fontRegular,
-          color: muted,
-        });
-        const footerRight = `Documento ${payload.referenceId}`;
-        const footerRightW = fontRegular.widthOfTextAtSize(footerRight, 8);
-        page.drawText(footerRight, {
-          x: 568 - footerRightW,
+        const footerRightW = fontRegular.widthOfTextAtSize(payload.referenceId, 8);
+        page.drawText(payload.referenceId, {
+          x: marginX + contentWidth - footerRightW,
           y: 38,
           size: 8,
           font: fontRegular,

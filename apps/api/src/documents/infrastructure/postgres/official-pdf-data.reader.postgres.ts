@@ -1,16 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
-import type { OfficialPdfType } from '../../application/ports/i-pdf-document-generator.interface';
+import type {
+  OfficialPdfTable,
+  OfficialPdfType,
+} from '../../application/ports/i-pdf-document-generator.interface';
 
 export interface PdfFieldItem {
   label: string;
   value: string;
 }
 
-const SHEET_STATUS_LABELS: Record<string, string> = {
-  OPEN: 'Abierta (0/3 firmas)',
-  PARTIALLY_SIGNED: 'Firmas en curso',
-  SIGNED: 'Firmada (3/3)',
+export interface OfficialPdfDocumentData {
+  fields: PdfFieldItem[];
+  metaGrid?: PdfFieldItem[];
+  table?: OfficialPdfTable;
+}
+
+const CHANNEL_LABELS: Record<string, string> = {
+  GREEN: 'Verde',
+  YELLOW: 'Amarillo',
+  RED: 'Rojo',
 };
 
 const PRELIQ_STATUS_LABELS: Record<string, string> = {
@@ -42,51 +51,95 @@ function formatDateVe(date: Date | null): string {
   });
 }
 
+function formatUsd(amount: number): string {
+  return `$${amount.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 @Injectable()
 export class PostgresOfficialPdfDataReader {
   public constructor(private readonly db: PostgresClient) {}
 
-  public async loadFields(
+  public async loadDocumentData(
     docType: OfficialPdfType,
     referenceId: string,
-  ): Promise<PdfFieldItem[]> {
+  ): Promise<OfficialPdfDocumentData> {
     try {
       if (docType === 'SERVICE_SHEET') {
-        const res = await this.db.query<{
-          sheet_number: string;
+        const headerRes = await this.db.query<{
+          container_id: string;
           siglas: string;
-          service_name: string;
-          provider_name: string;
-          quantity: number;
-          unit_price_usd: number;
-          status: string;
-          signed_by_seniat_at: Date | null;
-          signed_by_agent_at: Date | null;
-          signed_by_yard_at: Date | null;
+          customs_channel: string | null;
+          expediente_correlative: string;
+          agent_name: string | null;
         }>(
-          `SELECT s.sheet_number, c.siglas, s.service_name, s.provider_name, s.quantity,
-                  s.unit_price_usd::float8 AS unit_price_usd, s.status,
-                  s.signed_by_seniat_at, s.signed_by_agent_at, s.signed_by_yard_at
+          `SELECT c.id AS container_id, c.siglas, c.customs_channel,
+                  e.correlative AS expediente_correlative,
+                  u.full_name AS agent_name
            FROM service_sheets s
            INNER JOIN containers c ON c.id = s.container_id
-           WHERE s.sheet_number = $1 OR s.id::text = $1
+           INNER JOIN expedientes e ON e.id = c.expediente_id
+           LEFT JOIN users u ON u.id = e.customs_agent_id
+           WHERE s.sheet_number = $1 OR s.id::text = $1 OR c.siglas = $1
            LIMIT 1`,
           [referenceId],
         );
-        const r = res.rows[0];
-        if (r) {
-          return [
-            { label: 'Hoja de Servicios', value: r.sheet_number },
-            { label: 'Contenedor', value: r.siglas },
-            { label: 'Servicio Prestado', value: r.service_name },
-            { label: 'Ejecutado por', value: r.provider_name },
-            { label: 'Cantidad', value: String(r.quantity) },
-            { label: 'Total USD', value: `$${(r.quantity * r.unit_price_usd).toFixed(2)}` },
-            { label: 'Estatus', value: SHEET_STATUS_LABELS[r.status] ?? r.status },
-            { label: 'Firma SENIAT', value: formatDateVe(r.signed_by_seniat_at) },
-            { label: 'Firma Agente Aduanal', value: formatDateVe(r.signed_by_agent_at) },
-            { label: 'Firma Encargado de Patio', value: formatDateVe(r.signed_by_yard_at) },
-          ];
+        const header = headerRes.rows[0];
+        if (header) {
+          const sheetsRes = await this.db.query<{
+            service_name: string;
+            provider_type: string;
+            provider_name: string;
+            quantity: number;
+            unit_price_usd: number;
+          }>(
+            `SELECT service_name, provider_type, provider_name, quantity,
+                    unit_price_usd::float8 AS unit_price_usd
+             FROM service_sheets
+             WHERE container_id = $1
+             ORDER BY created_at ASC`,
+            [header.container_id],
+          );
+
+          let grandTotal = 0;
+          const rows = sheetsRes.rows.map((s) => {
+            const subtotal = s.quantity * s.unit_price_usd;
+            grandTotal += subtotal;
+            const typeLabel = s.provider_type === 'OWN' ? 'Propio' : 'Tercero';
+            return [
+              s.service_name,
+              `${s.provider_name} (${typeLabel})`,
+              String(s.quantity),
+              formatUsd(s.unit_price_usd),
+              formatUsd(subtotal),
+            ];
+          });
+
+          return {
+            fields: [],
+            metaGrid: [
+              { label: 'Contenedor', value: header.siglas },
+              { label: 'Expediente', value: header.expediente_correlative },
+              { label: 'Agente Aduanal', value: header.agent_name ?? 'No asignado' },
+              {
+                label: 'Semaforo',
+                value: header.customs_channel
+                  ? (CHANNEL_LABELS[header.customs_channel] ?? header.customs_channel)
+                  : 'Sin canal',
+              },
+            ],
+            table: {
+              columns: [
+                { label: 'Servicio', align: 'left', width: 175 },
+                { label: 'Proveedor', align: 'left', width: 165 },
+                { label: 'Cant.', align: 'right', width: 42 },
+                { label: 'Precio Unit.', align: 'right', width: 70 },
+                { label: 'Total USD', align: 'right', width: 72 },
+              ],
+              rows,
+              totalLabel: `TOTAL SERVICIOS (${rows.length} ${rows.length === 1 ? 'item' : 'items'})`,
+              totalValue: `${formatUsd(grandTotal)} USD`,
+            },
+          };
         }
       }
 
@@ -123,33 +176,45 @@ export class PostgresOfficialPdfDataReader {
         const r = res.rows[0];
         if (r) {
           const statusLabel = PRELIQ_STATUS_LABELS[r.status] ?? r.status;
-          return [
-            { label: 'Preliquidacion', value: r.correlative },
-            { label: 'Contenedor', value: r.siglas },
-            { label: 'Almacenaje / Adicional', value: `$${r.storage_usd.toFixed(2)} / $${r.extra_storage_usd.toFixed(2)}` },
-            { label: 'Servicios / Bolipuertos', value: `$${r.services_usd.toFixed(2)} / $${r.bolipuertos_usd.toFixed(2)}` },
-            { label: 'Descuento', value: `-$${r.discount_usd.toFixed(2)}` },
-            { label: 'Total USD', value: `$${r.total_usd.toFixed(2)}` },
-            { label: 'Tasa Oficial BCV', value: `${r.exchange_rate_bcv.toFixed(4)} Bs/USD` },
-            { label: 'Total Equivalente Bs', value: `Bs ${r.total_ves.toFixed(2)}` },
-            { label: 'Estatus / Ref. Pago', value: `${statusLabel}${r.payment_reference ? ` (${r.payment_reference})` : ''}` },
-          ];
+          return {
+            fields: [
+              { label: 'Preliquidacion', value: r.correlative },
+              { label: 'Contenedor', value: r.siglas },
+              {
+                label: 'Almacenaje / Adicional',
+                value: `${formatUsd(r.storage_usd)} / ${formatUsd(r.extra_storage_usd)}`,
+              },
+              {
+                label: 'Servicios / Bolipuertos',
+                value: `${formatUsd(r.services_usd)} / ${formatUsd(r.bolipuertos_usd)}`,
+              },
+              { label: 'Descuento', value: `-${formatUsd(r.discount_usd)}` },
+              { label: 'Total USD', value: formatUsd(r.total_usd) },
+              { label: 'Tasa Oficial BCV', value: `${r.exchange_rate_bcv.toFixed(4)} Bs/USD` },
+              {
+                label: 'Total Equivalente Bs',
+                value: `Bs. ${r.total_ves.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+              },
+              {
+                label: 'Estatus / Ref. Pago',
+                value: `${statusLabel}${r.payment_reference ? ` (${r.payment_reference})` : ''}`,
+              },
+            ],
+          };
         }
       }
 
       if (docType === 'RECEIPT_ACT' || docType === 'EXIT_PASS') {
         const res = await this.db.query<{
           siglas: string;
-          size: string;
           expected_seal_code: string;
           physical_seal_code: string | null;
-          yard_slot: string | null;
           sidunea_reference: string | null;
           planilla84_number: string | null;
           exit_pass_number: string | null;
           status: string;
         }>(
-          `SELECT siglas, size, expected_seal_code, physical_seal_code, yard_slot,
+          `SELECT siglas, expected_seal_code, physical_seal_code,
                   sidunea_reference, planilla84_number, exit_pass_number, status
            FROM containers
            WHERE siglas = $1 OR id::text = $1
@@ -158,23 +223,32 @@ export class PostgresOfficialPdfDataReader {
         );
         const r = res.rows[0];
         if (r) {
-          return [
-            { label: 'Contenedor / Tamano', value: `${r.siglas} (${r.size})` },
-            { label: 'Precinto BL / Fisico', value: `${r.expected_seal_code} / ${r.physical_seal_code ?? 'Pendiente'}` },
-            { label: 'Ubicacion en Patio', value: r.yard_slot ?? 'Sin asignar' },
-            { label: 'Relocalizacion SIDUNEA', value: r.sidunea_reference ?? 'Pendiente' },
-            { label: 'Planilla 84 / Pase Salida', value: `${r.planilla84_number ?? 'N/A'} / ${r.exit_pass_number ?? 'N/A'}` },
-            { label: 'Estatus Actual', value: CONTAINER_STATUS_LABELS[r.status] ?? r.status },
-          ];
+          return {
+            fields: [
+              { label: 'Contenedor', value: r.siglas },
+              {
+                label: 'Precinto BL / Fisico',
+                value: `${r.expected_seal_code} / ${r.physical_seal_code ?? 'Pendiente'}`,
+              },
+              { label: 'Relocalizacion SIDUNEA', value: r.sidunea_reference ?? 'Pendiente' },
+              {
+                label: 'Planilla 84 / Pase Salida',
+                value: `${r.planilla84_number ?? 'N/A'} / ${r.exit_pass_number ?? 'N/A'}`,
+              },
+              { label: 'Estatus Actual', value: CONTAINER_STATUS_LABELS[r.status] ?? r.status },
+            ],
+          };
         }
       }
     } catch {
       // Fallback limpio a metadatos básicos si la consulta no coincide
     }
 
-    return [
-      { label: 'Referencia', value: referenceId },
-      { label: 'Fecha de Emision', value: formatDateVe(new Date()) },
-    ];
+    return {
+      fields: [
+        { label: 'Referencia', value: referenceId },
+        { label: 'Fecha de Emision', value: formatDateVe(new Date()) },
+      ],
+    };
   }
 }

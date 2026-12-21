@@ -26,14 +26,14 @@ const DOC_META: Record<
     signatureBoxes: ['Encargado de Patio', 'Transportista / Chofer'],
   },
   SERVICE_SHEET: {
-    title: 'HOJA DE SERVICIOS DE PATIO',
+    title: 'Hoja de Servicios de Patio',
     subtitle: 'Constancia oficial de servicios prestados',
-    signatureBoxes: ['Funcionario SENIAT', 'Agente Aduanal', 'Encargado de Patio'],
+    signatureBoxes: ['Funcionario Aduanero', 'Agente Aduanal', 'Encargado de Patio'],
   },
   SEALING_ACT: {
-    title: 'ACTA DE PRECINTAJE',
+    title: 'Acta de Precintaje',
     subtitle: 'Control de apertura y colocacion de nuevo precinto',
-    signatureBoxes: ['Funcionario SENIAT', 'Agente Aduanal', 'Encargado de Patio'],
+    signatureBoxes: ['Funcionario Aduanero', 'Agente Aduanal', 'Encargado de Patio'],
   },
   EXIT_PASS: {
     title: 'PASE DE SALIDA',
@@ -51,9 +51,10 @@ const DOC_META: Record<
 @Log()
 @Authorize(OfficialPdfAccessAuthorizer)
 @QueryHandler(GenerateOfficialPdfQuery)
-export class GenerateOfficialPdfHandler
-  implements IQueryHandler<GenerateOfficialPdfQuery, GeneratedPdf>
-{
+export class GenerateOfficialPdfHandler implements IQueryHandler<
+  GenerateOfficialPdfQuery,
+  GeneratedPdf
+> {
   public constructor(
     @Inject(DOCUMENTS_TOKENS.PDF_GENERATOR)
     private readonly pdfGenerator: IPdfDocumentGenerator,
@@ -62,14 +63,16 @@ export class GenerateOfficialPdfHandler
 
   public async execute(query: GenerateOfficialPdfQuery): Promise<Either<ErrorData, GeneratedPdf>> {
     const meta = DOC_META[query.docType];
-    const fields = await this.dataReader.loadFields(query.docType, query.referenceId);
+    const data = await this.dataReader.loadDocumentData(query.docType, query.referenceId);
 
     const payload: OfficialPdfPayload = {
       docType: query.docType,
       referenceId: query.referenceId,
       title: meta.title,
       subtitle: meta.subtitle,
-      fields,
+      fields: data.fields,
+      metaGrid: data.metaGrid,
+      table: data.table,
       signatureBoxes: meta.signatureBoxes,
     };
 
