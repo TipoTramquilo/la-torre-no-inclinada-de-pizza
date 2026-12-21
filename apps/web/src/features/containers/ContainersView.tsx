@@ -13,15 +13,35 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CUSTOMS_CHANNELS,
   type ContainerContract,
   type ContainersPageContract,
   type ContainerStatus,
+  type CustomsChannel,
   type ExpedientesPageContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
+
+const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
+  GREEN: {
+    label: 'Verde',
+    badge: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    dot: 'bg-emerald-500',
+  },
+  YELLOW: {
+    label: 'Amarillo',
+    badge: 'border-amber-300 bg-amber-50 text-amber-800',
+    dot: 'bg-amber-500',
+  },
+  RED: {
+    label: 'Rojo',
+    badge: 'border-red-300 bg-red-50 text-red-800',
+    dot: 'bg-red-500',
+  },
+};
 
 const STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -97,6 +117,17 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
       void qc.invalidateQueries({ queryKey: ['containers'] });
       setShowRegisterModal(false);
       registerForm.reset();
+    },
+  });
+
+  const channelMutation = useMutation({
+    mutationFn: (payload: { containerId: string; channel: CustomsChannel }) =>
+      apiClient.request<ContainerContract>(`/customs-channel/containers/${payload.containerId}`, {
+        method: 'PATCH',
+        body: { channel: payload.channel },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['containers'] });
     },
   });
 
@@ -288,10 +319,11 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
-                  <th className="px-2.5 py-2">Siglas / Tamaño</th>
+                  <th className="px-2.5 py-2">Siglas</th>
                   <th className="px-2.5 py-2">Precinto BL / Físico</th>
                   <th className="px-2.5 py-2">Ubicación Patio</th>
                   <th className="px-2.5 py-2 text-right">Días en Patio</th>
+                  <th className="px-2.5 py-2">Semáforo</th>
                   <th className="px-2.5 py-2">SIDUNEA</th>
                   <th className="px-2.5 py-2">Estatus</th>
                   <th className="px-2.5 py-2 text-right">Acción</th>
@@ -330,6 +362,40 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             &gt;21d
                           </span>
                         )}
+                      </td>
+                      <td className="px-2.5 py-3">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              c.customsChannel ? CHANNEL_META[c.customsChannel].dot : 'bg-t3/40'
+                            }`}
+                          />
+                          <select
+                            aria-label={`Semáforo de ${c.siglas}`}
+                            value={c.customsChannel ?? ''}
+                            disabled={channelMutation.isPending}
+                            onChange={(e) => {
+                              const val = e.target.value as CustomsChannel | '';
+                              if (val) {
+                                channelMutation.mutate({ containerId: c.id, channel: val });
+                              }
+                            }}
+                            className={`h-7 rounded-chip border px-2 text-[10.5px] font-semibold outline-none ${
+                              c.customsChannel
+                                ? CHANNEL_META[c.customsChannel].badge
+                                : 'border-hairline bg-canvas text-muted'
+                            }`}
+                          >
+                            <option value="" disabled>
+                              Sin canal
+                            </option>
+                            {CUSTOMS_CHANNELS.map((ch) => (
+                              <option key={ch} value={ch}>
+                                {CHANNEL_META[ch].label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
                       <td className="px-2.5 py-3 text-t2">
                         {c.siduneaReference ? (
