@@ -76,7 +76,7 @@ type DocumentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'SENIAT_LIST' | 'OTHER
 
 const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
   LETTER: 'Carta de Solicitud',
-  MASTER_BL: 'BL',
+  MASTER_BL: 'Master BL',
   HOUSE_BL: 'House BL',
   SENIAT_LIST: 'Listado SENIAT',
   OTHER: 'Otro documento',
@@ -921,8 +921,7 @@ export function ExpedientesView({
                     <ListSkeleton rows={2} />
                   ) : (attachmentsQuery.data ?? []).length === 0 ? (
                     <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
-                      Aún no hay documentos cargados (Carta de solicitud, BL, House BL o listado
-                      SENIAT).
+                      Aún no hay documentos cargados.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-1.5">
