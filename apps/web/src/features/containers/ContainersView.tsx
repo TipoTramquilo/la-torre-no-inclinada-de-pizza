@@ -807,6 +807,9 @@ export function ContainersView({
                       aria-label="Expediente"
                       value={field.value}
                       onChange={field.onChange}
+                      searchable
+                      searchPlaceholder="Buscar expediente, BL o consignatario..."
+                      emptyMessage="No se encontraron expedientes."
                       placeholder={
                         expedientesQuery.isLoading
                           ? 'Cargando expedientes...'

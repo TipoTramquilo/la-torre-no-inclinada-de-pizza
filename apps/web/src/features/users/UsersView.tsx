@@ -231,7 +231,13 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                         : 'Global / Sin sede'}
                     </td>
                     <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
+                      <span
+                        className={`inline-flex items-center rounded-chip px-2 py-0.5 text-[0.65625rem] font-semibold ${
+                          u.isActive
+                            ? 'bg-channel-green/22 text-[#14532d] dark:bg-channel-green/14 dark:text-[#6ee7a0]'
+                            : 'bg-channel-red/20 text-[#991b1b] dark:bg-channel-red/16 dark:text-[#fca5a5]'
+                        }`}
+                      >
                         {u.isActive ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>

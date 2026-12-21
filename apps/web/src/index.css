@@ -163,6 +163,11 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
   border-color: var(--t1);
 }
 
+input[type='search'],
+input[type='search']::placeholder {
+  text-overflow: ellipsis;
+}
+
 /* Escala proporcional en viewports anchos (100% o menos en pantallas >= 1800px) sin afectar zooms > 100% */
 @media (min-width: 1800px) {
   html {

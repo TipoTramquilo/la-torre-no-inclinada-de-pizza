@@ -47,6 +47,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 };
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openAttachment, openOfficialPdf } from '@/shared/http/open-official-pdf';
@@ -437,6 +438,9 @@ export function YardServicesView({
               id="yard-container-select"
               aria-label="Contenedor"
               value={selectedContainerId}
+              searchable
+              searchPlaceholder="Buscar contenedor por siglas..."
+              emptyMessage="No se encontraron contenedores."
               onChange={(val) => {
                 setSelectedContainerId(val);
                 setSelectedServiceIds([]);
@@ -589,23 +593,20 @@ export function YardServicesView({
               />
             </div>
 
-            {(['ALL', 'OPEN', 'PARTIALLY_SIGNED', 'SIGNED'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(status);
-                  setCursorStack([]);
-                }}
-                className={`inline-flex h-8 items-center rounded-ctrl border px-3 text-[0.6875rem] transition-colors ${
-                  statusFilter === status
-                    ? 'border-border-strong bg-sub font-semibold text-t1'
-                    : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                }`}
-              >
-                {status === 'ALL' ? 'Todas' : STATUS_LABELS[status]}
-              </button>
-            ))}
+            <SegmentedControl
+              ariaLabel="Filtrar hojas de servicios por estatus"
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setCursorStack([]);
+              }}
+              options={[
+                { value: 'ALL', label: 'Todas' },
+                { value: 'OPEN', label: 'Abierta', badge: '0/3' },
+                { value: 'PARTIALLY_SIGNED', label: 'Firmas en Curso' },
+                { value: 'SIGNED', label: 'Firmada', badge: '3/3' },
+              ]}
+            />
 
             <Select
               aria-label="Ordenar hojas de servicios por fecha"

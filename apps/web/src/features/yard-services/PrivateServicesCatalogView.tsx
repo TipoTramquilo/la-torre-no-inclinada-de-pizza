@@ -23,6 +23,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 
@@ -70,9 +71,7 @@ export function PrivateServicesCatalogView({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<YardServiceCatalogItemContract | null>(null);
-  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const resolvedDefaultWarehouseId = defaultWarehouseId || (warehouses[0]?.id ?? '');
 
@@ -158,16 +157,11 @@ export function PrivateServicesCatalogView({
         priceUsd,
       });
     },
-    onSuccess: (saved) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
       setModalOpen(false);
       setEditingItem(null);
-      setFeedback({
-        kind: 'success',
-        message: editingItem
-          ? `Servicio ${saved.code} actualizado correctamente.`
-          : `Servicio ${saved.code} agregado al catálogo.`,
-      });
+      setActionError(null);
     },
     onError: (err) => {
       if (err instanceof ApiProblemError && err.status === 422) {
@@ -189,23 +183,16 @@ export function PrivateServicesCatalogView({
           body: { isActive: payload.isActive },
         },
       ),
-    onSuccess: (updated) => {
+    onSuccess: () => {
+      setActionError(null);
       void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
-      setFeedback({
-        kind: 'success',
-        message: updated.isActive
-          ? `Servicio ${updated.code} activado.`
-          : `Servicio ${updated.code} desactivado.`,
-      });
     },
     onError: (err) => {
-      setFeedback({
-        kind: 'error',
-        message:
-          err instanceof ApiProblemError
-            ? err.detail
-            : 'No se pudo actualizar el estado del servicio.',
-      });
+      setActionError(
+        err instanceof ApiProblemError
+          ? err.detail
+          : 'No se pudo actualizar el estado del servicio.',
+      );
     },
   });
 
@@ -230,14 +217,14 @@ export function PrivateServicesCatalogView({
   const thirdPartyCount = allItems.filter((i) => i.providerType === 'THIRD_PARTY').length;
 
   const openCreateModal = () => {
-    setFeedback(null);
+    setActionError(null);
     saveMutation.reset();
     setEditingItem(null);
     setModalOpen(true);
   };
 
   const openEditModal = (item: YardServiceCatalogItemContract) => {
-    setFeedback(null);
+    setActionError(null);
     saveMutation.reset();
     setEditingItem(item);
     setModalOpen(true);
@@ -285,22 +272,18 @@ export function PrivateServicesCatalogView({
 
       {/* Tabla principal de administración del catálogo */}
       <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
-        {feedback && (
+        {actionError && (
           <div
-            role={feedback.kind === 'error' ? 'alert' : 'status'}
-            className={`mb-3 flex items-center justify-between gap-2 rounded-ctrl border px-3 py-2 text-xs font-medium ${
-              feedback.kind === 'error'
-                ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200'
-                : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'
-            }`}
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
           >
-            <span>{feedback.message}</span>
+            <span>{actionError}</span>
             <button
               type="button"
               onClick={() => {
-                setFeedback(null);
+                setActionError(null);
               }}
-              className="text-[0.6875rem] font-semibold underline-offset-2 hover:underline"
+              className="rounded-ctrl border border-red-400/60 bg-card px-2 py-0.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
             >
               Cerrar
             </button>
@@ -322,22 +305,18 @@ export function PrivateServicesCatalogView({
               />
             </div>
 
-            {(['ALL', 'OWN', 'THIRD_PARTY'] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => {
-                  setProviderFilter(type);
-                }}
-                className={`inline-flex h-8 items-center rounded-ctrl border px-3 text-[0.6875rem] transition-colors ${
-                  providerFilter === type
-                    ? 'border-border-strong bg-sub font-semibold text-t1'
-                    : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                }`}
-              >
-                {type === 'ALL' ? 'Todos' : type === 'OWN' ? 'Propios' : 'Terceros'}
-              </button>
-            ))}
+            <SegmentedControl
+              ariaLabel="Filtrar servicios por tipo de proveedor"
+              value={providerFilter}
+              onChange={(val) => {
+                setProviderFilter(val);
+              }}
+              options={[
+                { value: 'ALL', label: 'Todos' },
+                { value: 'OWN', label: 'Propios' },
+                { value: 'THIRD_PARTY', label: 'Terceros' },
+              ]}
+            />
 
             <Select
               aria-label="Filtrar por estado del servicio"
@@ -397,7 +376,7 @@ export function PrivateServicesCatalogView({
               <tbody>
                 {filteredItems.map((item) => (
                   <tr key={item.id} className="transition-colors hover:bg-sub/40">
-                    <td className="py-3 pr-3 pl-5 whitespace-nowrap font-mono text-[0.6875rem] font-semibold text-t1">
+                    <td className="py-3 pr-3 pl-5 whitespace-nowrap font-semibold tabular-nums text-t1">
                       {item.code}
                     </td>
                     <td className="px-3 py-3">
@@ -420,7 +399,9 @@ export function PrivateServicesCatalogView({
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center rounded-chip px-2 py-0.5 text-[0.65625rem] font-semibold ${
-                          item.isActive ? 'bg-act text-t1' : 'bg-sub text-muted'
+                          item.isActive
+                            ? 'bg-channel-green/22 text-[#14532d] dark:bg-channel-green/14 dark:text-[#6ee7a0]'
+                            : 'bg-channel-red/20 text-[#991b1b] dark:bg-channel-red/16 dark:text-[#fca5a5]'
                         }`}
                       >
                         {item.isActive ? 'Activo' : 'Inactivo'}

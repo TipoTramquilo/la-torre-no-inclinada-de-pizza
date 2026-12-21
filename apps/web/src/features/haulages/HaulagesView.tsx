@@ -30,6 +30,7 @@ import {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Select } from '@/shared/ui/Select';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { TextMorph } from '@/shared/ui/TextMorph';
@@ -309,23 +310,19 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               />
             </div>
 
-            {(['ALL', 'OWN', 'THIRD_PARTY'] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => {
-                  setCarrierFilter(type);
-                  setCursorStack([]);
-                }}
-                className={`inline-flex h-8 items-center rounded-ctrl border px-3 text-[0.6875rem] transition-colors ${
-                  carrierFilter === type
-                    ? 'border-border-strong bg-sub font-semibold text-t1'
-                    : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                }`}
-              >
-                {type === 'ALL' ? 'Todos' : type === 'OWN' ? 'Flota Propia' : 'Terceros'}
-              </button>
-            ))}
+            <SegmentedControl
+              ariaLabel="Filtrar acarreos por tipo de flota"
+              value={carrierFilter}
+              onChange={(val) => {
+                setCarrierFilter(val);
+                setCursorStack([]);
+              }}
+              options={[
+                { value: 'ALL', label: 'Todos' },
+                { value: 'OWN', label: 'Flota Propia' },
+                { value: 'THIRD_PARTY', label: 'Terceros' },
+              ]}
+            />
 
             <Select
               aria-label="Filtrar acarreos por estatus"

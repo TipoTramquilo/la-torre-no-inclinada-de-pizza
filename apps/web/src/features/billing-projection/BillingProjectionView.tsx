@@ -27,6 +27,7 @@ import type {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Select } from '@/shared/ui/Select';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
@@ -389,23 +390,19 @@ export function BillingProjectionView({
               />
             </div>
 
-            {(['ALL', 'ISSUED', 'SETTLED'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(status);
-                  setCursorStack([]);
-                }}
-                className={`inline-flex h-8 items-center rounded-ctrl border px-3 text-[0.6875rem] transition-colors ${
-                  statusFilter === status
-                    ? 'border-border-strong bg-sub font-semibold text-t1'
-                    : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                }`}
-              >
-                {status === 'ALL' ? 'Todas' : STATUS_LABELS[status]}
-              </button>
-            ))}
+            <SegmentedControl
+              ariaLabel="Filtrar preliquidaciones por estatus"
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setCursorStack([]);
+              }}
+              options={[
+                { value: 'ALL', label: 'Todas' },
+                { value: 'ISSUED', label: STATUS_LABELS.ISSUED },
+                { value: 'SETTLED', label: STATUS_LABELS.SETTLED },
+              ]}
+            />
 
             <Select
               aria-label="Ordenar preliquidaciones por fecha"
@@ -678,6 +675,9 @@ export function BillingProjectionView({
                 aria-label="Contenedor"
                 value={containerId}
                 onChange={setContainerId}
+                searchable
+                searchPlaceholder="Buscar contenedor por siglas..."
+                emptyMessage="No se encontraron contenedores."
                 placeholder={
                   containersQuery.isLoading
                     ? 'Cargando contenedores...'

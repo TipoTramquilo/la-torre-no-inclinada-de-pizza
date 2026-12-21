@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
 
 export interface SelectOption {
   value: string;
@@ -21,6 +21,9 @@ export interface SelectProps {
   menuClassName?: string;
   align?: 'left' | 'right';
   showTriggerDot?: boolean;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
 }
 
 interface MenuPosition {
@@ -45,11 +48,16 @@ export function Select({
   menuClassName = '',
   align = 'left',
   showTriggerDot = false,
+  searchable = false,
+  searchPlaceholder = 'Buscar...',
+  emptyMessage = 'Sin resultados.',
 }: SelectProps) {
   const listboxId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [position, setPosition] = useState<MenuPosition | null>(null);
 
@@ -59,18 +67,29 @@ export function Select({
   );
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined;
 
+  const filteredOptions = useMemo(() => {
+    if (!searchable) return options;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((opt) => opt.label.toLowerCase().includes(q));
+  }, [options, searchable, searchQuery]);
+
   const findNextEnabledIndex = useCallback(
-    (startIndex: number, direction: 1 | -1): number => {
-      if (options.length === 0) return -1;
-      for (let step = 0; step < options.length; step++) {
-        const idx = (startIndex + direction * step + options.length) % options.length;
-        if (!options[idx]?.disabled) {
+    (
+      startIndex: number,
+      direction: 1 | -1,
+      list: readonly SelectOption[] = filteredOptions,
+    ): number => {
+      if (list.length === 0) return -1;
+      for (let step = 0; step < list.length; step++) {
+        const idx = (startIndex + direction * step + list.length) % list.length;
+        if (!list[idx]?.disabled) {
           return idx;
         }
       }
       return -1;
     },
-    [options],
+    [filteredOptions],
   );
 
   const updatePosition = useCallback(() => {
@@ -156,6 +175,16 @@ export function Select({
   }, [open, updatePosition]);
 
   useEffect(() => {
+    if (!open || !searchable) return undefined;
+    const frameId = window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [open, searchable]);
+
+  useEffect(() => {
     if (!open || activeIndex < 0) return;
     const activeEl = menuRef.current?.querySelector<HTMLElement>(
       `[data-option-index="${String(activeIndex)}"]`,
@@ -165,11 +194,12 @@ export function Select({
 
   const openMenu = (preferredIndex?: number) => {
     if (disabled) return;
+    setSearchQuery('');
     const startIdx =
       preferredIndex ??
       (selectedIndex >= 0 && !options[selectedIndex]?.disabled
         ? selectedIndex
-        : findNextEnabledIndex(0, 1));
+        : findNextEnabledIndex(0, 1, options));
     setActiveIndex(startIdx);
     setOpen(true);
   };
@@ -178,7 +208,42 @@ export function Select({
     if (opt.disabled) return;
     onChange(opt.value);
     setOpen(false);
+    setSearchQuery('');
     triggerRef.current?.focus();
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    switch (e.key) {
+      case 'ArrowDown': {
+        e.preventDefault();
+        const start = activeIndex < 0 ? 0 : activeIndex + 1;
+        setActiveIndex(findNextEnabledIndex(start, 1));
+        break;
+      }
+      case 'ArrowUp': {
+        e.preventDefault();
+        const start = activeIndex < 0 ? filteredOptions.length - 1 : activeIndex - 1;
+        setActiveIndex(findNextEnabledIndex(start, -1));
+        break;
+      }
+      case 'Enter': {
+        e.preventDefault();
+        const opt = activeIndex >= 0 ? filteredOptions[activeIndex] : undefined;
+        if (opt && !opt.disabled) {
+          selectOption(opt);
+        }
+        break;
+      }
+      case 'Escape': {
+        e.preventDefault();
+        setOpen(false);
+        setSearchQuery('');
+        triggerRef.current?.focus();
+        break;
+      }
+      default:
+        break;
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -201,7 +266,7 @@ export function Select({
       }
       case 'ArrowUp': {
         e.preventDefault();
-        const start = activeIndex < 0 ? options.length - 1 : activeIndex - 1;
+        const start = activeIndex < 0 ? filteredOptions.length - 1 : activeIndex - 1;
         setActiveIndex(findNextEnabledIndex(start, -1));
         break;
       }
@@ -212,13 +277,13 @@ export function Select({
       }
       case 'End': {
         e.preventDefault();
-        setActiveIndex(findNextEnabledIndex(options.length - 1, -1));
+        setActiveIndex(findNextEnabledIndex(filteredOptions.length - 1, -1));
         break;
       }
       case 'Enter':
       case ' ': {
         e.preventDefault();
-        const opt = activeIndex >= 0 ? options[activeIndex] : undefined;
+        const opt = activeIndex >= 0 ? filteredOptions[activeIndex] : undefined;
         if (opt && !opt.disabled) {
           selectOption(opt);
         }
@@ -300,53 +365,83 @@ export function Select({
             }}
             className={`select-menu-enter select-menu-surface z-60 overflow-hidden rounded-card border border-border-strong bg-card py-1.5 pr-1 pl-1.5 text-t1 ${menuClassName}`}
           >
+            {searchable && (
+              <div className="mb-1.5 border-b border-hairline pr-1 pb-1.5">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      const nextQuery = e.target.value;
+                      setSearchQuery(nextQuery);
+                      const q = nextQuery.trim().toLowerCase();
+                      const nextList = q
+                        ? options.filter((opt) => opt.label.toLowerCase().includes(q))
+                        : options;
+                      setActiveIndex(findNextEnabledIndex(0, 1, nextList));
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder={searchPlaceholder}
+                    className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-2.5 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1"
+                  />
+                </div>
+              </div>
+            )}
             <div
-              style={{ maxHeight: position.maxHeight }}
+              style={{
+                maxHeight: searchable ? Math.max(96, position.maxHeight - 46) : position.maxHeight,
+              }}
               className="select-scroll flex flex-col gap-0.5 overflow-y-auto overscroll-contain pr-0.5"
             >
-              {options.map((opt, idx) => {
-                const isSelected = opt.value === value;
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={`${opt.value}-${String(idx)}`}
-                    type="button"
-                    role="option"
-                    data-option-index={idx}
-                    aria-selected={isSelected}
-                    disabled={opt.disabled}
-                    onMouseEnter={() => {
-                      if (!opt.disabled) setActiveIndex(idx);
-                    }}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                    }}
-                    onClick={() => {
-                      selectOption(opt);
-                    }}
-                    className={`flex w-full shrink-0 items-center justify-between gap-2 rounded-ctrl px-2.5 py-2 text-left text-xs transition-colors ${
-                      opt.disabled
-                        ? 'cursor-not-allowed text-t3 opacity-60'
-                        : isSelected
-                          ? 'bg-act font-semibold text-t1'
-                          : isActive
-                            ? 'bg-sub text-t1'
-                            : 'text-t2 hover:bg-sub hover:text-t1'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2 truncate">
-                      {opt.dotClassName && (
-                        <span
-                          aria-hidden="true"
-                          className={`size-2 shrink-0 rounded-full ${opt.dotClassName}`}
-                        />
-                      )}
-                      <span className="truncate">{opt.label}</span>
-                    </span>
-                    {isSelected && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
-                  </button>
-                );
-              })}
+              {filteredOptions.length === 0 ? (
+                <div className="px-2.5 py-3 text-center text-xs text-muted">{emptyMessage}</div>
+              ) : (
+                filteredOptions.map((opt, idx) => {
+                  const isSelected = opt.value === value;
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={`${opt.value}-${String(idx)}`}
+                      type="button"
+                      role="option"
+                      data-option-index={idx}
+                      aria-selected={isSelected}
+                      disabled={opt.disabled}
+                      onMouseEnter={() => {
+                        if (!opt.disabled) setActiveIndex(idx);
+                      }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                      }}
+                      onClick={() => {
+                        selectOption(opt);
+                      }}
+                      className={`flex w-full shrink-0 items-center justify-between gap-2 rounded-ctrl px-2.5 py-2 text-left text-xs transition-colors ${
+                        opt.disabled
+                          ? 'cursor-not-allowed text-t3 opacity-60'
+                          : isSelected
+                            ? 'bg-act font-semibold text-t1'
+                            : isActive
+                              ? 'bg-sub text-t1'
+                              : 'text-t2 hover:bg-sub hover:text-t1'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2 truncate">
+                        {opt.dotClassName && (
+                          <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full ${opt.dotClassName}`}
+                          />
+                        )}
+                        <span className="truncate">{opt.label}</span>
+                      </span>
+                      {isSelected && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>,
           document.body,

@@ -350,9 +350,9 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                   <tr className="text-left text-[0.625rem] font-semibold text-muted">
                     <th className="py-2.5 pr-2 pl-5 2xl:pr-3">Fecha Programada</th>
                     <th className="px-2 py-2.5 2xl:px-3">Origen</th>
-                    <th className="px-2 py-2.5 text-right 2xl:px-3">Solicitados</th>
-                    <th className="px-2 py-2.5 text-right 2xl:px-3">En Patio</th>
-                    <th className="px-2 py-2.5 text-right 2xl:px-3">No Ubicados</th>
+                    <th className="px-2 py-2.5 text-center 2xl:px-3">Solicitados</th>
+                    <th className="px-2 py-2.5 text-center 2xl:px-3">En Patio</th>
+                    <th className="px-2 py-2.5 text-center 2xl:px-3">No Ubicados</th>
                     <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Lista de Trabajo</th>
                   </tr>
                 </thead>
@@ -370,13 +370,13 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                           {b.sourceFileName ?? 'Carga directa'}
                         </span>
                       </td>
-                      <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums text-t1 2xl:px-3">
+                      <td className="px-2 py-3 text-center whitespace-nowrap tabular-nums text-t1 2xl:px-3">
                         {formatInt(b.totalRequested)}
                       </td>
-                      <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums text-t1 2xl:px-3">
+                      <td className="px-2 py-3 text-center font-semibold whitespace-nowrap tabular-nums text-t1 2xl:px-3">
                         {formatInt(b.matchedInYard)}
                       </td>
-                      <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums text-t2 2xl:px-3">
+                      <td className="px-2 py-3 text-center whitespace-nowrap tabular-nums text-t2 2xl:px-3">
                         {formatInt(b.notInYard)}
                       </td>
                       <td className="py-3 pr-5 pl-2 text-right whitespace-nowrap 2xl:pl-3">

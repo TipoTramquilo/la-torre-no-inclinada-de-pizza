@@ -229,9 +229,9 @@ export function TodayPositioningsPanel({
             <thead>
               <tr className="text-left text-[0.625rem] font-semibold text-muted">
                 <th className="py-2.5 pr-3 pl-5">Origen</th>
-                <th className="px-3 py-2.5 text-right">Solicitados</th>
-                <th className="px-3 py-2.5 text-right">En patio</th>
-                <th className="px-3 py-2.5 text-right">No ubicados</th>
+                <th className="px-3 py-2.5 text-center">Solicitados</th>
+                <th className="px-3 py-2.5 text-center">En patio</th>
+                <th className="px-3 py-2.5 text-center">No ubicados</th>
                 <th className="py-2.5 pr-5 pl-3 text-right">Lista de trabajo</th>
               </tr>
             </thead>
@@ -253,13 +253,13 @@ export function TodayPositioningsPanel({
                           Cargado a las {formatTime(batch.createdAt)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-t1">
+                      <td className="px-3 py-3 text-center tabular-nums text-t1">
                         {formatInt(batch.totalRequested)}
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-t1">
+                      <td className="px-3 py-3 text-center font-semibold tabular-nums text-t1">
                         {formatInt(batch.matchedInYard)}
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-t2">
+                      <td className="px-3 py-3 text-center tabular-nums text-t2">
                         {formatInt(batch.notInYard)}
                       </td>
                       <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">

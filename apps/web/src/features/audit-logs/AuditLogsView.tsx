@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AuditLogsPageContract } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
@@ -52,27 +53,20 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {(
+        <SegmentedControl
+          ariaLabel="Filtrar auditoría por entidad"
+          value={resourceFilter}
+          onChange={(val) => {
+            setResourceFilter(val);
+            setCursorStack([]);
+          }}
+          options={(
             ['ALL', 'Expediente', 'Container', 'Haulage', 'ServiceSheet', 'Preliquidation'] as const
-          ).map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => {
-                setResourceFilter(type);
-                setCursorStack([]);
-              }}
-              className={`inline-flex h-8 items-center rounded-ctrl border px-2.5 text-[0.6875rem] transition-colors ${
-                resourceFilter === type
-                  ? 'border-border-strong bg-sub font-semibold text-t1'
-                  : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-              }`}
-            >
-              {RESOURCE_FILTER_LABELS[type] ?? type}
-            </button>
-          ))}
-        </div>
+          ).map((type) => ({
+            value: type,
+            label: RESOURCE_FILTER_LABELS[type] ?? type,
+          }))}
+        />
       </div>
 
       {!isAuthenticated ? (

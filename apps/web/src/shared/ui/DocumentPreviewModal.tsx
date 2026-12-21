@@ -101,7 +101,7 @@ export function DocumentPreviewModal() {
               type="button"
               onClick={close}
               aria-label="Cerrar vista previa"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ctrl text-t2 transition-colors hover:bg-sub hover:text-t1"
             >
               <X className="h-4 w-4" />
             </button>
