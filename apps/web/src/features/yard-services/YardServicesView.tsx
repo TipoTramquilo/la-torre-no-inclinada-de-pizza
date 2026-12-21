@@ -746,10 +746,14 @@ export function YardServicesView({
                       <div className="flex flex-wrap items-center gap-1">
                         {SIGNATURE_META.map((sig) => {
                           const signed = Boolean(sheet[sig.field]);
+                          const isSigningThis =
+                            signMutation.isPending &&
+                            signMutation.variables?.sheetId === sheet.id &&
+                            signMutation.variables?.signatureRole === sig.role;
                           return signed ? (
                             <span
                               key={sig.role}
-                              className="inline-flex h-7 min-w-18 items-center justify-center gap-1 rounded-chip bg-act px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t1"
+                              className="inline-flex h-7 min-w-18 items-center justify-center gap-1 rounded-chip bg-act px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t1 transition-all duration-200"
                             >
                               <CheckCircle2 className="h-3 w-3 shrink-0" />
                               {sig.label}
@@ -765,9 +769,18 @@ export function YardServicesView({
                                   signatureRole: sig.role,
                                 });
                               }}
-                              className="inline-flex h-7 min-w-22 items-center justify-center rounded-ctrl border border-border-strong bg-card px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t2 transition-colors hover:bg-sub hover:text-t1"
+                              className="inline-flex h-7 min-w-22 items-center justify-center rounded-ctrl border border-border-strong bg-card px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t2 transition-all duration-200 hover:bg-sub hover:text-t1 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                              Firmar {sig.label}
+                              {isSigningThis ? (
+                                <TextShimmerWave
+                                  className="font-mono text-[0.65625rem]"
+                                  duration={0.9}
+                                >
+                                  Firmando...
+                                </TextShimmerWave>
+                              ) : (
+                                <>Firmar {sig.label}</>
+                              )}
                             </button>
                           );
                         })}
