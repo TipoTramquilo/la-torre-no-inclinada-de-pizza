@@ -45,3 +45,6 @@ apps/api/api/openapi-merged.yaml
 .claude/
 .opencode/
 tools/artex/
+.agents/.env
+.agents/plugins/cloudinary/mcp_config.json
+.agents/plugins/render/mcp_config.json

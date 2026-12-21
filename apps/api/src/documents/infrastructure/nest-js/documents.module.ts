@@ -9,6 +9,7 @@ import { DownloadAttachmentHandler } from '../../application/queries/download-at
 import { GenerateOfficialPdfHandler } from '../../application/queries/generate-official-pdf/generate-official-pdf.handler';
 import { ListAttachmentsHandler } from '../../application/queries/list-attachments/list-attachments.handler';
 import { UploadAttachmentHandler } from '../../application/commands/upload-attachment/upload-attachment.handler';
+import { CloudinaryDocumentStorageAdapter } from '../storage/cloudinary-document-storage.adapter';
 import { LocalDocumentStorageAdapter } from '../storage/local-document-storage.adapter';
 import { PdfLibDocumentGenerator } from '../pdf/pdf-lib-document.generator';
 import { PostgresOfficialPdfDataReader } from '../postgres/official-pdf-data.reader.postgres';
@@ -18,9 +19,14 @@ import { DocumentsController } from './documents.controller';
   controllers: [DocumentsController],
   providers: [
     LocalDocumentStorageAdapter,
+    CloudinaryDocumentStorageAdapter,
     {
       provide: DOCUMENTS_TOKENS.STORAGE,
-      useExisting: LocalDocumentStorageAdapter,
+      useFactory: (
+        cloudinary: CloudinaryDocumentStorageAdapter,
+        local: LocalDocumentStorageAdapter,
+      ) => (cloudinary.isConfigured() ? cloudinary : local),
+      inject: [CloudinaryDocumentStorageAdapter, LocalDocumentStorageAdapter],
     },
     PdfLibDocumentGenerator,
     {
