@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS expediente_attachments (
   file_name      TEXT NOT NULL,
   mime_type      TEXT NOT NULL,
   size_bytes     INTEGER NOT NULL CHECK (size_bytes > 0),
-  storage_key    TEXT NOT NULL UNIQUE,
+  storage_key    TEXT NOT NULL,
   uploaded_by    UUID NULL REFERENCES users (id),
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

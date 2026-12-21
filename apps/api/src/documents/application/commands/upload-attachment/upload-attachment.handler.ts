@@ -1,6 +1,12 @@
+import crypto from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
-import { AppErrorFactory, createApplicationContext, DatabaseType, ERROR_TOKENS } from '@core/errors';
+import {
+  AppErrorFactory,
+  createApplicationContext,
+  DatabaseType,
+  ERROR_TOKENS,
+} from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
 import type { ICommandHandler } from '@core/application/cqrs/command-handler.interface';
 import { CommandHandler } from '@core/infrastructure/cqrs/decorators/command-handler.decorator';
@@ -45,9 +51,10 @@ export interface UploadAttachmentResponse {
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(UploadAttachmentCommand)
-export class UploadAttachmentHandler
-  implements ICommandHandler<UploadAttachmentCommand, UploadAttachmentResponse>
-{
+export class UploadAttachmentHandler implements ICommandHandler<
+  UploadAttachmentCommand,
+  UploadAttachmentResponse
+> {
   public constructor(
     @Inject(DOCUMENTS_TOKENS.STORAGE)
     private readonly storage: IDocumentStorage,
@@ -89,10 +96,36 @@ export class UploadAttachmentHandler
 
     const id = this.idGenerator.generateId();
     const ext = MIME_TO_EXTENSION[mimeType] ?? 'bin';
-    const storageKey = `${command.warehouseId}/${command.expedienteId}/${id}.${ext}`;
+    const contentHash = crypto.createHash('sha256').update(buffer).digest('hex');
+    const storageKey = `blobs/${contentHash}.${ext}`;
 
-    const written = await this.storage.write(storageKey, buffer);
-    if (written.isLeft()) return Either.left(written.getLeft());
+    const existingBlob = await Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ id: string }>(
+          `SELECT id
+           FROM expediente_attachments
+           WHERE storage_key = $1
+           LIMIT 1`,
+          [storageKey],
+        );
+        return res.rows.length > 0;
+      },
+      (error) =>
+        this.pgErrorMapper.toErrorData(error, {
+          databaseType: DatabaseType.POSTGRES,
+          adapterName: UploadAttachmentHandler.name,
+          portName: 'IDocumentStorage',
+          operation: 'checkExistingBlob',
+          module: 'documents',
+        }),
+    );
+    if (existingBlob.isLeft()) return Either.left(existingBlob.getLeft());
+
+    const alreadyStored = existingBlob.getRight();
+    if (!alreadyStored) {
+      const written = await this.storage.write(storageKey, buffer);
+      if (written.isLeft()) return Either.left(written.getLeft());
+    }
 
     const persisted = await Either.tryCatchAsync(
       async () => {
@@ -127,7 +160,9 @@ export class UploadAttachmentHandler
     );
 
     if (persisted.isLeft()) {
-      await this.storage.remove(storageKey);
+      if (!alreadyStored) {
+        await this.storage.remove(storageKey);
+      }
       return Either.left(persisted.getLeft());
     }
 
