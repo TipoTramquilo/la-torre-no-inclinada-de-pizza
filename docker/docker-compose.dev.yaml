@@ -18,8 +18,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: development
-      DATABASE_HOST: postgres
-      DATABASE_PORT: 5432
+      DATABASE_URL: postgresql://almacen_user:changeme_app_password@postgres:5432/${POSTGRES_DB:-almacen_agd}
       DOCUMENTS_STORAGE_PATH: /app/storage
       DOLARAPI_BASE_URL: ${DOLARAPI_BASE_URL:-https://ve.dolarapi.com/v1/dolares/oficial}
       DOLARAPI_TIMEOUT_MS: ${DOLARAPI_TIMEOUT_MS:-5000}

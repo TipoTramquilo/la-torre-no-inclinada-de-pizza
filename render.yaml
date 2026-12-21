@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: fnp-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @almacen/contracts build && pnpm --filter @almacen/api build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '3000'
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: 'true'
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: WEB_PUBLIC_URL
+        sync: false
+      - key: AGD_CORPORATE_DOMAINS
+        value: agd.local
+      - key: OAUTH_STATE_SECRET
+        generateValue: true
+      - key: DOLARAPI_BASE_URL
+        value: https://ve.dolarapi.com/v1/dolares/oficial
+      - key: DOCUMENTS_STORAGE_PATH
+        value: /tmp/fnp-storage

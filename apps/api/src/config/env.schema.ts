@@ -14,11 +14,11 @@ const booleanFromEnv = z
 const basePostgresSchema = z.object({
   NODE_ENV: z.enum(AppEnvironment).default(AppEnvironment.DEVELOPMENT),
   ALMACEN_TAG: z.string().optional().default(''),
-  DATABASE_HOST: z.string().min(1).default('localhost'),
-  DATABASE_PORT: z.coerce.number().int().positive().default(5432),
-  DATABASE_USER: z.string().min(1).default('almacen_user'),
-  DATABASE_PASSWORD: z.string().default(''),
-  DATABASE_NAME: z.string().min(1).default('almacen_agd'),
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .default('postgresql://almacen_user:changeme_app_password@localhost:5432/almacen_agd'),
+  DATABASE_SSL: booleanFromEnv,
   DOLARAPI_BASE_URL: z.url().default(DOLARAPI_DEFAULT_URL),
   DOLARAPI_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   DOCUMENTS_STORAGE_PATH: z.string().min(1).default('./storage'),

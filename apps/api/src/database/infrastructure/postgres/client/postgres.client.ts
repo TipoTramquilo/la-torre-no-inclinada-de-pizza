@@ -54,12 +54,15 @@ export class PostgresClient implements OnApplicationShutdown {
   private getPool(): Pool {
     if (this.pool) return this.pool;
 
+    const databaseUrl = (this.config.get<string>('DATABASE_URL') ?? '').trim();
+    const sslEnabled =
+      (this.config.get<boolean>('DATABASE_SSL') ?? false) ||
+      databaseUrl.includes('supabase.co') ||
+      databaseUrl.includes('supabase.com');
+
     this.pool = new Pool({
-      host: this.config.get<string>('DATABASE_HOST') ?? 'localhost',
-      port: this.config.get<number>('DATABASE_PORT') ?? 5432,
-      user: this.config.get<string>('DATABASE_USER'),
-      password: this.config.get<string>('DATABASE_PASSWORD'),
-      database: this.config.get<string>('DATABASE_NAME'),
+      connectionString: databaseUrl,
+      ssl: sslEnabled ? { rejectUnauthorized: false } : undefined,
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
