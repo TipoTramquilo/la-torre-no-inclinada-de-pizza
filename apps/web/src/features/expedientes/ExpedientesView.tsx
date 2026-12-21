@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -107,12 +107,22 @@ export function ExpedientesView({
 }: ExpedientesViewProps) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ExpedienteStatus | 'ALL'>('ALL');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedExpedienteId, setSelectedExpedienteId] = useState<string | null>(null);
   const [docKind, setDocKind] = useState<DocumentKind>('LETTER');
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [search]);
 
   const currentCursor = cursorStack.at(-1);
 
@@ -177,13 +187,13 @@ export function ExpedientesView({
   });
 
   const expedientesQuery = useQuery({
-    queryKey: ['expedientes', statusFilter, search, currentCursor ?? 'FIRST'],
+    queryKey: ['expedientes', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
       if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (search.trim()) params.set('search', search.trim());
+      if (debouncedSearch) params.set('search', debouncedSearch);
       return apiClient.get<ExpedientesPageContract>(`/expedientes?${params.toString()}`, signal);
     },
     enabled: isAuthenticated,
@@ -242,7 +252,7 @@ export function ExpedientesView({
   const firstPageCached = qc.getQueryData<ExpedientesPageContract>([
     'expedientes',
     statusFilter,
-    search,
+    debouncedSearch,
     'FIRST',
   ]);
   const summary = page?.summary ?? firstPageCached?.summary ?? null;

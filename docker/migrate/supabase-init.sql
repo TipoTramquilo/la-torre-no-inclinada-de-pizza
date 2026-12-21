@@ -1,4 +1,4 @@
--- FNP Almacen — Script completo para Supabase SQL Editor
+-- FNP Almacen â€” Script completo para Supabase SQL Editor
 -- Generado desde docker/migrate/migrations + seed inicial
 
 -- ============================================================
@@ -6,13 +6,13 @@
 -- ============================================================
 -- ============================================================
 --  0001-core-schema.sql
---  Esquema inicial transversal del Sistema Almacén Logístico (AGD)
---  Sin Redis: auditoría ISO 9001, idempotencia HTTP, tasa BCV y
+--  Esquema inicial transversal del Sistema AlmacÃ©n LogÃ­stico (AGD)
+--  Sin Redis: auditorÃ­a ISO 9001, idempotencia HTTP, tasa BCV y
 --  latido del worker viven en PostgreSQL.
 -- ============================================================
 
 -- ------------------------------------------------------------
---  1. Almacenes / Sedes (Multi-almacén desde el día 1 — RNF-07)
+--  1. Almacenes / Sedes (Multi-almacÃ©n desde el dÃ­a 1 â€” RNF-07)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS warehouses (
   id          UUID PRIMARY KEY,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS warehouses (
 );
 
 -- ------------------------------------------------------------
---  2. Auditoría inmutable ISO 9001 (RNF-05 / RF-04)
+--  2. AuditorÃ­a inmutable ISO 9001 (RNF-05 / RF-04)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS audit_logs (
   id              UUID PRIMARY KEY,
@@ -72,7 +72,7 @@ CREATE INDEX IF NOT EXISTS idx_idempotency_keys_expires_at
   ON idempotency_keys (expires_at);
 
 -- ------------------------------------------------------------
---  4. Tasa oficial BCV (RF-26 — persistencia en Postgres sin Redis)
+--  4. Tasa oficial BCV (RF-26 â€” persistencia en Postgres sin Redis)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS exchange_rates (
   id              UUID PRIMARY KEY,
@@ -151,11 +151,11 @@ CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at
 -- ============================================================
 -- ============================================================
 --  0003-expedientes.sql
---  Módulo de Expedientes (RF-01 a RF-07):
---  - Correlativo automático (EXP-YYYY-NNNN)
---  - Multi-almacén obligatorio (warehouse_id — RNF-07)
---  - Soporte MBL + múltiples HBL / consignatarios (RF-05)
---  - Número de trámite SENIAT (RF-03)
+--  MÃ³dulo de Expedientes (RF-01 a RF-07):
+--  - Correlativo automÃ¡tico (EXP-YYYY-NNNN)
+--  - Multi-almacÃ©n obligatorio (warehouse_id â€” RNF-07)
+--  - Soporte MBL + mÃºltiples HBL / consignatarios (RF-05)
+--  - NÃºmero de trÃ¡mite SENIAT (RF-03)
 -- ============================================================
 
 CREATE SEQUENCE IF NOT EXISTS expediente_correlative_seq START WITH 1 INCREMENT BY 1;
@@ -208,10 +208,10 @@ CREATE INDEX IF NOT EXISTS idx_expediente_house_bls_expediente
 -- ============================================================
 -- ============================================================
 --  0004-containers.sql
---  Módulo de Contenedores (RF-08 a RF-15):
---  - Registro por expediente y sede (warehouse_id — RNF-07)
---  - Verificación de siglas y precinto + incidencias (RF-09)
---  - Relocalización SIDUNEA (RF-11)
+--  MÃ³dulo de Contenedores (RF-08 a RF-15):
+--  - Registro por expediente y sede (warehouse_id â€” RNF-07)
+--  - VerificaciÃ³n de siglas y precinto + incidencias (RF-09)
+--  - RelocalizaciÃ³n SIDUNEA (RF-11)
 --  - Permanencia 21d / Abandono Legal >35d (RF-12, RF-13)
 --  - Planilla 84 y Pase de Salida (RF-14, RF-15)
 -- ============================================================
@@ -278,7 +278,7 @@ CREATE INDEX IF NOT EXISTS idx_receipt_discrepancies_container
 -- ============================================================
 -- ============================================================
 --  0005-haulages.sql
---  Módulo de Acarreos (RF-16 a RF-19):
+--  MÃ³dulo de Acarreos (RF-16 a RF-19):
 --  - Traslados propios o terceros (gandola + chofer)
 --  - 4 hitos: Salida, Carga, Regreso, Entrada a Patio
 --  - Costo acordado USD para corte semanal a transportistas
@@ -318,8 +318,8 @@ CREATE INDEX IF NOT EXISTS idx_haulages_carrier_date
 -- ============================================================
 -- ============================================================
 --  0006-yard-services.sql
---  Módulo de Servicios de Patio (RF-22 a RF-25):
---  - Hoja de Servicios ISO 9001 con 3 firmas físicas (SENIAT,
+--  MÃ³dulo de Servicios de Patio (RF-22 a RF-25):
+--  - Hoja de Servicios ISO 9001 con 3 firmas fÃ­sicas (SENIAT,
 --    Agente Aduanal, Encargado de Patio)
 --  - Acta de Precintaje (cambio de precinto tras reconocimiento)
 -- ============================================================
@@ -370,8 +370,8 @@ CREATE INDEX IF NOT EXISTS idx_sealing_acts_container
 -- ============================================================
 -- ============================================================
 --  0007-billing-projection.sql
---  Módulo de Preliquidación y Proyección Operativa Bs/USD (RF-26)
---  Nota: No es facturación fiscal ni contabilidad.
+--  MÃ³dulo de PreliquidaciÃ³n y ProyecciÃ³n Operativa Bs/USD (RF-26)
+--  Nota: No es facturaciÃ³n fiscal ni contabilidad.
 -- ============================================================
 
 CREATE SEQUENCE IF NOT EXISTS preliquidation_correlative_seq START WITH 1 INCREMENT BY 1;
@@ -410,7 +410,7 @@ CREATE INDEX IF NOT EXISTS idx_preliquidations_container
 -- ============================================================
 -- ============================================================
 --  0008-customs-channel-positioning.sql
---  Módulo de Semáforo Aduanero y Posicionamiento SENIAT (RF-20, RF-21)
+--  MÃ³dulo de SemÃ¡foro Aduanero y Posicionamiento SENIAT (RF-20, RF-21)
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS positioning_batches (
@@ -467,7 +467,7 @@ CREATE INDEX IF NOT EXISTS idx_expediente_attachments_expediente
 -- ============================================================
 -- ============================================================
 --  0010-tariff-rates.sql
---  Tarifario vigente Bs/USD por almacén (RF-26)
+--  Tarifario vigente Bs/USD por almacÃ©n (RF-26)
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS tariff_rates (
@@ -494,12 +494,25 @@ ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO tariff_rates (id, warehouse_id, code, name, price_usd, is_active)
 VALUES
-  ('01950000-0000-7000-8000-000000000101', '01950000-0000-7000-8000-000000000001', 'STORAGE_BASE', 'Almacenaje base (primeros 21 días)', 100.00, true),
-  ('01950000-0000-7000-8000-000000000102', '01950000-0000-7000-8000-000000000001', 'STORAGE_EXTRA_DAY', 'Almacenaje adicional por día (>21 días)', 15.00, true)
+  ('01950000-0000-7000-8000-000000000101', '01950000-0000-7000-8000-000000000001', 'STORAGE_BASE', 'Almacenaje base (primeros 21 dÃ­as)', 100.00, true),
+  ('01950000-0000-7000-8000-000000000102', '01950000-0000-7000-8000-000000000001', 'STORAGE_EXTRA_DAY', 'Almacenaje adicional por dÃ­a (>21 dÃ­as)', 15.00, true)
 ON CONFLICT (warehouse_id, code) DO NOTHING;
 
 INSERT INTO users (id, email, full_name, password_hash, role, warehouse_id, is_active)
 VALUES
   ('01950000-0000-7000-8000-000000000010', 'operaciones@agd.local', 'Carlos Mendoza', 'scrypt$N=32768,r=8,p=1$qeATS5rZXf2rjNacYTtS4w==$ha0hbuaIy+sUNC6xzEAfl9J2qKo0/tofrWLGQb2cU20=', 'OPERATIONS', '01950000-0000-7000-8000-000000000001', true),
-  ('01950000-0000-7000-8000-000000000020', 'agente@aduana.com', 'María Rodríguez', 'scrypt$N=32768,r=8,p=1$SgTq8xQyiYcpZIWFeVq5YA==$tVke69gZNni8JfoSCK/IPe7ZXqQ+R0r2a3D5sfjAww4=', 'CUSTOMS_AGENT', NULL, true)
+  ('01950000-0000-7000-8000-000000000020', 'agente@aduana.com', 'MarÃ­a RodrÃ­guez', 'scrypt$N=32768,r=8,p=1$SgTq8xQyiYcpZIWFeVq5YA==$tVke69gZNni8JfoSCK/IPe7ZXqQ+R0r2a3D5sfjAww4=', 'CUSTOMS_AGENT', NULL, true)
 ON CONFLICT (email) DO NOTHING;
+
+-- ============================================================
+-- Índices de rendimiento (Keyset UUIDv7 + búsqueda pg_trgm)
+-- ============================================================
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE INDEX IF NOT EXISTS idx_expedientes_warehouse_id_desc
+  ON expedientes (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_expedientes_search_trgm
+  ON expedientes USING gin (
+    (correlative || ' ' || master_bl || ' ' || consignee_name || ' ' || vessel_name) gin_trgm_ops
+  );

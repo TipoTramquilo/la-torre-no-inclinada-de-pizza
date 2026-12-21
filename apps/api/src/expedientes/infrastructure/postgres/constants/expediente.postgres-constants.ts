@@ -92,10 +92,7 @@ export const EXPEDIENTE_SQL = {
       AND ($3::text IS NULL OR e.status = $3)
       AND (
         $4::text IS NULL
-        OR e.correlative ILIKE '%' || $4 || '%'
-        OR e.master_bl ILIKE '%' || $4 || '%'
-        OR e.consignee_name ILIKE '%' || $4 || '%'
-        OR e.vessel_name ILIKE '%' || $4 || '%'
+        OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
       )
       AND ($5::uuid IS NULL OR e.id < $5)
     GROUP BY e.id
@@ -114,10 +111,7 @@ export const EXPEDIENTE_SQL = {
       AND ($3::text IS NULL OR e.status = $3)
       AND (
         $4::text IS NULL
-        OR e.correlative ILIKE '%' || $4 || '%'
-        OR e.master_bl ILIKE '%' || $4 || '%'
-        OR e.consignee_name ILIKE '%' || $4 || '%'
-        OR e.vessel_name ILIKE '%' || $4 || '%'
+        OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
       )
   `,
   FIND_HOUSE_BLS: `
