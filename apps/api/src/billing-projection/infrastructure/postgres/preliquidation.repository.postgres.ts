@@ -20,7 +20,11 @@ import type {
   TariffRateRecord,
   UpdateTariffRateRecord,
 } from '../../application/ports/i-preliquidation-repository.interface';
-import { PRELIQUIDATION_SQL } from './constants/preliquidation.postgres-constants';
+import {
+  buildCountPreliquidationsSummaryQuery,
+  buildFindAllPreliquidationsQuery,
+  PRELIQUIDATION_SQL,
+} from './constants/preliquidation.postgres-constants';
 
 interface PreliquidationRow {
   id: string;
@@ -169,18 +173,8 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const querySql =
-          filter.sortOrder === 'asc'
-            ? PRELIQUIDATION_SQL.FIND_ALL_ASC
-            : PRELIQUIDATION_SQL.FIND_ALL_DESC;
-        const rowsPromise = this.db.query<PreliquidationRow>(querySql, [
-          filter.warehouseId ?? null,
-          filter.customsAgentId ?? null,
-          filter.status ?? null,
-          filter.search ?? null,
-          filter.cursor ?? null,
-          limit + 1,
-        ]);
+        const rowsQuery = buildFindAllPreliquidationsQuery({ ...filter, limit: limit + 1 });
+        const rowsPromise = this.db.query<PreliquidationRow>(rowsQuery.sql, rowsQuery.params);
 
         const summaryCacheKey =
           !filter.cursor && !filter.status && !filter.search
@@ -188,31 +182,16 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
             : null;
         const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
 
-        const useSimpleSummary = !filter.customsAgentId && !filter.search;
-        const summaryPromise =
-          filter.cursor || cachedSummary
-            ? Promise.resolve(null)
-            : useSimpleSummary
-              ? this.db.query<{
-                  total: number;
-                  issued: number;
-                  settled: number;
-                  total_usd: number;
-                }>(PRELIQUIDATION_SQL.COUNT_SUMMARY_SIMPLE, [
-                  filter.warehouseId ?? null,
-                  filter.status ?? null,
-                ])
-              : this.db.query<{
-                  total: number;
-                  issued: number;
-                  settled: number;
-                  total_usd: number;
-                }>(PRELIQUIDATION_SQL.COUNT_SUMMARY, [
-                  filter.warehouseId ?? null,
-                  filter.customsAgentId ?? null,
-                  filter.status ?? null,
-                  filter.search ?? null,
-                ]);
+        const summaryQuery =
+          filter.cursor || cachedSummary ? null : buildCountPreliquidationsSummaryQuery(filter);
+        const summaryPromise = summaryQuery
+          ? this.db.query<{
+              total: number;
+              issued: number;
+              settled: number;
+              total_usd: number;
+            }>(summaryQuery.sql, summaryQuery.params)
+          : Promise.resolve(null);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
         const hasMore = rowsRes.rows.length > limit;
@@ -256,6 +235,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           preliquidationId,
           paymentReference,
         ]);
+        this.summaryCache.clear();
         return mapRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('markSettled')),

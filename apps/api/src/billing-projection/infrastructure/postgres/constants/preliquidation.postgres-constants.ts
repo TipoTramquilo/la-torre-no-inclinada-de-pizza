@@ -85,110 +85,6 @@ export const PRELIQUIDATION_SQL = {
     INNER JOIN containers c ON c.id = p.container_id
     WHERE p.id = $1
   `,
-  FIND_ALL_DESC: `
-    SELECT
-      p.id,
-      p.warehouse_id,
-      p.container_id,
-      c.siglas AS container_siglas,
-      p.correlative,
-      p.storage_usd::float8 AS storage_usd,
-      p.extra_storage_usd::float8 AS extra_storage_usd,
-      p.services_usd::float8 AS services_usd,
-      p.bolipuertos_usd::float8 AS bolipuertos_usd,
-      p.discount_usd::float8 AS discount_usd,
-      p.total_usd::float8 AS total_usd,
-      p.exchange_rate_bcv::float8 AS exchange_rate_bcv,
-      TO_CHAR(p.exchange_rate_date, 'YYYY-MM-DD') AS exchange_rate_date,
-      p.total_ves::float8 AS total_ves,
-      p.status,
-      p.payment_reference,
-      p.settled_at,
-      p.cancelled_at,
-      p.cancellation_reason,
-      p.created_at,
-      p.updated_at
-    FROM preliquidations p
-    INNER JOIN containers c ON c.id = p.container_id
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-      AND ($3::text IS NULL OR p.status = $3)
-      AND (
-        $4::text IS NULL
-        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
-        OR c.siglas ILIKE '%' || $4 || '%'
-      )
-      AND ($5::uuid IS NULL OR p.id < $5)
-    ORDER BY p.id DESC
-    LIMIT $6
-  `,
-  FIND_ALL_ASC: `
-    SELECT
-      p.id,
-      p.warehouse_id,
-      p.container_id,
-      c.siglas AS container_siglas,
-      p.correlative,
-      p.storage_usd::float8 AS storage_usd,
-      p.extra_storage_usd::float8 AS extra_storage_usd,
-      p.services_usd::float8 AS services_usd,
-      p.bolipuertos_usd::float8 AS bolipuertos_usd,
-      p.discount_usd::float8 AS discount_usd,
-      p.total_usd::float8 AS total_usd,
-      p.exchange_rate_bcv::float8 AS exchange_rate_bcv,
-      TO_CHAR(p.exchange_rate_date, 'YYYY-MM-DD') AS exchange_rate_date,
-      p.total_ves::float8 AS total_ves,
-      p.status,
-      p.payment_reference,
-      p.settled_at,
-      p.cancelled_at,
-      p.cancellation_reason,
-      p.created_at,
-      p.updated_at
-    FROM preliquidations p
-    INNER JOIN containers c ON c.id = p.container_id
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-      AND ($3::text IS NULL OR p.status = $3)
-      AND (
-        $4::text IS NULL
-        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
-        OR c.siglas ILIKE '%' || $4 || '%'
-      )
-      AND ($5::uuid IS NULL OR p.id > $5)
-    ORDER BY p.id ASC
-    LIMIT $6
-  `,
-  COUNT_SUMMARY_SIMPLE: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE p.status = 'ISSUED')::int AS issued,
-      COUNT(*) FILTER (WHERE p.status = 'SETTLED')::int AS settled,
-      COALESCE(SUM(p.total_usd) FILTER (WHERE p.status IN ('ISSUED', 'SETTLED')), 0)::float8 AS total_usd
-    FROM preliquidations p
-    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
-      AND ($2::text IS NULL OR p.status = $2)
-  `,
-  COUNT_SUMMARY: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE p.status = 'ISSUED')::int AS issued,
-      COUNT(*) FILTER (WHERE p.status = 'SETTLED')::int AS settled,
-      COALESCE(SUM(p.total_usd) FILTER (WHERE p.status IN ('ISSUED', 'SETTLED')), 0)::float8 AS total_usd
-    FROM preliquidations p
-    INNER JOIN containers c ON c.id = p.container_id
-    INNER JOIN expedientes e ON e.id = c.expediente_id
-    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-      AND ($3::text IS NULL OR p.status = $3)
-      AND (
-        $4::text IS NULL
-        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
-        OR c.siglas ILIKE '%' || $4 || '%'
-      )
-  `,
   MARK_SETTLED: `
     UPDATE preliquidations
     SET status = 'SETTLED',
@@ -421,3 +317,161 @@ export const PRELIQUIDATION_SQL = {
     LIMIT 25
   `,
 } as const;
+
+export interface PreliquidationsSqlFilter {
+  warehouseId?: string;
+  customsAgentId?: string;
+  status?: string;
+  search?: string;
+  cursor?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+}
+
+function buildPreliquidationsWhere(
+  filter: PreliquidationsSqlFilter,
+  includeCursor: boolean,
+): {
+  whereClause: string;
+  params: unknown[];
+  needsContainerJoin: boolean;
+  needsExpedienteJoin: boolean;
+} {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  const needsExpedienteJoin = Boolean(filter.customsAgentId);
+  const needsContainerJoin = needsExpedienteJoin || Boolean(filter.search);
+
+  if (filter.warehouseId) {
+    params.push(filter.warehouseId);
+    conditions.push(`p.warehouse_id = $${params.length}::uuid`);
+  }
+  if (filter.customsAgentId) {
+    params.push(filter.customsAgentId);
+    conditions.push(`e.customs_agent_id = $${params.length}::uuid`);
+  }
+  if (filter.status) {
+    params.push(filter.status);
+    conditions.push(`p.status = $${params.length}`);
+  }
+  if (filter.search) {
+    params.push(`%${filter.search}%`);
+    const p = `$${params.length}`;
+    conditions.push(
+      `((p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE ${p} OR c.siglas ILIKE ${p})`,
+    );
+  }
+  if (includeCursor && filter.cursor) {
+    params.push(filter.cursor);
+    const op = filter.sortOrder === 'asc' ? '>' : '<';
+    conditions.push(`p.id ${op} $${params.length}::uuid`);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+    needsContainerJoin,
+    needsExpedienteJoin,
+  };
+}
+
+export function buildFindAllPreliquidationsQuery(
+  filter: PreliquidationsSqlFilter & { limit: number },
+): { sql: string; params: unknown[] } {
+  const dir = filter.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const { whereClause, params, needsContainerJoin, needsExpedienteJoin } =
+    buildPreliquidationsWhere(filter, true);
+  params.push(filter.limit);
+  const limitParam = `$${params.length}`;
+
+  const pageJoins = [
+    needsContainerJoin ? 'INNER JOIN containers c ON c.id = p.container_id' : '',
+    needsExpedienteJoin ? 'INNER JOIN expedientes e ON e.id = c.expediente_id' : '',
+  ]
+    .filter(Boolean)
+    .join('\n      ');
+
+  const sql = `
+    WITH page AS (
+      SELECT
+        p.id,
+        p.warehouse_id,
+        p.container_id,
+        p.correlative,
+        p.storage_usd,
+        p.extra_storage_usd,
+        p.services_usd,
+        p.bolipuertos_usd,
+        p.discount_usd,
+        p.total_usd,
+        p.exchange_rate_bcv,
+        p.exchange_rate_date,
+        p.total_ves,
+        p.status,
+        p.payment_reference,
+        p.settled_at,
+        p.cancelled_at,
+        p.cancellation_reason,
+        p.created_at,
+        p.updated_at
+      FROM preliquidations p
+      ${pageJoins}
+      ${whereClause}
+      ORDER BY p.id ${dir}
+      LIMIT ${limitParam}
+    )
+    SELECT
+      p.id,
+      p.warehouse_id,
+      p.container_id,
+      c.siglas AS container_siglas,
+      p.correlative,
+      p.storage_usd::float8 AS storage_usd,
+      p.extra_storage_usd::float8 AS extra_storage_usd,
+      p.services_usd::float8 AS services_usd,
+      p.bolipuertos_usd::float8 AS bolipuertos_usd,
+      p.discount_usd::float8 AS discount_usd,
+      p.total_usd::float8 AS total_usd,
+      p.exchange_rate_bcv::float8 AS exchange_rate_bcv,
+      TO_CHAR(p.exchange_rate_date, 'YYYY-MM-DD') AS exchange_rate_date,
+      p.total_ves::float8 AS total_ves,
+      p.status,
+      p.payment_reference,
+      p.settled_at,
+      p.cancelled_at,
+      p.cancellation_reason,
+      p.created_at,
+      p.updated_at
+    FROM page p
+    INNER JOIN containers c ON c.id = p.container_id
+    ORDER BY p.id ${dir}
+  `;
+
+  return { sql, params };
+}
+
+export function buildCountPreliquidationsSummaryQuery(filter: PreliquidationsSqlFilter): {
+  sql: string;
+  params: unknown[];
+} {
+  const { whereClause, params, needsContainerJoin, needsExpedienteJoin } =
+    buildPreliquidationsWhere(filter, false);
+  const joins = [
+    needsContainerJoin ? 'INNER JOIN containers c ON c.id = p.container_id' : '',
+    needsExpedienteJoin ? 'INNER JOIN expedientes e ON e.id = c.expediente_id' : '',
+  ]
+    .filter(Boolean)
+    .join('\n    ');
+
+  const sql = `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE p.status = 'ISSUED')::int AS issued,
+      COUNT(*) FILTER (WHERE p.status = 'SETTLED')::int AS settled,
+      COALESCE(SUM(p.total_usd) FILTER (WHERE p.status IN ('ISSUED', 'SETTLED')), 0)::float8 AS total_usd
+    FROM preliquidations p
+    ${joins}
+    ${whereClause}
+  `;
+  return { sql, params };
+}
