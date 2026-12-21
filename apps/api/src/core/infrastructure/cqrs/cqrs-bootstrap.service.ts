@@ -227,18 +227,21 @@ export class CqrsBootstrapService implements OnModuleInit {
         .replace('Command', '');
 
       const startTime = Date.now();
-      const startStore = RequestContext.get();
-      const startDbMs = startStore?.dbMs ?? 0;
-      const startDbQueries = startStore?.dbQueries ?? 0;
+      const startTiming = RequestContext.getDbTiming();
 
       const buildTimingMeta = (duration: number) => {
-        const endStore = RequestContext.get();
-        const dbMs = Math.round(((endStore?.dbMs ?? startDbMs) - startDbMs) * 10) / 10;
-        const dbQueries = (endStore?.dbQueries ?? startDbQueries) - startDbQueries;
-        const appMs = Math.max(0, Math.round((duration - dbMs) * 10) / 10);
+        const endTiming = RequestContext.getDbTiming();
+        const dbWallMs = Math.min(
+          duration,
+          Math.round((endTiming.dbWallMs - startTiming.dbWallMs) * 10) / 10,
+        );
+        const dbSumMs = Math.round((endTiming.dbSumMs - startTiming.dbSumMs) * 10) / 10;
+        const dbQueries = endTiming.dbQueries - startTiming.dbQueries;
+        const appMs = Math.max(0, Math.round((duration - dbWallMs) * 10) / 10);
         return {
           duration_ms: duration,
-          db_ms: dbMs,
+          db_wall_ms: dbWallMs,
+          db_sum_ms: dbSumMs,
           app_ms: appMs,
           db_queries: dbQueries,
         };

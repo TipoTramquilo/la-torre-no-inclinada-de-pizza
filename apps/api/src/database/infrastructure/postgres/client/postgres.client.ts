@@ -23,10 +23,11 @@ export class PostgresClient implements OnApplicationShutdown {
     params?: readonly unknown[],
   ): Promise<QueryResult<T>> {
     const start = performance.now();
+    RequestContext.startDbQuery();
     try {
       return await this.getPool().query<T>(text, params as unknown[]);
     } finally {
-      RequestContext.recordDbQuery(performance.now() - start);
+      RequestContext.endDbQuery(performance.now() - start);
     }
   }
 
