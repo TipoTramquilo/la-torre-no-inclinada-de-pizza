@@ -206,7 +206,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         carrierName: newCarrierName.trim(),
         truckPlate: newTruckPlate.trim().toUpperCase(),
         driverName: newDriverName.trim(),
-        origin: newOrigin === '__OTHER_AGD__' ? customAgdOrigin.trim() || 'Otro AGD' : newOrigin,
+        origin:
+          newOrigin === '__OTHER_AGD__' ? customAgdOrigin.trim() || 'Almacén Externo' : newOrigin,
         scheduledAt: new Date(newScheduledAt).toISOString(),
         agreedCostUsd: Number(newAgreedCostUsd) || 0,
       }),
@@ -868,7 +869,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                             label: 'Bolipuertos — Puerto de La Guaira',
                           },
                         ]),
-                    { value: '__OTHER_AGD__', label: 'Otro AGD (especificar nombre)' },
+                    { value: '__OTHER_AGD__', label: 'Almacén Externo (especificar nombre)' },
                   ]}
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
@@ -877,7 +878,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               {newOrigin === '__OTHER_AGD__' && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
-                    Nombre del otro AGD
+                    Nombre del Almacén Externo
                   </label>
                   <input
                     required
