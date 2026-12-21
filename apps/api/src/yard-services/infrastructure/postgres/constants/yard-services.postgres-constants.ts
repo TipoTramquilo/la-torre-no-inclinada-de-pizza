@@ -90,7 +90,26 @@ export const YARD_SERVICES_SQL = {
         OR c.siglas ILIKE '%' || $3 || '%'
         OR s.service_name ILIKE '%' || $3 || '%'
       )
-    ORDER BY s.created_at DESC
+      AND ($4::uuid IS NULL OR s.id < $4)
+    ORDER BY s.id DESC
+    LIMIT $5
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE s.status <> 'SIGNED')::int AS pending,
+      COUNT(*) FILTER (WHERE s.status = 'SIGNED')::int AS signed,
+      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS total_usd
+    FROM service_sheets s
+    INNER JOIN containers c ON c.id = s.container_id
+    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
+      AND ($2::text IS NULL OR s.status = $2)
+      AND (
+        $3::text IS NULL
+        OR s.sheet_number ILIKE '%' || $3 || '%'
+        OR c.siglas ILIKE '%' || $3 || '%'
+        OR s.service_name ILIKE '%' || $3 || '%'
+      )
   `,
   SIGN_SHEET: `
     UPDATE service_sheets

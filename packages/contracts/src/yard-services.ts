@@ -26,6 +26,21 @@ export interface ServiceSheetContract {
   updatedAt: string;
 }
 
+export interface ServiceSheetsPageSummaryContract {
+  total: number;
+  pending: number;
+  signed: number;
+  totalUsd: number;
+}
+
+export interface ServiceSheetsPageContract {
+  items: ServiceSheetContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  summary?: ServiceSheetsPageSummaryContract;
+}
+
 export interface SealingActContract {
   id: string;
   warehouseId: string;

@@ -36,7 +36,8 @@ export const AUDIT_LOG_SQL = {
     WHERE ($1::uuid IS NULL OR warehouse_id = $1)
       AND ($2::text IS NULL OR resource_type = $2)
       AND ($3::text IS NULL OR action = $3)
-    ORDER BY occurred_at DESC
-    LIMIT $4
+      AND ($4::uuid IS NULL OR id < $4)
+    ORDER BY id DESC
+    LIMIT $5
   `,
 } as const;

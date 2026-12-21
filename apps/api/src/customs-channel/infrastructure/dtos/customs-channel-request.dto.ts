@@ -21,6 +21,8 @@ export type CreatePositioningBatchRequestDTO = z.infer<typeof CreatePositioningB
 
 export const GetPositioningBatchesSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  cursor: z.uuid().optional(),
 });
 
 export type GetPositioningBatchesDTO = z.infer<typeof GetPositioningBatchesSchema>;

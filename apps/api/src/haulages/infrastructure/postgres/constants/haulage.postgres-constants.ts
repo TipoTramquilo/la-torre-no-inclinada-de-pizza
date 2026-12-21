@@ -81,7 +81,29 @@ export const HAULAGE_SQL = {
         OR h.driver_name ILIKE '%' || $4 || '%'
         OR h.carrier_name ILIKE '%' || $4 || '%'
       )
-    ORDER BY h.created_at DESC
+      AND ($5::uuid IS NULL OR h.id < $5)
+    ORDER BY h.id DESC
+    LIMIT $6
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
+      COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
+    FROM haulages h
+    INNER JOIN containers c ON c.id = h.container_id
+    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
+      AND ($2::text IS NULL OR h.carrier_type = $2)
+      AND ($3::text IS NULL OR h.status = $3)
+      AND (
+        $4::text IS NULL
+        OR c.siglas ILIKE '%' || $4 || '%'
+        OR h.truck_plate ILIKE '%' || $4 || '%'
+        OR h.driver_name ILIKE '%' || $4 || '%'
+        OR h.carrier_name ILIKE '%' || $4 || '%'
+      )
   `,
   ADVANCE_MILESTONE: `
     UPDATE haulages

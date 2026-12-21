@@ -2,11 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type {
-  ServiceProviderType,
-  ServiceSheetStatus,
-  SignatureRole,
-} from '@almacen/contracts';
+import type { ServiceProviderType, ServiceSheetStatus, SignatureRole } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   CreateSealingActRecord,
@@ -15,6 +11,7 @@ import type {
   ListServiceSheetsFilter,
   SealingActRecord,
   ServiceSheetRecord,
+  ServiceSheetsPageResult,
 } from '../../application/ports/i-yard-services-repository.interface';
 import { YARD_SERVICES_SQL } from './constants/yard-services.postgres-constants';
 
@@ -97,7 +94,9 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
     );
   }
 
-  public findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>> {
+  public findServiceSheetById(
+    id: string,
+  ): Promise<Either<ErrorData, ServiceSheetRecord | undefined>> {
     return Either.tryCatchAsync(
       async () => {
         const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [id]);
@@ -109,15 +108,55 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
 
   public findAllServiceSheets(
     filter: ListServiceSheetsFilter,
-  ): Promise<Either<ErrorData, ServiceSheetRecord[]>> {
+  ): Promise<Either<ErrorData, ServiceSheetsPageResult>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_ALL_SHEETS, [
+        const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
+        const includeSummary = !filter.cursor;
+        const baseParams = [
           filter.warehouseId ?? null,
           filter.status ?? null,
           filter.search ?? null,
+        ];
+
+        const [pageRes, summaryRes] = await Promise.all([
+          this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_ALL_SHEETS, [
+            ...baseParams,
+            filter.cursor ?? null,
+            limit + 1,
+          ]),
+          includeSummary
+            ? this.db.query<{
+                total: number;
+                pending: number;
+                signed: number;
+                total_usd: number;
+              }>(YARD_SERVICES_SQL.COUNT_SUMMARY, baseParams)
+            : Promise.resolve(null),
         ]);
-        return res.rows.map(mapSheetRow);
+
+        const hasMore = pageRes.rows.length > limit;
+        const pageRows = hasMore ? pageRes.rows.slice(0, limit) : pageRes.rows;
+        const items = pageRows.map(mapSheetRow);
+        const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
+        const s = summaryRes?.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          limit,
+          ...(includeSummary
+            ? {
+                summary: {
+                  total: s?.total ?? 0,
+                  pending: s?.pending ?? 0,
+                  signed: s?.signed ?? 0,
+                  totalUsd: s?.total_usd ?? 0,
+                },
+              }
+            : {}),
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAllServiceSheets')),
     );

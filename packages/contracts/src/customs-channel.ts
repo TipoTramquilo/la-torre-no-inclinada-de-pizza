@@ -29,3 +29,17 @@ export interface PositioningBatchContract {
   notInYard: number;
   createdAt: string;
 }
+
+export interface PositioningBatchesPageSummaryContract {
+  totalBatches: number;
+  totalMatched: number;
+  totalNotInYard: number;
+}
+
+export interface PositioningBatchesPageContract {
+  items: PositioningBatchContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  summary?: PositioningBatchesPageSummaryContract;
+}

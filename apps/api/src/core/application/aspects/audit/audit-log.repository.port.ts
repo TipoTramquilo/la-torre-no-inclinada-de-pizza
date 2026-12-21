@@ -25,6 +25,14 @@ export interface ListAuditLogsFilter {
   resourceType?: string;
   action?: string;
   limit?: number;
+  cursor?: string;
+}
+
+export interface AuditLogsPageResult {
+  items: AuditLogEntry[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
 }
 
 /**
@@ -33,5 +41,5 @@ export interface ListAuditLogsFilter {
  */
 export interface IAuditLogRepository {
   record(entry: AuditLogEntry): Promise<Either<ErrorData, void>>;
-  findRecent?(filter: ListAuditLogsFilter): Promise<Either<ErrorData, AuditLogEntry[]>>;
+  findRecent?(filter: ListAuditLogsFilter): Promise<Either<ErrorData, AuditLogsPageResult>>;
 }

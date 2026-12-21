@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import type { AuditLogContract } from '@almacen/contracts';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { AuditLogsPageContract } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+
+const PAGE_SIZE = 20;
 
 const RESOURCE_FILTER_LABELS: Record<string, string> = {
   ALL: 'Todos',
@@ -16,19 +19,28 @@ const RESOURCE_FILTER_LABELS: Record<string, string> = {
 
 export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [resourceFilter, setResourceFilter] = useState('ALL');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const currentCursor = cursorStack.at(-1);
 
   const logsQuery = useQuery({
-    queryKey: ['audit-logs', resourceFilter],
+    queryKey: ['audit-logs', resourceFilter, currentCursor ?? 'first'],
     queryFn: ({ signal }) => {
-      const qs =
-        resourceFilter === 'ALL' ? '' : `?resourceType=${encodeURIComponent(resourceFilter)}`;
-      return apiClient.get<AuditLogContract[]>(`/audit-logs${qs}`, signal);
+      const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
+      if (resourceFilter !== 'ALL') params.set('resourceType', resourceFilter);
+      if (currentCursor) params.set('cursor', currentCursor);
+      return apiClient.get<AuditLogsPageContract>(`/audit-logs?${params.toString()}`, signal);
     },
+    placeholderData: keepPreviousData,
     enabled: isAuthenticated,
     retry: false,
   });
 
-  const logs = logsQuery.data ?? [];
+  const page = logsQuery.data;
+  const logs = page?.items ?? [];
+  const pageNumber = cursorStack.length + 1;
+  const rangeStart = logs.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
+  const rangeEnd = cursorStack.length * PAGE_SIZE + logs.length;
 
   return (
     <section className="rounded-card border border-hairline bg-card p-4">
@@ -47,6 +59,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
               type="button"
               onClick={() => {
                 setResourceFilter(type);
+                setCursorStack([]);
               }}
               className={`rounded-chip border px-2.5 py-1 text-[11px] font-semibold ${
                 resourceFilter === type
@@ -117,6 +130,43 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {isAuthenticated && logs.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+          <span className="tabular-nums">
+            Mostrando <strong className="text-t1">{rangeStart}</strong>–
+            <strong className="text-t1">{rangeEnd}</strong> · Página{' '}
+            <strong className="text-t1">{pageNumber}</strong>
+            {logsQuery.isFetching ? ' · Actualizando...' : ''}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={cursorStack.length === 0 || logsQuery.isFetching}
+              onClick={() => {
+                setCursorStack((prev) => prev.slice(0, -1));
+              }}
+              className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Anterior</span>
+            </button>
+            <button
+              type="button"
+              disabled={!page?.hasMore || !page.nextCursor || logsQuery.isFetching}
+              onClick={() => {
+                if (page?.nextCursor) {
+                  setCursorStack((prev) => [...prev, page.nextCursor as string]);
+                }
+              }}
+              className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+            >
+              <span>Siguiente</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </section>

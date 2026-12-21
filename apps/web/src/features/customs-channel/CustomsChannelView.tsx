@@ -1,23 +1,49 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PositioningBatchContract } from '@almacen/contracts';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type {
+  PositioningBatchContract,
+  PositioningBatchesPageContract,
+  PositioningBatchesPageSummaryContract,
+} from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
-import { TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
+
+const PAGE_SIZE = 20;
 
 export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();
   const [scheduledFor, setScheduledFor] = useState(() => new Date().toISOString().slice(0, 10));
   const [rawSiglas, setRawSiglas] = useState('');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const [cachedSummary, setCachedSummary] = useState<
+    PositioningBatchesPageSummaryContract | undefined
+  >(undefined);
+  const currentCursor = cursorStack.at(-1);
 
   const batchesQuery = useQuery({
-    queryKey: ['customs-channel', 'positioning'],
-    queryFn: ({ signal }) =>
-      apiClient.get<PositioningBatchContract[]>('/customs-channel/positioning', signal),
+    queryKey: ['customs-channel', 'positioning', currentCursor ?? 'first'],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
+      if (currentCursor) params.set('cursor', currentCursor);
+      return apiClient.get<PositioningBatchesPageContract>(
+        `/customs-channel/positioning?${params.toString()}`,
+        signal,
+      );
+    },
+    placeholderData: keepPreviousData,
     enabled: isAuthenticated,
     retry: false,
   });
+
+  useEffect(() => {
+    if (batchesQuery.data?.summary) {
+      setCachedSummary(batchesQuery.data.summary);
+    }
+  }, [batchesQuery.data?.summary]);
 
   const createBatchMutation = useMutation({
     mutationFn: (payload: { scheduledFor: string; siglasList: string[] }) =>
@@ -27,14 +53,21 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
         siglasList: payload.siglasList,
       }),
     onSuccess: () => {
+      setCursorStack([]);
       void qc.invalidateQueries({ queryKey: ['customs-channel', 'positioning'] });
       setRawSiglas('');
     },
   });
 
-  const batches = batchesQuery.data ?? [];
-  const totalMatched = batches.reduce((acc, b) => acc + b.matchedInYard, 0);
-  const totalNotInYard = batches.reduce((acc, b) => acc + b.notInYard, 0);
+  const page = batchesQuery.data;
+  const batches = page?.items ?? [];
+  const summary = page?.summary ?? cachedSummary;
+  const totalBatches = summary?.totalBatches ?? batches.length;
+  const totalMatched = summary?.totalMatched ?? 0;
+  const totalNotInYard = summary?.totalNotInYard ?? 0;
+  const pageNumber = cursorStack.length + 1;
+  const rangeStart = batches.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
+  const rangeEnd = cursorStack.length * PAGE_SIZE + batches.length;
 
   const handleCrossList = () => {
     const siglasList = rawSiglas
@@ -50,23 +83,35 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-3">
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Lotes de Posicionamiento</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(batches.length)}
-          </strong>
+          {batchesQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(totalBatches)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Cruces diarios SENIAT</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Ubicados en Patio</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(totalMatched)}
-          </strong>
+          {batchesQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(totalMatched)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Listos para lista de trabajo</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">No Encontrados en Patio</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(totalNotInYard)}
-          </strong>
+          {batchesQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(totalNotInYard)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Pendientes por arribo o verificación</span>
         </div>
       </section>
@@ -173,6 +218,44 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {isAuthenticated && batches.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+              <span className="tabular-nums">
+                Mostrando <strong className="text-t1">{rangeStart}</strong>–
+                <strong className="text-t1">{rangeEnd}</strong> de{' '}
+                <strong className="text-t1">{formatInt(totalBatches)}</strong> · Página{' '}
+                <strong className="text-t1">{pageNumber}</strong>
+                {batchesQuery.isFetching ? ' · Actualizando...' : ''}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={cursorStack.length === 0 || batchesQuery.isFetching}
+                  onClick={() => {
+                    setCursorStack((prev) => prev.slice(0, -1));
+                  }}
+                  className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Anterior</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!page?.hasMore || !page.nextCursor || batchesQuery.isFetching}
+                  onClick={() => {
+                    if (page?.nextCursor) {
+                      setCursorStack((prev) => [...prev, page.nextCursor as string]);
+                    }
+                  }}
+                  className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                >
+                  <span>Siguiente</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </section>

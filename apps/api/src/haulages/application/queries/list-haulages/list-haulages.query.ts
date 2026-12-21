@@ -6,6 +6,8 @@ export interface ListHaulagesProps {
   carrierType?: CarrierType;
   status?: HaulageStatus;
   search?: string;
+  limit?: number;
+  cursor?: string;
 }
 
 export class ListHaulagesQuery implements IQuery {
@@ -13,6 +15,8 @@ export class ListHaulagesQuery implements IQuery {
   public readonly carrierType?: CarrierType;
   public readonly status?: HaulageStatus;
   public readonly search?: string;
+  public readonly limit: number;
+  public readonly cursor?: string;
 
   public constructor(props: ListHaulagesProps = {}) {
     this.warehouseId = props.warehouseId;
@@ -20,6 +24,8 @@ export class ListHaulagesQuery implements IQuery {
     this.status = props.status;
     const trimmed = props.search?.trim();
     this.search = trimmed && trimmed.length > 0 ? trimmed : undefined;
+    this.limit = props.limit ?? 20;
+    this.cursor = props.cursor;
     Object.freeze(this);
   }
 }

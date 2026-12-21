@@ -23,10 +23,10 @@ import { CreateServiceSheetCommand } from '../../application/commands/create-ser
 import { SignServiceSheetCommand } from '../../application/commands/sign-service-sheet/sign-service-sheet.command';
 import { CreateSealingActCommand } from '../../application/commands/create-sealing-act/create-sealing-act.command';
 import { ListServiceSheetsQuery } from '../../application/queries/list-service-sheets/list-service-sheets.query';
+import type { ServiceSheetsPageContract } from '@almacen/contracts';
 import type {
   CreateSealingActResponse,
   CreateServiceSheetResponse,
-  ServiceSheetReadModel,
   SignServiceSheetResponse,
 } from '../../application/dtos/queries/service-sheet.read-model.dto';
 import {
@@ -55,12 +55,14 @@ export class YardServicesController {
   @Get('sheets')
   public listSheets(
     @ZodQuery(GetServiceSheetsSchema) query: GetServiceSheetsDTO,
-  ): Promise<Either<ErrorData, ServiceSheetReadModel[]>> {
-    return this.queryBus.execute<ListServiceSheetsQuery, ServiceSheetReadModel[]>(
+  ): Promise<Either<ErrorData, ServiceSheetsPageContract>> {
+    return this.queryBus.execute<ListServiceSheetsQuery, ServiceSheetsPageContract>(
       new ListServiceSheetsQuery({
         warehouseId: query.warehouseId,
         status: query.status,
         search: query.search,
+        limit: query.limit,
+        cursor: query.cursor,
       }),
     );
   }

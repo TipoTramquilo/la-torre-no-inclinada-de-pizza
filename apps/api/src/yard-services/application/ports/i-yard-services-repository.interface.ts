@@ -2,6 +2,7 @@ import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
 import type {
   ServiceProviderType,
+  ServiceSheetsPageSummaryContract,
   ServiceSheetStatus,
   SignatureRole,
 } from '@almacen/contracts';
@@ -59,12 +60,26 @@ export interface ListServiceSheetsFilter {
   warehouseId?: string;
   status?: ServiceSheetStatus;
   search?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export interface ServiceSheetsPageResult {
+  items: ServiceSheetRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  summary?: ServiceSheetsPageSummaryContract;
 }
 
 export interface IYardServicesRepository {
-  createServiceSheet(record: CreateServiceSheetRecord): Promise<Either<ErrorData, ServiceSheetRecord>>;
+  createServiceSheet(
+    record: CreateServiceSheetRecord,
+  ): Promise<Either<ErrorData, ServiceSheetRecord>>;
   findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>>;
-  findAllServiceSheets(filter: ListServiceSheetsFilter): Promise<Either<ErrorData, ServiceSheetRecord[]>>;
+  findAllServiceSheets(
+    filter: ListServiceSheetsFilter,
+  ): Promise<Either<ErrorData, ServiceSheetsPageResult>>;
   signServiceSheet(
     sheetId: string,
     role: SignatureRole,

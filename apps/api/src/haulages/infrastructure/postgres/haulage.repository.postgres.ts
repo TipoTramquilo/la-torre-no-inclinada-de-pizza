@@ -7,6 +7,7 @@ import { PostgresClient } from '../../../database/infrastructure/postgres/client
 import type {
   CreateHaulageRecord,
   HaulageRecord,
+  HaulagesPageResult,
   IHaulageRepository,
   ListHaulagesFilter,
 } from '../../application/ports/i-haulage-repository.interface';
@@ -89,16 +90,58 @@ export class PostgresHaulageRepository implements IHaulageRepository {
     );
   }
 
-  public findAll(filter: ListHaulagesFilter): Promise<Either<ErrorData, HaulageRecord[]>> {
+  public findAll(filter: ListHaulagesFilter): Promise<Either<ErrorData, HaulagesPageResult>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<HaulageRow>(HAULAGE_SQL.FIND_ALL, [
+        const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
+        const includeSummary = !filter.cursor;
+        const baseParams = [
           filter.warehouseId ?? null,
           filter.carrierType ?? null,
           filter.status ?? null,
           filter.search ?? null,
+        ];
+
+        const [pageRes, summaryRes] = await Promise.all([
+          this.db.query<HaulageRow>(HAULAGE_SQL.FIND_ALL, [
+            ...baseParams,
+            filter.cursor ?? null,
+            limit + 1,
+          ]),
+          includeSummary
+            ? this.db.query<{
+                total: number;
+                active: number;
+                own: number;
+                third_party: number;
+                third_party_usd: number;
+              }>(HAULAGE_SQL.COUNT_SUMMARY, baseParams)
+            : Promise.resolve(null),
         ]);
-        return res.rows.map(mapHaulageRow);
+
+        const hasMore = pageRes.rows.length > limit;
+        const pageRows = hasMore ? pageRes.rows.slice(0, limit) : pageRes.rows;
+        const items = pageRows.map(mapHaulageRow);
+        const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
+        const s = summaryRes?.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          limit,
+          ...(includeSummary
+            ? {
+                summary: {
+                  total: s?.total ?? 0,
+                  active: s?.active ?? 0,
+                  own: s?.own ?? 0,
+                  thirdParty: s?.third_party ?? 0,
+                  thirdPartyUsd: s?.third_party_usd ?? 0,
+                },
+              }
+            : {}),
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
     );

@@ -1,6 +1,11 @@
 import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
-import type { CarrierType, HaulageMilestone, HaulageStatus } from '@almacen/contracts';
+import type {
+  CarrierType,
+  HaulageMilestone,
+  HaulagesPageSummaryContract,
+  HaulageStatus,
+} from '@almacen/contracts';
 
 export interface HaulageRecord {
   id: string;
@@ -37,12 +42,22 @@ export interface ListHaulagesFilter {
   carrierType?: CarrierType;
   status?: HaulageStatus;
   search?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export interface HaulagesPageResult {
+  items: HaulageRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  summary?: HaulagesPageSummaryContract;
 }
 
 export interface IHaulageRepository {
   create(record: CreateHaulageRecord): Promise<Either<ErrorData, HaulageRecord>>;
   findById(id: string): Promise<Either<ErrorData, HaulageRecord | undefined>>;
-  findAll(filter: ListHaulagesFilter): Promise<Either<ErrorData, HaulageRecord[]>>;
+  findAll(filter: ListHaulagesFilter): Promise<Either<ErrorData, HaulagesPageResult>>;
   advanceMilestone(
     haulageId: string,
     milestone: HaulageMilestone,

@@ -22,10 +22,10 @@ import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest
 import { CreateHaulageCommand } from '../../application/commands/create-haulage/create-haulage.command';
 import { AdvanceHaulageMilestoneCommand } from '../../application/commands/advance-haulage-milestone/advance-haulage-milestone.command';
 import { ListHaulagesQuery } from '../../application/queries/list-haulages/list-haulages.query';
+import type { HaulagesPageContract } from '@almacen/contracts';
 import type {
   AdvanceHaulageMilestoneResponse,
   CreateHaulageResponse,
-  HaulageReadModel,
 } from '../../application/dtos/queries/haulage.read-model.dto';
 import {
   AdvanceHaulageMilestoneRequestSchema,
@@ -51,13 +51,15 @@ export class HaulagesController {
   @Get()
   public list(
     @ZodQuery(GetHaulagesSchema) query: GetHaulagesDTO,
-  ): Promise<Either<ErrorData, HaulageReadModel[]>> {
-    return this.queryBus.execute<ListHaulagesQuery, HaulageReadModel[]>(
+  ): Promise<Either<ErrorData, HaulagesPageContract>> {
+    return this.queryBus.execute<ListHaulagesQuery, HaulagesPageContract>(
       new ListHaulagesQuery({
         warehouseId: query.warehouseId,
         carrierType: query.carrierType,
         status: query.status,
         search: query.search,
+        limit: query.limit,
+        cursor: query.cursor,
       }),
     );
   }

@@ -11,12 +11,7 @@ export const HAULAGE_STATUSES = [
 
 export type HaulageStatus = (typeof HAULAGE_STATUSES)[number];
 
-export const HAULAGE_MILESTONES = [
-  'DEPARTED',
-  'LOADED',
-  'RETURNING',
-  'ARRIVED_AT_YARD',
-] as const;
+export const HAULAGE_MILESTONES = ['DEPARTED', 'LOADED', 'RETURNING', 'ARRIVED_AT_YARD'] as const;
 
 export type HaulageMilestone = (typeof HAULAGE_MILESTONES)[number];
 
@@ -37,4 +32,20 @@ export interface HaulageContract {
   arrivedAtYardAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface HaulagesPageSummaryContract {
+  total: number;
+  active: number;
+  own: number;
+  thirdParty: number;
+  thirdPartyUsd: number;
+}
+
+export interface HaulagesPageContract {
+  items: HaulageContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+  summary?: HaulagesPageSummaryContract;
 }

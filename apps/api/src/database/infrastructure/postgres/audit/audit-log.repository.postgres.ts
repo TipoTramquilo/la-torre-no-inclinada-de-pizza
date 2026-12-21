@@ -5,6 +5,7 @@ import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } fro
 import type {
   AuditActorType,
   AuditLogEntry,
+  AuditLogsPageResult,
   AuditOutcome,
   IAuditLogRepository,
   ListAuditLogsFilter,
@@ -51,7 +52,7 @@ export class PostgresAuditLogRepository implements IAuditLogRepository {
     );
   }
 
-  public findRecent(filter: ListAuditLogsFilter): Promise<Either<ErrorData, AuditLogEntry[]>> {
+  public findRecent(filter: ListAuditLogsFilter): Promise<Either<ErrorData, AuditLogsPageResult>> {
     const ctx: IDatabaseErrorContext = {
       databaseType: DatabaseType.POSTGRES,
       adapterName: 'PostgresAuditLogRepository',
@@ -60,7 +61,7 @@ export class PostgresAuditLogRepository implements IAuditLogRepository {
       module: 'database',
     };
 
-    const limit = Math.min(Math.max(filter.limit ?? 50, 1), 200);
+    const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
 
     return Either.tryCatchAsync(
       async () => {
@@ -82,10 +83,13 @@ export class PostgresAuditLogRepository implements IAuditLogRepository {
           filter.warehouseId ?? null,
           filter.resourceType ?? null,
           filter.action ?? null,
-          limit,
+          filter.cursor ?? null,
+          limit + 1,
         ]);
 
-        return res.rows.map((r) => ({
+        const hasMore = res.rows.length > limit;
+        const pageRows = hasMore ? res.rows.slice(0, limit) : res.rows;
+        const items = pageRows.map((r) => ({
           id: r.id,
           occurredAt: new Date(r.occurred_at),
           warehouseId: r.warehouse_id,
@@ -100,6 +104,9 @@ export class PostgresAuditLogRepository implements IAuditLogRepository {
           correlationId: r.correlation_id,
           payload: r.payload ?? {},
         }));
+        const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
+
+        return { items, nextCursor, hasMore, limit };
       },
       (error) => this.pgErrorMapper.toErrorData(error, ctx),
     );

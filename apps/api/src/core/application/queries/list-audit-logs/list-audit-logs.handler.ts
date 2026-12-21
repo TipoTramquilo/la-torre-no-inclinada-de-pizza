@@ -7,7 +7,7 @@ import { Log } from '@core/application/aspects/log/log.decorator';
 import { Authorize } from '@core/application/aspects/auth/authorize.decorator';
 import { APPLICATION_CORE_TOKENS } from '@core/application/dependency-tokens/core.tokens';
 import type { IAuditLogRepository } from '@core/application/aspects/audit/audit-log.repository.port';
-import type { AuditLogContract } from '@almacen/contracts';
+import type { AuditLogsPageContract } from '@almacen/contracts';
 import { AdminOrManagementAuthorizer } from '../../../../auth/application/authorizers/admin-or-management.authorizer';
 import { ListAuditLogsQuery } from './list-audit-logs.query';
 
@@ -15,15 +15,20 @@ import { ListAuditLogsQuery } from './list-audit-logs.query';
 @Log()
 @Authorize(AdminOrManagementAuthorizer)
 @QueryHandler(ListAuditLogsQuery)
-export class ListAuditLogsHandler implements IQueryHandler<ListAuditLogsQuery, AuditLogContract[]> {
+export class ListAuditLogsHandler implements IQueryHandler<
+  ListAuditLogsQuery,
+  AuditLogsPageContract
+> {
   public constructor(
     @Inject(APPLICATION_CORE_TOKENS.AUDIT.REPOSITORY)
     private readonly auditRepository: IAuditLogRepository,
   ) {}
 
-  public async execute(query: ListAuditLogsQuery): Promise<Either<ErrorData, AuditLogContract[]>> {
+  public async execute(
+    query: ListAuditLogsQuery,
+  ): Promise<Either<ErrorData, AuditLogsPageContract>> {
     if (!this.auditRepository.findRecent) {
-      return Either.right([]);
+      return Either.right({ items: [], nextCursor: null, hasMore: false, limit: query.limit });
     }
 
     const loaded = await this.auditRepository.findRecent({
@@ -31,12 +36,14 @@ export class ListAuditLogsHandler implements IQueryHandler<ListAuditLogsQuery, A
       resourceType: query.resourceType,
       action: query.action,
       limit: query.limit,
+      cursor: query.cursor,
     });
 
     if (loaded.isLeft()) return Either.left(loaded.getLeft());
+    const page = loaded.getRight();
 
-    return Either.right(
-      loaded.getRight().map((entry) => ({
+    return Either.right({
+      items: page.items.map((entry) => ({
         id: entry.id,
         occurredAt: entry.occurredAt.toISOString(),
         warehouseId: entry.warehouseId,
@@ -50,6 +57,9 @@ export class ListAuditLogsHandler implements IQueryHandler<ListAuditLogsQuery, A
         errorCode: entry.errorCode,
         correlationId: entry.correlationId,
       })),
-    );
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+      limit: page.limit,
+    });
   }
 }

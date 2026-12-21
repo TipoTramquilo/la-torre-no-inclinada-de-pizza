@@ -12,3 +12,10 @@ export interface AuditLogContract {
   errorCode: string | null;
   correlationId: string | null;
 }
+
+export interface AuditLogsPageContract {
+  items: AuditLogContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+}

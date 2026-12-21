@@ -11,6 +11,7 @@ import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/a
 import type {
   AssignCustomsChannelResultContract,
   PositioningBatchContract,
+  PositioningBatchesPageContract,
 } from '@almacen/contracts';
 import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import {
@@ -56,9 +57,13 @@ export class CustomsChannelController {
   @Get('positioning')
   public listPositioningBatches(
     @ZodQuery(GetPositioningBatchesSchema) query: GetPositioningBatchesDTO,
-  ): Promise<Either<ErrorData, PositioningBatchContract[]>> {
-    return this.queryBus.execute<ListPositioningBatchesQuery, PositioningBatchContract[]>(
-      new ListPositioningBatchesQuery(query.warehouseId),
+  ): Promise<Either<ErrorData, PositioningBatchesPageContract>> {
+    return this.queryBus.execute<ListPositioningBatchesQuery, PositioningBatchesPageContract>(
+      new ListPositioningBatchesQuery({
+        warehouseId: query.warehouseId,
+        limit: query.limit,
+        cursor: query.cursor,
+      }),
     );
   }
 

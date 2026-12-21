@@ -22,7 +22,7 @@ import type {
   AuthUserContract,
   ContainersPageContract,
   ExpedientesPageContract,
-  HaulageContract,
+  HaulagesPageContract,
   LoginResponseContract,
   PreliquidationsPageContract,
   UserRole,
@@ -148,8 +148,8 @@ export function App() {
   });
 
   const overviewHaulages = useQuery({
-    queryKey: ['haulages', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<HaulageContract[]>('/haulages', signal),
+    queryKey: ['haulages', 'overview'],
+    queryFn: ({ signal }) => apiClient.get<HaulagesPageContract>('/haulages?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     retry: false,
   });
@@ -216,9 +216,7 @@ export function App() {
   const activeItem = navItems.find((item) => item.id === resolvedNav) ?? navItems[0];
 
   const inYardCount = overviewContainers.data?.summary?.inYard ?? 0;
-  const activeHaulagesCount = (overviewHaulages.data ?? []).filter(
-    (h) => h.status !== 'ARRIVED_AT_YARD',
-  ).length;
+  const activeHaulagesCount = overviewHaulages.data?.summary?.active ?? 0;
   const openExpedientesCount =
     (overviewExpedientes.data?.summary?.open ?? 0) +
     (overviewExpedientes.data?.summary?.seniatSubmitted ?? 0);

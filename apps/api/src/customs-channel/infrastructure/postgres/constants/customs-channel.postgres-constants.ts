@@ -29,19 +29,40 @@ export const CUSTOMS_CHANNEL_SQL = {
     VALUES ($1, $2, $3, $4, $5, $6)
   `,
   LIST_BATCHES: `
+    WITH page AS (
+      SELECT
+        id,
+        warehouse_id,
+        TO_CHAR(scheduled_for, 'YYYY-MM-DD') AS scheduled_for,
+        source_file_name,
+        created_at
+      FROM positioning_batches
+      WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+        AND ($2::uuid IS NULL OR id < $2)
+      ORDER BY id DESC
+      LIMIT $3
+    )
     SELECT
-      b.id,
-      b.warehouse_id,
-      TO_CHAR(b.scheduled_for, 'YYYY-MM-DD') AS scheduled_for,
-      b.source_file_name,
+      p.id,
+      p.warehouse_id,
+      p.scheduled_for,
+      p.source_file_name,
       COUNT(i.id)::int AS total_requested,
       COUNT(i.id) FILTER (WHERE i.match_status = 'MATCHED_IN_YARD')::int AS matched_in_yard,
       COUNT(i.id) FILTER (WHERE i.match_status = 'NOT_IN_YARD')::int AS not_in_yard,
-      b.created_at
+      p.created_at
+    FROM page p
+    LEFT JOIN positioning_items i ON i.batch_id = p.id
+    GROUP BY p.id, p.warehouse_id, p.scheduled_for, p.source_file_name, p.created_at
+    ORDER BY p.id DESC
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      (SELECT COUNT(*)::int FROM positioning_batches b WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)) AS total_batches,
+      COUNT(i.id) FILTER (WHERE i.match_status = 'MATCHED_IN_YARD')::int AS total_matched,
+      COUNT(i.id) FILTER (WHERE i.match_status = 'NOT_IN_YARD')::int AS total_not_in_yard
     FROM positioning_batches b
     LEFT JOIN positioning_items i ON i.batch_id = b.id
     WHERE ($1::uuid IS NULL OR b.warehouse_id = $1)
-    GROUP BY b.id
-    ORDER BY b.scheduled_for DESC, b.created_at DESC
   `,
 } as const;

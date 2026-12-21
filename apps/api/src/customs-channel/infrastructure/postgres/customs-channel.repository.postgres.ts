@@ -8,6 +8,8 @@ import type {
   ContainerChannelState,
   CreatePositioningBatchInput,
   ICustomsChannelRepository,
+  ListPositioningBatchesFilter,
+  PositioningBatchesPageResult,
   PositioningBatchRecord,
 } from '../../application/ports/i-customs-channel-repository.interface';
 import { CUSTOMS_CHANNEL_SQL } from './constants/customs-channel.postgres-constants';
@@ -154,14 +156,32 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
   }
 
   public listPositioningBatches(
-    warehouseId?: string,
-  ): Promise<Either<ErrorData, PositioningBatchRecord[]>> {
+    filter: ListPositioningBatchesFilter,
+  ): Promise<Either<ErrorData, PositioningBatchesPageResult>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<BatchRow>(CUSTOMS_CHANNEL_SQL.LIST_BATCHES, [
-          warehouseId ?? null,
+        const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
+        const includeSummary = !filter.cursor;
+        const wh = filter.warehouseId ?? null;
+
+        const [pageRes, summaryRes] = await Promise.all([
+          this.db.query<BatchRow>(CUSTOMS_CHANNEL_SQL.LIST_BATCHES, [
+            wh,
+            filter.cursor ?? null,
+            limit + 1,
+          ]),
+          includeSummary
+            ? this.db.query<{
+                total_batches: number;
+                total_matched: number;
+                total_not_in_yard: number;
+              }>(CUSTOMS_CHANNEL_SQL.COUNT_SUMMARY, [wh])
+            : Promise.resolve(null),
         ]);
-        return res.rows.map((r) => ({
+
+        const hasMore = pageRes.rows.length > limit;
+        const pageRows = hasMore ? pageRes.rows.slice(0, limit) : pageRes.rows;
+        const items = pageRows.map((r) => ({
           id: r.id,
           warehouseId: r.warehouse_id,
           scheduledFor: r.scheduled_for,
@@ -171,6 +191,24 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
           notInYard: r.not_in_yard,
           createdAt: new Date(r.created_at),
         }));
+        const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
+        const s = summaryRes?.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          limit,
+          ...(includeSummary
+            ? {
+                summary: {
+                  totalBatches: s?.total_batches ?? 0,
+                  totalMatched: s?.total_matched ?? 0,
+                  totalNotInYard: s?.total_not_in_yard ?? 0,
+                },
+              }
+            : {}),
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('listPositioningBatches')),
     );
