@@ -16,8 +16,8 @@
   --t3: #8b8377;
   --t4: #beb6aa;
   --muted: #716a60;
-  --r-shell: 10px;
-  --r-card: 6px;
+  --r-shell: 12px;
+  --r-card: 8px;
   --r-ctrl: 4px;
   --r-chip: 3px;
   --gap: 10px;
@@ -68,4 +68,48 @@ body {
   min-height: 100vh;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Escala proporcional en viewports anchos (100% o menos en pantallas >= 1800px) sin afectar zooms > 100% */
+@media (min-width: 1800px) {
+  html {
+    font-size: clamp(17.5px, 0.96vw, 20px);
+  }
+}
+
+/* Scrollbars y selección acordes a la paleta cálida (modo claro y nocturno) */
+::selection {
+  background: var(--act);
+  color: var(--t1);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline) transparent;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--hairline);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--border);
 }

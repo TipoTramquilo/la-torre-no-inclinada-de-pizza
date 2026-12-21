@@ -6,10 +6,13 @@ import { z } from 'zod';
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Container,
   Plus,
   Search,
   ShieldAlert,
   CheckCircle2,
+  TriangleAlert,
   X,
 } from 'lucide-react';
 import {
@@ -22,25 +25,23 @@ import {
   type ExpedientesPageContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
-import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
 
-const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
+const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string }> = {
   GREEN: {
     label: 'Verde',
-    badge: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-    dot: 'bg-emerald-500',
+    badge: 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
   },
   YELLOW: {
     label: 'Amarillo',
-    badge: 'border-amber-300 bg-amber-50 text-amber-800',
-    dot: 'bg-amber-500',
+    badge: 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
   },
   RED: {
     label: 'Rojo',
-    badge: 'border-red-300 bg-red-50 text-red-800',
-    dot: 'bg-red-500',
+    badge: 'bg-red-100/80 text-red-800 dark:bg-red-950/60 dark:text-red-300',
   },
 };
 
@@ -230,53 +231,43 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* KPI Strip estilo prototipo-almacen-logistico.html */}
-      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-26 flex-col justify-between p-4">
-          <span className="text-[11px] text-muted">En Patio / Reconocimiento</span>
-          {containersQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(inYardCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Inventario físico activo</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
-          <span className="text-[11px] text-muted">Alerta &gt;21 Días</span>
-          {containersQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(over21Count)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Almacenaje adicional activo</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
-          <span className="text-[11px] text-muted">Abandono Legal &gt;35d</span>
-          {containersQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(abandonedCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Cargos adicionales detenidos</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
-          <span className="text-[11px] text-muted">Discrepancias de Precinto</span>
-          {containersQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(discrepancyCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Incidencias registradas en ingreso</span>
-        </div>
-      </section>
+      {/* KPI Strip */}
+      <KpiStrip
+        items={[
+          {
+            id: 'in-yard',
+            label: 'En Patio / Reconocimiento',
+            icon: Container,
+            value: formatInt(inYardCount),
+            caption: 'Inventario físico activo',
+            loading: containersQuery.isLoading,
+          },
+          {
+            id: 'over-21',
+            label: 'Alerta >21 Días',
+            icon: Clock,
+            value: formatInt(over21Count),
+            caption: 'Almacenaje adicional activo',
+            loading: containersQuery.isLoading,
+          },
+          {
+            id: 'abandoned',
+            label: 'Abandono Legal >35d',
+            icon: TriangleAlert,
+            value: formatInt(abandonedCount),
+            caption: 'Cargos adicionales detenidos',
+            loading: containersQuery.isLoading,
+          },
+          {
+            id: 'discrepancies',
+            label: 'Discrepancias de Precinto',
+            icon: ShieldAlert,
+            value: formatInt(discrepancyCount),
+            caption: 'Incidencias registradas en ingreso',
+            loading: containersQuery.isLoading,
+          },
+        ]}
+      />
 
       {/* Tabla principal de Contenedores */}
       <section className="rounded-card border border-hairline bg-card p-4">
@@ -377,14 +368,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
-                  <th className="px-2.5 py-2">Siglas</th>
-                  <th className="px-2.5 py-2">Precinto BL / Físico</th>
-                  <th className="px-2.5 py-2 text-right">Días en Patio</th>
-                  <th className="px-2.5 py-2">Semáforo</th>
-                  <th className="px-2.5 py-2">SIDUNEA</th>
-                  <th className="px-2.5 py-2">Estatus</th>
-                  <th className="px-2.5 py-2 text-right">Acción</th>
+                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-1">Siglas</th>
+                  <th className="px-3 py-2.5">Precinto BL / Físico</th>
+                  <th className="px-3 py-2.5">Días en Patio</th>
+                  <th className="px-3 py-2.5">Semáforo</th>
+                  <th className="px-3 py-2.5">SIDUNEA</th>
+                  <th className="px-3 py-2.5">Estatus</th>
+                  <th className="py-2.5 pr-1 pl-3 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -396,7 +387,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                       key={c.id}
                       className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
                     >
-                      <td className="px-2.5 py-3">
+                      <td className="py-3 pr-3 pl-1">
                         <span className="flex items-center gap-1.5 font-semibold text-t1">
                           {c.siglas}
                           {c.hasDiscrepancy && (
@@ -406,65 +397,58 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           )}
                         </span>
                       </td>
-                      <td className="px-2.5 py-3 text-t2">
+                      <td className="px-3 py-3 text-t2">
                         <span className="block font-medium text-t1">{c.expectedSealCode}</span>
-                        <span className="mt-0.5 block text-[10px] text-muted">
+                        <span className="mt-0.5 block text-[0.625rem] text-muted">
                           Físico: {c.physicalSealCode ?? 'Pendiente'}
                         </span>
                       </td>
-                      <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
+                      <td className="px-3 py-3 font-semibold tabular-nums text-t1">
                         {formatInt(c.daysInYard)}d
                         {c.isOverFreeDays && (
-                          <span className="ml-1.5 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[10px] font-semibold text-t1">
+                          <span className="ml-1.5 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[0.625rem] font-semibold text-t1">
                             &gt;21d
                           </span>
                         )}
                       </td>
-                      <td className="px-2.5 py-3">
-                        <div className="inline-flex items-center gap-1.5">
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              c.customsChannel ? CHANNEL_META[c.customsChannel].dot : 'bg-t3/40'
-                            }`}
-                          />
-                          <select
-                            aria-label={`Semáforo de ${c.siglas}`}
-                            value={c.customsChannel ?? ''}
-                            disabled={channelMutation.isPending}
-                            onChange={(e) => {
-                              const val = e.target.value as CustomsChannel | '';
-                              if (!val) return;
-                              if (c.status !== 'IN_YARD' && c.status !== 'IN_INSPECTION') {
-                                setChannelBlockModal({
-                                  container: c,
-                                  reason:
-                                    c.status === 'LEGAL_ABANDONMENT'
-                                      ? `El contenedor ${c.siglas} se encuentra en Abandono Legal. No es posible asignar ni modificar su semáforo aduanal.`
-                                      : `El contenedor ${c.siglas} tiene estatus "${STATUS_LABELS[c.status]}" y no está en patio. Solo se puede asignar o cambiar el semáforo aduanal cuando el contenedor está En Patio o En Reconocimiento.`,
-                                  canReceiveNow: canReceive,
-                                });
-                                return;
-                              }
-                              channelMutation.mutate({ container: c, channel: val });
-                            }}
-                            className={`h-7 rounded-chip border px-2 text-[10.5px] font-semibold outline-none ${
-                              c.customsChannel
-                                ? CHANNEL_META[c.customsChannel].badge
-                                : 'border-hairline bg-canvas text-muted'
-                            }`}
-                          >
-                            <option value="" disabled>
-                              Sin canal
+                      <td className="px-3 py-3">
+                        <select
+                          aria-label={`Semáforo de ${c.siglas}`}
+                          value={c.customsChannel ?? ''}
+                          disabled={channelMutation.isPending}
+                          onChange={(e) => {
+                            const val = e.target.value as CustomsChannel | '';
+                            if (!val) return;
+                            if (c.status !== 'IN_YARD' && c.status !== 'IN_INSPECTION') {
+                              setChannelBlockModal({
+                                container: c,
+                                reason:
+                                  c.status === 'LEGAL_ABANDONMENT'
+                                    ? `El contenedor ${c.siglas} se encuentra en Abandono Legal. No es posible asignar ni modificar su semáforo aduanal.`
+                                    : `El contenedor ${c.siglas} tiene estatus "${STATUS_LABELS[c.status]}" y no está en patio. Solo se puede asignar o cambiar el semáforo aduanal cuando el contenedor está En Patio o En Reconocimiento.`,
+                                canReceiveNow: canReceive,
+                              });
+                              return;
+                            }
+                            channelMutation.mutate({ container: c, channel: val });
+                          }}
+                          className={`h-7 cursor-pointer rounded-chip border-0 px-2 text-[0.65625rem] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-t1 ${
+                            c.customsChannel
+                              ? CHANNEL_META[c.customsChannel].badge
+                              : 'bg-sub text-muted'
+                          }`}
+                        >
+                          <option value="" disabled className="bg-card text-muted">
+                            Sin canal
+                          </option>
+                          {CUSTOMS_CHANNELS.map((ch) => (
+                            <option key={ch} value={ch} className="bg-card text-t1">
+                              {CHANNEL_META[ch].label}
                             </option>
-                            {CUSTOMS_CHANNELS.map((ch) => (
-                              <option key={ch} value={ch}>
-                                {CHANNEL_META[ch].label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                          ))}
+                        </select>
                       </td>
-                      <td className="px-2.5 py-3 text-t2">
+                      <td className="px-3 py-3 text-t2">
                         {c.siduneaReference ? (
                           <span className="inline-flex items-center gap-1 text-t1">
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -474,24 +458,24 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           <span className="text-t3">Pendiente</span>
                         )}
                       </td>
-                      <td className="px-2.5 py-3">
-                        <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1">
+                      <td className="px-3 py-3">
+                        <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1">
                           {STATUS_LABELS[c.status]}
                         </span>
                       </td>
-                      <td className="px-2.5 py-3 text-right">
+                      <td className="py-3 pr-1 pl-3 text-right">
                         {canReceive ? (
                           <button
                             type="button"
                             onClick={() => {
                               openReceiveModal(c);
                             }}
-                            className="inline-flex min-h-8.5 items-center rounded-ctrl border border-t1 bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90"
+                            className="inline-flex min-h-8.5 items-center rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90"
                           >
                             Ingresar a Patio
                           </button>
                         ) : (
-                          <span className="text-[11px] text-muted">—</span>
+                          <span className="text-[0.6875rem] text-muted">—</span>
                         )}
                       </td>
                     </tr>
@@ -503,7 +487,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
         )}
 
         {totalCount > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
             <span>
               Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
               <strong className="text-t1">{items.length}</strong> de{' '}
@@ -516,7 +500,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -529,7 +513,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                     setCursorStack((prev) => [...prev, page.nextCursor!]);
                   }
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -566,7 +550,9 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
               noValidate
             >
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">Expediente</label>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Expediente
+                </label>
                 <select
                   {...registerForm.register('expedienteId')}
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
@@ -583,14 +569,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   ))}
                 </select>
                 {registerForm.formState.errors.expedienteId && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {registerForm.formState.errors.expedienteId.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Siglas del contenedor
                 </label>
                 <input
@@ -599,14 +585,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
                 />
                 {registerForm.formState.errors.siglas && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {registerForm.formState.errors.siglas.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Precinto en BL (origen)
                 </label>
                 <input
@@ -615,14 +601,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {registerForm.formState.errors.expectedSealCode && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {registerForm.formState.errors.expectedSealCode.message}
                   </p>
                 )}
               </div>
 
               {registerMutation.isError && (
-                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
                   {registerMutation.error instanceof ApiProblemError
                     ? registerMutation.error.detail
                     : 'No fue posible registrar el contenedor.'}
@@ -661,7 +647,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 <h3 className="text-sm font-semibold text-t1">
                   Recepción en Patio · {receivingContainer.siglas}
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-[0.6875rem] text-muted">
                   Precinto esperado en BL: {receivingContainer.expectedSealCode}
                 </p>
               </div>
@@ -684,7 +670,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
               noValidate
             >
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Siglas observadas físicamente
                 </label>
                 <input
@@ -692,12 +678,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-11 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {errors.observedSiglas && (
-                  <p className="mt-0.5 text-[11px] text-red-700">{errors.observedSiglas.message}</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    {errors.observedSiglas.message}
+                  </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Precinto físico verificado
                 </label>
                 <input
@@ -705,14 +693,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-11 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {errors.observedSealCode && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {errors.observedSealCode.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Observaciones (obligatorio si hay discrepancia)
                 </label>
                 <input
@@ -723,7 +711,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
               </div>
 
               {receiveMutation.isError && (
-                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
                   {receiveMutation.error instanceof ApiProblemError
                     ? receiveMutation.error.detail
                     : 'No fue posible registrar el ingreso a patio.'}

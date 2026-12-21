@@ -93,7 +93,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       noValidate
     >
       <div>
-        <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-semibold text-t2">
+        <label
+          htmlFor="login-email"
+          className="mb-1.5 block text-[0.6875rem] font-semibold text-t2"
+        >
           Correo electrónico
         </label>
         <div className="relative">
@@ -107,11 +110,16 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
           />
         </div>
-        {errors.email && <p className="mt-1 text-[11px] text-red-700">{errors.email.message}</p>}
+        {errors.email && (
+          <p className="mt-1 text-[0.6875rem] text-red-700">{errors.email.message}</p>
+        )}
       </div>
 
       <div>
-        <label htmlFor="login-password" className="mb-1.5 block text-[11px] font-semibold text-t2">
+        <label
+          htmlFor="login-password"
+          className="mb-1.5 block text-[0.6875rem] font-semibold text-t2"
+        >
           Contraseña
         </label>
         <div className="relative">
@@ -137,12 +145,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           </button>
         </div>
         {errors.password && (
-          <p className="mt-1 text-[11px] text-red-700">{errors.password.message}</p>
+          <p className="mt-1 text-[0.6875rem] text-red-700">{errors.password.message}</p>
         )}
       </div>
 
       {loginMutation.isError && (
-        <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+        <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
           {loginMutation.error instanceof ApiProblemError
             ? loginMutation.error.detail
             : 'No fue posible conectar con el servidor.'}

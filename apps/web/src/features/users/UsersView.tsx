@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Search, X } from 'lucide-react';
+import { Briefcase, Building2, Plus, Search, UserCheck, Users, X } from 'lucide-react';
 import {
   USER_ROLES,
   type AuthUserContract,
@@ -11,6 +11,7 @@ import {
   type WarehouseContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
+import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
@@ -108,36 +109,38 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
-      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-26 flex-col justify-between p-4">
-          <span className="text-[11px] text-muted">Total Usuarios</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(allUsers.length)}
-          </strong>
-          <span className="text-[10.5px] text-t3">Cuentas registradas</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
-          <span className="text-[11px] text-muted">Personal Interno</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(internalCount)}
-          </strong>
-          <span className="text-[10.5px] text-t3">Empresa y operación</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
-          <span className="text-[11px] text-muted">Agentes Aduanales</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(agentsCount)}
-          </strong>
-          <span className="text-[10.5px] text-t3">Portal externo</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
-          <span className="text-[11px] text-muted">Activos</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(activeCount)}
-          </strong>
-          <span className="text-[10.5px] text-t3">Con acceso habilitado</span>
-        </div>
-      </section>
+      <KpiStrip
+        items={[
+          {
+            id: 'total-users',
+            label: 'Total Usuarios',
+            icon: Users,
+            value: formatInt(allUsers.length),
+            caption: 'Cuentas registradas',
+          },
+          {
+            id: 'internal',
+            label: 'Personal Interno',
+            icon: Briefcase,
+            value: formatInt(internalCount),
+            caption: 'Empresa y operación',
+          },
+          {
+            id: 'agents',
+            label: 'Agentes Aduanales',
+            icon: Building2,
+            value: formatInt(agentsCount),
+            caption: 'Portal externo',
+          },
+          {
+            id: 'active',
+            label: 'Activos',
+            icon: UserCheck,
+            value: formatInt(activeCount),
+            caption: 'Con acceso habilitado',
+          },
+        ]}
+      />
 
       {/* Tabla de Usuarios */}
       <section className="rounded-card border border-hairline bg-card p-4">
@@ -162,7 +165,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               onChange={(e) => {
                 setRoleFilter(e.target.value as UserRole | 'ALL');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1"
+              className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1"
             >
               <option value="ALL">Todos los roles</option>
               {USER_ROLES.map((r) => (
@@ -201,11 +204,11 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
-                  <th className="px-2.5 py-2">Nombre / Correo</th>
-                  <th className="px-2.5 py-2">Rol</th>
-                  <th className="px-2.5 py-2">Sede asignada</th>
-                  <th className="px-2.5 py-2">Estado</th>
+                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="w-[34%] py-2.5 pr-3 pl-1">Nombre / Correo</th>
+                  <th className="w-[22%] px-3 py-2.5">Rol</th>
+                  <th className="w-[28%] px-3 py-2.5">Sede asignada</th>
+                  <th className="w-[16%] py-2.5 pr-1 pl-3 text-right">Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,22 +217,22 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                     key={u.id}
                     className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
                   >
-                    <td className="px-2.5 py-3">
+                    <td className="py-3 pr-3 pl-1">
                       <span className="block font-semibold text-t1">{u.fullName}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted">{u.email}</span>
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">{u.email}</span>
                     </td>
-                    <td className="px-2.5 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1">
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1">
                         {ROLE_LABELS[u.role]}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-t2">
+                    <td className="px-3 py-3 text-t2">
                       {u.warehouseId
                         ? (warehouseById.get(u.warehouseId) ?? u.warehouseId)
                         : 'Global / Sin sede'}
                     </td>
-                    <td className="px-2.5 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                    <td className="py-3 pr-1 pl-3 text-right">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
                         {u.isActive ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
@@ -268,7 +271,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               noValidate
             >
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Nombre completo
                 </label>
                 <input
@@ -277,14 +280,14 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.fullName && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {form.formState.errors.fullName.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Correo electrónico
                 </label>
                 <input
@@ -294,14 +297,14 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.email && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {form.formState.errors.email.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Contraseña inicial (mín. 8 caracteres)
                 </label>
                 <input
@@ -311,7 +314,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.password && (
-                  <p className="mt-0.5 text-[11px] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {form.formState.errors.password.message}
                   </p>
                 )}
@@ -319,7 +322,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">Rol</label>
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Rol</label>
                   <select
                     {...form.register('role')}
                     className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
@@ -333,7 +336,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Sede asignada
                   </label>
                   <select
@@ -351,7 +354,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               </div>
 
               {createMutation.isError && (
-                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
                   {createMutation.error instanceof ApiProblemError
                     ? createMutation.error.detail
                     : 'No fue posible crear el usuario.'}

@@ -8,7 +8,11 @@ import {
   ChevronRight,
   Download,
   Eye,
+  FileCheck2,
   FileText,
+  FolderKanban,
+  FolderOpen,
+  Layers,
   ListChecks,
   Plus,
   Printer,
@@ -44,7 +48,8 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
 };
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
-import { KpiValueSkeleton, ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
 const STATUS_LABELS: Record<ExpedienteStatus, string> = {
@@ -326,53 +331,43 @@ export function ExpedientesView({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* KPI Strip estilo prototipo-almacen-logistico.html */}
-      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-26 flex-col justify-between p-4">
-          <span className="text-[11px] text-muted">Total Expedientes</span>
-          {expedientesQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(totalCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Sede activa</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
-          <span className="text-[11px] text-muted">Abiertos</span>
-          {expedientesQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(openCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Pendientes de trámite SENIAT</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
-          <span className="text-[11px] text-muted">Trámite SENIAT</span>
-          {expedientesQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(seniatCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Con correlativo sellado</span>
-        </div>
-        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
-          <span className="text-[11px] text-muted">Carga Consolidada</span>
-          {expedientesQuery.isLoading ? (
-            <KpiValueSkeleton />
-          ) : (
-            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {formatInt(consolidatedCount)}
-            </strong>
-          )}
-          <span className="text-[10.5px] text-t3">Múltiples consignatarios</span>
-        </div>
-      </section>
+      {/* KPI Strip */}
+      <KpiStrip
+        items={[
+          {
+            id: 'total',
+            label: 'Total Expedientes',
+            icon: FolderKanban,
+            value: formatInt(totalCount),
+            caption: 'Sede activa',
+            loading: expedientesQuery.isLoading,
+          },
+          {
+            id: 'open',
+            label: 'Abiertos',
+            icon: FolderOpen,
+            value: formatInt(openCount),
+            caption: 'Pendientes de trámite SENIAT',
+            loading: expedientesQuery.isLoading,
+          },
+          {
+            id: 'seniat',
+            label: 'Trámite SENIAT',
+            icon: FileCheck2,
+            value: formatInt(seniatCount),
+            caption: 'Con correlativo sellado',
+            loading: expedientesQuery.isLoading,
+          },
+          {
+            id: 'consolidated',
+            label: 'Carga Consolidada',
+            icon: Layers,
+            value: formatInt(consolidatedCount),
+            caption: 'Múltiples consignatarios',
+            loading: expedientesQuery.isLoading,
+          },
+        ]}
+      />
 
       {/* Tabla principal de Expedientes */}
       <section className="rounded-card border border-hairline bg-card p-4">
@@ -471,14 +466,14 @@ export function ExpedientesView({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
-                  <th className="px-2.5 py-2">Correlativo / BL</th>
-                  <th className="px-2.5 py-2">Buque / Viaje</th>
-                  <th className="px-2.5 py-2">Consignatario</th>
-                  <th className="px-2.5 py-2">Modalidad / Carga</th>
-                  <th className="px-2.5 py-2">Trámite SENIAT</th>
-                  <th className="px-2.5 py-2">Estatus</th>
-                  <th className="px-2.5 py-2 text-right">Detalle</th>
+                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-1">Correlativo / BL</th>
+                  <th className="px-3 py-2.5">Buque / Viaje</th>
+                  <th className="px-3 py-2.5">Consignatario</th>
+                  <th className="px-3 py-2.5">Modalidad / Carga</th>
+                  <th className="px-3 py-2.5">Trámite SENIAT</th>
+                  <th className="px-3 py-2.5">Estatus</th>
+                  <th className="py-2.5 pr-1 pl-3 text-right">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -490,39 +485,41 @@ export function ExpedientesView({
                     }}
                     className="cursor-pointer border-b border-hairline last:border-b-0 hover:bg-sub/40"
                   >
-                    <td className="px-2.5 py-3">
+                    <td className="py-3 pr-3 pl-1">
                       <span className="block font-semibold text-t1">{exp.correlative}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted">{exp.masterBl}</span>
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                        {exp.masterBl}
+                      </span>
                     </td>
-                    <td className="px-2.5 py-3 text-t2">
+                    <td className="px-3 py-3 text-t2">
                       <span className="block font-medium text-t1">{exp.vesselName}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted">
+                      <span className="mt-0.5 block text-[0.625rem] text-muted">
                         Viaje {exp.voyageNumber} · {exp.shippingLine}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-t2">{exp.consigneeName}</td>
-                    <td className="px-2.5 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[10px] font-semibold text-t2">
+                    <td className="px-3 py-3 text-t2">{exp.consigneeName}</td>
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[0.625rem] font-semibold text-t2">
                         {MODALITY_LABELS[exp.entryModality]} · {CARGO_LABELS[exp.cargoType]}
                         {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-t2">
+                    <td className="px-3 py-3 text-t2">
                       {exp.seniatRequestNumber ?? <span className="text-t3">Pendiente</span>}
                     </td>
-                    <td className="px-2.5 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1">
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1">
                         {STATUS_LABELS[exp.status]}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-right">
+                    <td className="py-3 pr-1 pl-3 text-right">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedExpedienteId(exp.id);
                         }}
-                        className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[10px] font-semibold text-t1 hover:bg-sub"
+                        className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
                       >
                         <Eye className="h-3 w-3" />
                         <span>Ver</span>
@@ -536,7 +533,7 @@ export function ExpedientesView({
         )}
 
         {totalCount > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
             <span>
               Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
               <strong className="text-t1">{items.length}</strong> de{' '}
@@ -549,7 +546,7 @@ export function ExpedientesView({
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -562,7 +559,7 @@ export function ExpedientesView({
                     setCursorStack((prev) => [...prev, page.nextCursor!]);
                   }
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -597,57 +594,65 @@ export function ExpedientesView({
               noValidate
             >
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">Número de BL</label>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Número de BL
+                </label>
                 <input
                   {...register('masterBl')}
                   placeholder="MSCU12345678"
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.masterBl && (
-                  <p className="mt-0.5 text-[11px] text-red-700">{errors.masterBl.message}</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">{errors.masterBl.message}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">Buque</label>
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Buque</label>
                   <input
                     {...register('vesselName')}
                     placeholder="MSC ANNA"
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                   />
                   {errors.vesselName && (
-                    <p className="mt-0.5 text-[11px] text-red-700">{errors.vesselName.message}</p>
+                    <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                      {errors.vesselName.message}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">Viaje</label>
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Viaje</label>
                   <input
                     {...register('voyageNumber')}
                     placeholder="V420"
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                   />
                   {errors.voyageNumber && (
-                    <p className="mt-0.5 text-[11px] text-red-700">{errors.voyageNumber.message}</p>
+                    <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                      {errors.voyageNumber.message}
+                    </p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">Naviera</label>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Naviera</label>
                 <input
                   {...register('shippingLine')}
                   placeholder="MSC Venezuela"
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.shippingLine && (
-                  <p className="mt-0.5 text-[11px] text-red-700">{errors.shippingLine.message}</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    {errors.shippingLine.message}
+                  </p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Modalidad de ingreso
                   </label>
                   <select
@@ -659,7 +664,7 @@ export function ExpedientesView({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Tipo de carga
                   </label>
                   <select
@@ -674,7 +679,7 @@ export function ExpedientesView({
 
               {!defaultWarehouseId && warehouses.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Sede / Almacén
                   </label>
                   <select
@@ -692,7 +697,7 @@ export function ExpedientesView({
               )}
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                   Consignatario principal
                 </label>
                 <input
@@ -701,12 +706,14 @@ export function ExpedientesView({
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.consigneeName && (
-                  <p className="mt-0.5 text-[11px] text-red-700">{errors.consigneeName.message}</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    {errors.consigneeName.message}
+                  </p>
                 )}
               </div>
 
               {createMutation.isError && (
-                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
                   {createMutation.error instanceof ApiProblemError
                     ? createMutation.error.detail
                     : 'No fue posible crear el expediente.'}
@@ -755,7 +762,7 @@ export function ExpedientesView({
                   {detailQuery.data?.correlative ?? 'Cargando expediente...'}
                 </h3>
                 {detailQuery.data && (
-                  <p className="mt-0.5 text-[11px] text-muted">
+                  <p className="mt-0.5 text-[0.6875rem] text-muted">
                     BL: {detailQuery.data.masterBl} ·{' '}
                     {MODALITY_LABELS[detailQuery.data.entryModality]} ·{' '}
                     {CARGO_LABELS[detailQuery.data.cargoType]}
@@ -785,37 +792,37 @@ export function ExpedientesView({
               <>
                 <div className="grid grid-cols-2 gap-3 rounded-ctrl border border-hairline bg-canvas p-3 text-xs sm:grid-cols-3">
                   <div>
-                    <span className="block text-[10px] text-muted">Consignatario</span>
+                    <span className="block text-[0.625rem] text-muted">Consignatario</span>
                     <strong className="font-semibold text-t1">
                       {detailQuery.data.consigneeName}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Buque / Viaje</span>
+                    <span className="block text-[0.625rem] text-muted">Buque / Viaje</span>
                     <strong className="font-semibold text-t1">
                       {detailQuery.data.vesselName} ({detailQuery.data.voyageNumber})
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Naviera</span>
+                    <span className="block text-[0.625rem] text-muted">Naviera</span>
                     <strong className="font-semibold text-t1">
                       {detailQuery.data.shippingLine}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Estatus</span>
-                    <span className="mt-0.5 inline-flex rounded-chip bg-act px-2 py-0.5 text-[10px] font-semibold text-t1">
+                    <span className="block text-[0.625rem] text-muted">Estatus</span>
+                    <span className="mt-0.5 inline-flex rounded-chip bg-act px-2 py-0.5 text-[0.625rem] font-semibold text-t1">
                       {STATUS_LABELS[detailQuery.data.status]}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Trámite SENIAT</span>
+                    <span className="block text-[0.625rem] text-muted">Trámite SENIAT</span>
                     <strong className="font-semibold text-t1">
                       {detailQuery.data.seniatRequestNumber ?? 'Pendiente'}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Creado</span>
+                    <span className="block text-[0.625rem] text-muted">Creado</span>
                     <strong className="font-semibold text-t1">
                       {new Date(detailQuery.data.createdAt).toLocaleDateString('es-VE')}
                     </strong>
@@ -841,11 +848,11 @@ export function ExpedientesView({
                         >
                           <div>
                             <strong className="font-semibold text-t1">{c.siglas}</strong>
-                            <span className="ml-2 text-[11px] text-muted">
+                            <span className="ml-2 text-[0.6875rem] text-muted">
                               Precinto: {c.expectedSealCode}
                             </span>
                           </div>
-                          <span className="rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                          <span className="rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
                             {CONTAINER_STATUS_LABELS[c.status]}
                           </span>
                         </div>
@@ -868,7 +875,7 @@ export function ExpedientesView({
                         onChange={(e) => {
                           setDocKind(e.target.value as DocumentKind);
                         }}
-                        className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2 text-[11px] text-t1"
+                        className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2 text-[0.6875rem] text-t1"
                       >
                         {(Object.keys(DOCUMENT_KIND_LABELS) as DocumentKind[]).map((kind) => (
                           <option key={kind} value={kind}>
@@ -877,7 +884,7 @@ export function ExpedientesView({
                         ))}
                       </select>
 
-                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90">
+                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90">
                         <Upload className="h-3.5 w-3.5" />
                         <span>
                           {uploadAttachmentMutation.isPending ? 'Subiendo...' : 'Subir archivo'}
@@ -904,7 +911,7 @@ export function ExpedientesView({
                   </div>
 
                   {uploadError && (
-                    <p className="mb-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+                    <p className="mb-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[0.6875rem] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
                       {uploadError}
                     </p>
                   )}
@@ -929,13 +936,13 @@ export function ExpedientesView({
                               <strong className="block truncate font-semibold text-t1">
                                 {att.fileName}
                               </strong>
-                              <span className="block text-[10px] text-muted">
+                              <span className="block text-[0.625rem] text-muted">
                                 {DOCUMENT_KIND_LABELS[att.documentKind] ?? att.documentKind} ·{' '}
                                 {Math.max(1, Math.round(att.sizeBytes / 1024))} KB
                               </span>
                             </div>
                           </div>
-                          <span className="shrink-0 text-[10px] text-muted">
+                          <span className="shrink-0 text-[0.625rem] text-muted">
                             {new Date(att.createdAt).toLocaleDateString('es-VE')}
                           </span>
                         </div>
@@ -957,10 +964,12 @@ export function ExpedientesView({
                         >
                           <div>
                             <strong className="font-semibold text-t1">{hbl.houseBlNumber}</strong>
-                            <span className="ml-2 text-[11px] text-muted">{hbl.consigneeName}</span>
+                            <span className="ml-2 text-[0.6875rem] text-muted">
+                              {hbl.consigneeName}
+                            </span>
                           </div>
                           {hbl.description && (
-                            <span className="text-[11px] text-t2">{hbl.description}</span>
+                            <span className="text-[0.6875rem] text-t2">{hbl.description}</span>
                           )}
                         </div>
                       ))}
