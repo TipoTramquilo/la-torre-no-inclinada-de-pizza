@@ -112,8 +112,12 @@ function SessionBootSkeleton() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 150);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      setVisible(true);
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, []);
 
   if (!visible) {
