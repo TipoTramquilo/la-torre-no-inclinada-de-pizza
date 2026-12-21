@@ -44,40 +44,6 @@ function MicrosoftIcon() {
   );
 }
 
-const FALLING_BEAMS = [
-  { left: '7%', height: 110, duration: '4.6s', delay: '-1.2s' },
-  { left: '16%', height: 150, duration: '5.8s', delay: '-3.4s' },
-  { left: '26%', height: 95, duration: '4.1s', delay: '-0.6s' },
-  { left: '38%', height: 135, duration: '6.2s', delay: '-4.8s' },
-  { left: '51%', height: 120, duration: '5.1s', delay: '-2.1s' },
-  { left: '64%', height: 160, duration: '5.5s', delay: '-3.9s' },
-  { left: '76%', height: 105, duration: '4.4s', delay: '-1.7s' },
-  { left: '85%', height: 145, duration: '6.0s', delay: '-5.1s' },
-  { left: '93%', height: 115, duration: '4.9s', delay: '-2.8s' },
-] as const;
-
-function FallingBeams() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden opacity-60 dark:opacity-90"
-    >
-      {FALLING_BEAMS.map((beam) => (
-        <span
-          key={beam.left}
-          className="login-beam"
-          style={{
-            left: beam.left,
-            height: `${beam.height}px`,
-            animationDuration: beam.duration,
-            animationDelay: beam.delay,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function LoginScreen({
   nightMode,
   oauthError,
@@ -87,14 +53,12 @@ export function LoginScreen({
   const apiBase = getApiBaseUrl();
 
   return (
-    <div className="bg-dots relative flex min-h-screen items-center justify-center overflow-hidden bg-stage p-4 text-t1 sm:p-6">
-      <FallingBeams />
-
-      <div className="fixed top-4 right-4 z-20">
+    <div className="bg-dots relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
+      <div className="fixed top-4 right-4">
         <ThemeSwitch nightMode={nightMode} onToggle={onToggleNightMode} />
       </div>
 
-      <div className="relative z-10 grid w-full max-w-205 grid-cols-1 overflow-hidden rounded-shell border border-border-strong bg-card shadow-sm md:grid-cols-12">
+      <div className="grid w-full max-w-205 grid-cols-1 overflow-hidden rounded-shell border border-border-strong bg-card shadow-sm md:grid-cols-12">
         {/* Panel fotográfico izquierdo */}
         <div className="relative hidden min-h-120 overflow-hidden bg-t1 md:col-span-5 md:block">
           <img

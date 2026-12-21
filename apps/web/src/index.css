@@ -262,61 +262,6 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
   background-attachment: fixed;
 }
 
-@keyframes login-beam-fall {
-  0% {
-    transform: translate3d(0, -180px, 0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate3d(0, calc(100vh + 180px), 0);
-    opacity: 0;
-  }
-}
-
-.login-beam {
-  position: absolute;
-  top: 0;
-  width: 2px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(59, 130, 246, 0.25) 45%,
-    rgba(96, 165, 250, 0.85) 88%,
-    rgba(255, 255, 255, 0.95) 100%
-  );
-  box-shadow: 0 0 12px 1px rgba(59, 130, 246, 0.45);
-  will-change: transform, opacity;
-  animation-name: login-beam-fall;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  animation-iteration-count: infinite;
-}
-
-.login-beam::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  transform: translateX(-50%);
-  border-radius: 9999px;
-  background: #93c5fd;
-  box-shadow: 0 0 10px 2px rgba(59, 130, 246, 0.85);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-beam {
-    display: none;
-  }
-}
-
 .title-dot-clear {
   background: var(--bg-canvas);
   box-shadow: 0 0 6px 2px var(--bg-canvas);
