@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   FolderOpen,
@@ -21,11 +22,9 @@ import {
 import type {
   AuthUserContract,
   LoginResponseContract,
-  OverviewSummaryContract,
   UserRole,
   WarehouseContract,
 } from '@almacen/contracts';
-import { formatInt } from '@/shared/format/number';
 import {
   apiClient,
   getStoredAccessToken,
@@ -34,46 +33,8 @@ import {
 } from '@/shared/http/http-client';
 import { getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
-import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { LoginScreen } from '@/features/auth/LoginScreen';
-import { TodayPositioningsPanel } from '@/features/customs-channel/TodayPositioningsPanel';
-
-const ExpedientesView = lazy(async () => {
-  const m = await import('@/features/expedientes/ExpedientesView');
-  return { default: m.ExpedientesView };
-});
-const ContainersView = lazy(async () => {
-  const m = await import('@/features/containers/ContainersView');
-  return { default: m.ContainersView };
-});
-const HaulagesView = lazy(async () => {
-  const m = await import('@/features/haulages/HaulagesView');
-  return { default: m.HaulagesView };
-});
-const YardServicesView = lazy(async () => {
-  const m = await import('@/features/yard-services/YardServicesView');
-  return { default: m.YardServicesView };
-});
-const PrivateServicesCatalogView = lazy(async () => {
-  const m = await import('@/features/yard-services/PrivateServicesCatalogView');
-  return { default: m.PrivateServicesCatalogView };
-});
-const BillingProjectionView = lazy(async () => {
-  const m = await import('@/features/billing-projection/BillingProjectionView');
-  return { default: m.BillingProjectionView };
-});
-const CustomsChannelView = lazy(async () => {
-  const m = await import('@/features/customs-channel/CustomsChannelView');
-  return { default: m.CustomsChannelView };
-});
-const AuditLogsView = lazy(async () => {
-  const m = await import('@/features/audit-logs/AuditLogsView');
-  return { default: m.AuditLogsView };
-});
-const UsersView = lazy(async () => {
-  const m = await import('@/features/users/UsersView');
-  return { default: m.UsersView };
-});
+import { AppShellContext } from './app-shell-context';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   CUSTOMS_AGENT: 'Agente Aduanal',
@@ -85,33 +46,31 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 const COMPANY_NAV_ITEMS = [
-  { id: 'overview', label: 'Panel General', icon: LayoutDashboard },
-  { id: 'expedientes', label: 'Expedientes', icon: FolderOpen },
-  { id: 'containers', label: 'Contenedores', icon: Container },
-  { id: 'haulages', label: 'Acarreos', icon: Truck },
-  { id: 'customs-channel', label: 'Posicionamiento', icon: TrafficCone },
-  { id: 'yard-services', label: 'Hoja de Servicios', icon: ClipboardCheck },
-  { id: 'private-services', label: 'Servicios', icon: Settings2 },
-  { id: 'billing', label: 'Preliquidaciones', icon: ReceiptText },
-  { id: 'users', label: 'Usuarios', icon: Users },
-  { id: 'audit-logs', label: 'Auditoría', icon: ShieldCheck },
+  { to: '/', label: 'Panel General', icon: LayoutDashboard, adminOnly: false },
+  { to: '/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: false },
+  { to: '/contenedores', label: 'Contenedores', icon: Container, adminOnly: false },
+  { to: '/acarreos', label: 'Acarreos', icon: Truck, adminOnly: false },
+  { to: '/posicionamiento', label: 'Posicionamiento', icon: TrafficCone, adminOnly: false },
+  { to: '/servicios-patio', label: 'Hoja de Servicios', icon: ClipboardCheck, adminOnly: false },
+  { to: '/catalogo-servicios', label: 'Servicios', icon: Settings2, adminOnly: true },
+  { to: '/preliquidaciones', label: 'Preliquidaciones', icon: ReceiptText, adminOnly: false },
+  { to: '/usuarios', label: 'Usuarios', icon: Users, adminOnly: true },
+  { to: '/auditoria', label: 'Auditoría', icon: ShieldCheck, adminOnly: true },
 ] as const;
 
 const AGENT_NAV_ITEMS = [
-  { id: 'expedientes', label: 'Mis Expedientes', icon: FolderOpen },
-  { id: 'containers', label: 'Mis Contenedores', icon: Container },
-  { id: 'billing', label: 'Preliquidaciones', icon: ReceiptText },
+  { to: '/expedientes', label: 'Mis Expedientes', icon: FolderOpen },
+  { to: '/contenedores', label: 'Mis Contenedores', icon: Container },
+  { to: '/preliquidaciones', label: 'Preliquidaciones', icon: ReceiptText },
 ] as const;
 
 const TABLET_TABS = [
-  { id: 'containers', label: 'Patio', icon: Container },
-  { id: 'haulages', label: 'Acarreos', icon: Truck },
-  { id: 'yard-services', label: 'Servicios', icon: ClipboardCheck },
-  { id: 'customs-channel', label: 'Posic.', icon: TrafficCone },
-  { id: 'expedientes', label: 'Exped.', icon: FolderOpen },
+  { to: '/contenedores', label: 'Patio', icon: Container },
+  { to: '/acarreos', label: 'Acarreos', icon: Truck },
+  { to: '/servicios-patio', label: 'Servicios', icon: ClipboardCheck },
+  { to: '/posicionamiento', label: 'Posic.', icon: TrafficCone },
+  { to: '/expedientes', label: 'Exped.', icon: FolderOpen },
 ] as const;
-
-type NavId = (typeof COMPANY_NAV_ITEMS)[number]['id'];
 
 function consumeOAuthHash(): { oauthError: string | null } {
   if (typeof window === 'undefined' || !window.location.hash) {
@@ -132,8 +91,9 @@ function consumeOAuthHash(): { oauthError: string | null } {
 
 export function App() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [oauthError, setOauthError] = useState<string | null>(() => consumeOAuthHash().oauthError);
-  const [activeNav, setActiveNav] = useState<NavId>('overview');
   const [collapsed, setCollapsed] = useState(false);
   const [nightMode, setNightMode] = useState(false);
   const [tabletMode, setTabletMode] = useState(false);
@@ -144,11 +104,11 @@ export function App() {
     return subscribeUnauthorized(() => {
       setCurrentUser(null);
       setTabletMode(false);
-      setActiveNav('overview');
       setOauthError('Tu sesión ha expirado. Inicia sesión nuevamente.');
       qc.clear();
+      void navigate({ to: '/', replace: true });
     });
-  }, [qc]);
+  }, [qc, navigate]);
 
   const toggleNightMode = () => {
     const next = !nightMode;
@@ -177,22 +137,14 @@ export function App() {
     refetchOnWindowFocus: false,
   });
 
-  const overviewSummary = useQuery({
-    queryKey: ['overview', 'summary'],
-    queryFn: ({ signal }) => apiClient.get<OverviewSummaryContract>('/overview/summary', signal),
-    enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-
   const logoutMutation = useMutation({
     mutationFn: () => apiClient.post<void>('/auth/logout', {}),
     onSettled: () => {
       setStoredAccessToken(null);
       setCurrentUser(null);
       setTabletMode(false);
-      setActiveNav('overview');
       qc.clear();
+      void navigate({ to: '/', replace: true });
     },
   });
 
@@ -200,8 +152,42 @@ export function App() {
     setOauthError(null);
     setCurrentUser(response.user);
     qc.setQueryData(['auth', 'me'], response.user);
-    setActiveNav(response.user.role === 'CUSTOMS_AGENT' ? 'expedientes' : 'overview');
+    void navigate({
+      to: response.user.role === 'CUSTOMS_AGENT' ? '/expedientes' : '/',
+      replace: true,
+    });
   };
+
+  const canManageAdminViews =
+    effectiveUser?.role === 'ADMINISTRATION' ||
+    effectiveUser?.role === 'MANAGEMENT' ||
+    effectiveUser?.role === 'EXECUTIVE';
+
+  const defaultWarehouseId =
+    selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser?.warehouseId ?? '');
+
+  const shellContextValue = useMemo(
+    () => ({
+      isAuthenticated,
+      isCustomsAgent,
+      canManageAdminViews,
+      warehouses: warehousesQuery.data ?? [],
+      warehousesIsError: warehousesQuery.isError,
+      refetchWarehouses: () => {
+        void warehousesQuery.refetch();
+      },
+      selectedWarehouseId,
+      defaultWarehouseId,
+    }),
+    [
+      isAuthenticated,
+      isCustomsAgent,
+      canManageAdminViews,
+      warehousesQuery,
+      selectedWarehouseId,
+      defaultWarehouseId,
+    ],
+  );
 
   // Pantalla de carga mientras valida sesión guardada
   if (hasToken && !effectiveUser && meQuery.isLoading) {
@@ -264,26 +250,11 @@ export function App() {
     );
   }
 
-  const canManageAdminViews =
-    effectiveUser.role === 'ADMINISTRATION' ||
-    effectiveUser.role === 'MANAGEMENT' ||
-    effectiveUser.role === 'EXECUTIVE';
   const navItems = isCustomsAgent
     ? AGENT_NAV_ITEMS
-    : COMPANY_NAV_ITEMS.filter(
-        (item) =>
-          (item.id !== 'audit-logs' && item.id !== 'users' && item.id !== 'private-services') ||
-          canManageAdminViews,
-      );
-  const resolvedNav: NavId = navItems.some((item) => item.id === activeNav)
-    ? activeNav
-    : navItems[0].id;
-  const activeItem = navItems.find((item) => item.id === resolvedNav) ?? navItems[0];
+    : COMPANY_NAV_ITEMS.filter((item) => !item.adminOnly || canManageAdminViews);
 
-  const inYardCount = overviewSummary.data?.inYardContainers ?? 0;
-  const activeHaulagesCount = overviewSummary.data?.activeHaulages ?? 0;
-  const openExpedientesCount = overviewSummary.data?.openExpedientes ?? 0;
-  const pendingPreliquidationsCount = overviewSummary.data?.pendingPreliquidations ?? 0;
+  const activeItem = navItems.find((item) => item.to === pathname) ?? navItems[0];
 
   return (
     <div className="flex min-h-screen bg-canvas text-t1">
@@ -330,14 +301,11 @@ export function App() {
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = item.id === resolvedNav;
+                const isActive = item.to === activeItem.to;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveNav(item.id);
-                    }}
+                  <Link
+                    key={item.to}
+                    to={item.to}
                     title={item.label}
                     className={`flex h-[clamp(1.95rem,5.2dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
                       isActive
@@ -353,7 +321,7 @@ export function App() {
                     >
                       {item.label}
                     </span>
-                  </button>
+                  </Link>
                 );
               })}
             </nav>
@@ -447,8 +415,8 @@ export function App() {
                 onClick={() => {
                   const next = !tabletMode;
                   setTabletMode(next);
-                  if (next && resolvedNav === 'overview') {
-                    setActiveNav('containers');
+                  if (next && pathname === '/') {
+                    void navigate({ to: '/contenedores' });
                   }
                 }}
                 className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
@@ -487,128 +455,17 @@ export function App() {
         </header>
 
         <main className="flex flex-1 flex-col gap-2.5 p-2.5 px-4 pb-20">
-          <Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center py-12 text-xs text-t2">
-                Cargando vista...
-              </div>
-            }
-          >
-            {resolvedNav === 'expedientes' ? (
-              <ExpedientesView
-                isAuthenticated={isAuthenticated}
-                warehouses={warehousesQuery.data ?? []}
-                defaultWarehouseId={
-                  selectedWarehouseId !== ''
-                    ? selectedWarehouseId
-                    : (effectiveUser.warehouseId ?? '')
-                }
-              />
-            ) : resolvedNav === 'containers' ? (
-              <ContainersView isAuthenticated={isAuthenticated} />
-            ) : resolvedNav === 'haulages' ? (
-              <HaulagesView isAuthenticated={isAuthenticated} />
-            ) : resolvedNav === 'customs-channel' ? (
-              <CustomsChannelView isAuthenticated={isAuthenticated} />
-            ) : resolvedNav === 'yard-services' ? (
-              <YardServicesView
-                isAuthenticated={isAuthenticated}
-                defaultWarehouseId={
-                  selectedWarehouseId !== ''
-                    ? selectedWarehouseId
-                    : (effectiveUser.warehouseId ?? '')
-                }
-                canManageCatalog={canManageAdminViews}
-                onOpenCatalogAdmin={() => {
-                  setActiveNav('private-services');
-                }}
-              />
-            ) : resolvedNav === 'private-services' ? (
-              <PrivateServicesCatalogView
-                isAuthenticated={isAuthenticated}
-                warehouses={warehousesQuery.data ?? []}
-                defaultWarehouseId={
-                  selectedWarehouseId !== ''
-                    ? selectedWarehouseId
-                    : (effectiveUser.warehouseId ?? '')
-                }
-              />
-            ) : resolvedNav === 'billing' ? (
-              <BillingProjectionView isAuthenticated={isAuthenticated} />
-            ) : resolvedNav === 'users' ? (
-              <UsersView isAuthenticated={isAuthenticated} />
-            ) : resolvedNav === 'audit-logs' ? (
-              <AuditLogsView isAuthenticated={isAuthenticated} />
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                {(overviewSummary.isError || warehousesQuery.isError) && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
-                  >
-                    <span>
-                      No se pudieron cargar algunos indicadores del panel. Los valores mostrados
-                      pueden estar incompletos.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void overviewSummary.refetch();
-                        void warehousesQuery.refetch();
-                      }}
-                      className="rounded-ctrl border border-red-400/60 bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
-                    >
-                      Reintentar
-                    </button>
-                  </div>
-                )}
-                <KpiStrip
-                  items={[
-                    {
-                      id: 'expedientes',
-                      label: 'Expedientes Activos',
-                      icon: FolderOpen,
-                      value: formatInt(openExpedientesCount),
-                      caption: 'Abiertos y en trámite SENIAT',
-                      loading: overviewSummary.isLoading,
-                    },
-                    {
-                      id: 'containers',
-                      label: 'Contenedores en Patio',
-                      icon: Container,
-                      value: formatInt(inYardCount),
-                      caption: 'Inventario físico actual',
-                      loading: overviewSummary.isLoading,
-                    },
-                    {
-                      id: 'haulages',
-                      label: 'Acarreos en Curso',
-                      icon: Truck,
-                      value: formatInt(activeHaulagesCount),
-                      caption: 'Unidades en tránsito',
-                      loading: overviewSummary.isLoading,
-                    },
-                    {
-                      id: 'billing',
-                      label: 'Preliquidaciones Pendientes',
-                      icon: ReceiptText,
-                      value: formatInt(pendingPreliquidationsCount),
-                      caption: 'Por registrar pago',
-                      loading: overviewSummary.isLoading,
-                    },
-                  ]}
-                />
-
-                <TodayPositioningsPanel
-                  isAuthenticated={isAuthenticated}
-                  warehouseId={selectedWarehouseId !== '' ? selectedWarehouseId : undefined}
-                  onOpenPositioning={() => {
-                    setActiveNav('customs-channel');
-                  }}
-                />
-              </div>
-            )}
-          </Suspense>
+          <AppShellContext.Provider value={shellContextValue}>
+            <Suspense
+              fallback={
+                <div className="flex flex-1 items-center justify-center py-12 text-xs text-t2">
+                  Cargando vista...
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </AppShellContext.Provider>
         </main>
 
         {tabletMode && !isCustomsAgent && (
@@ -618,14 +475,11 @@ export function App() {
           >
             {TABLET_TABS.map((tab) => {
               const Icon = tab.icon;
-              const isActive = resolvedNav === tab.id;
+              const isActive = pathname === tab.to;
               return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveNav(tab.id);
-                  }}
+                <Link
+                  key={tab.to}
+                  to={tab.to}
                   className={`flex h-12 items-center justify-center gap-2 rounded-ctrl border text-xs font-semibold ${
                     isActive
                       ? 'border-t1 bg-t1 text-card'
@@ -634,7 +488,7 @@ export function App() {
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">{tab.label}</span>
-                </button>
+                </Link>
               );
             })}
           </nav>
