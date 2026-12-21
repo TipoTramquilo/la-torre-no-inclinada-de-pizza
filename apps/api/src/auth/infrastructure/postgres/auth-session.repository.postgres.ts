@@ -33,6 +33,7 @@ const MAX_SESSION_CACHE_ENTRIES = 500;
 @Injectable()
 export class PostgresAuthSessionRepository implements IAuthSessionRepository {
   private readonly sessionCache = new Map<string, CachedSessionEntry>();
+  private readonly inFlightLookups = new Map<string, Promise<AuthUserRecord | undefined>>();
   private readonly cacheTtlMs: number;
 
   public constructor(
@@ -74,34 +75,48 @@ export class PostgresAuthSessionRepository implements IAuthSessionRepository {
           }
         }
 
-        const res = await this.db.query<UserRow>(AUTH_SQL.FIND_ACTIVE_USER_BY_TOKEN_HASH, [
-          tokenHash,
-        ]);
-        const row = res.rows[0];
-        if (!row) return undefined;
-        const user: AuthUserRecord = {
-          id: row.id,
-          email: row.email,
-          fullName: row.full_name,
-          passwordHash: row.password_hash,
-          role: row.role,
-          warehouseId: row.warehouse_id,
-          isActive: row.is_active,
-          createdAt: new Date(row.created_at),
-        };
-        if (this.cacheTtlMs > 0) {
-          if (this.sessionCache.size >= MAX_SESSION_CACHE_ENTRIES) {
-            const oldestKey = this.sessionCache.keys().next().value;
-            if (oldestKey !== undefined) {
-              this.sessionCache.delete(oldestKey);
-            }
-          }
-          this.sessionCache.set(tokenHash, {
-            user,
-            expiresAt: Date.now() + this.cacheTtlMs,
-          });
+        const pending = this.inFlightLookups.get(tokenHash);
+        if (pending) {
+          return pending;
         }
-        return user;
+
+        const lookupPromise = (async (): Promise<AuthUserRecord | undefined> => {
+          try {
+            const res = await this.db.query<UserRow>(AUTH_SQL.FIND_ACTIVE_USER_BY_TOKEN_HASH, [
+              tokenHash,
+            ]);
+            const row = res.rows[0];
+            if (!row) return undefined;
+            const user: AuthUserRecord = {
+              id: row.id,
+              email: row.email,
+              fullName: row.full_name,
+              passwordHash: row.password_hash,
+              role: row.role,
+              warehouseId: row.warehouse_id,
+              isActive: row.is_active,
+              createdAt: new Date(row.created_at),
+            };
+            if (this.cacheTtlMs > 0) {
+              if (this.sessionCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+                const oldestKey = this.sessionCache.keys().next().value;
+                if (oldestKey !== undefined) {
+                  this.sessionCache.delete(oldestKey);
+                }
+              }
+              this.sessionCache.set(tokenHash, {
+                user,
+                expiresAt: Date.now() + this.cacheTtlMs,
+              });
+            }
+            return user;
+          } finally {
+            this.inFlightLookups.delete(tokenHash);
+          }
+        })();
+
+        this.inFlightLookups.set(tokenHash, lookupPromise);
+        return lookupPromise;
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findActiveUserByTokenHash')),
     );

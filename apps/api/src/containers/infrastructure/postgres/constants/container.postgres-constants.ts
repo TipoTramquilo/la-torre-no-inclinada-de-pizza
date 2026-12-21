@@ -131,9 +131,18 @@ export const CONTAINER_SQL = {
           AND c.status IN ('IN_YARD', 'IN_INSPECTION')
           AND c.received_at <= NOW() - INTERVAL '21 days'
       )::int AS over_free_days,
-      COUNT(*) FILTER (
-        WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
-      )::int AS with_discrepancy
+      CASE
+        WHEN $2::uuid IS NULL AND $3::text IS NULL AND $4::text IS NULL AND $5::text IS NULL THEN
+          (
+            SELECT COUNT(DISTINCT d.container_id)::int
+            FROM receipt_discrepancies d
+            WHERE ($1::uuid IS NULL OR d.warehouse_id = $1)
+          )
+        ELSE
+          COUNT(*) FILTER (
+            WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
+          )::int
+      END AS with_discrepancy
     FROM containers c
     WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
       AND ($2::uuid IS NULL OR c.expediente_id = $2)

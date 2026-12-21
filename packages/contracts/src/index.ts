@@ -92,3 +92,4 @@ export type {
   ImportPositioningFileResultContract,
 } from './customs-channel.js';
 export type { AuditLogContract, AuditLogsPageContract } from './audit-logs.js';
+export type { OverviewSummaryContract } from './overview.js';

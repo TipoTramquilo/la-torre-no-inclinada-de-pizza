@@ -473,6 +473,12 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_warehouse_id_desc
 CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_id_desc
   ON audit_logs (resource_type, id DESC);
 
+CREATE INDEX IF NOT EXISTS idx_expedientes_warehouse_status_cargo
+  ON expedientes (warehouse_id, status, cargo_type);
+
+CREATE INDEX IF NOT EXISTS idx_receipt_discrepancies_warehouse_container
+  ON receipt_discrepancies (warehouse_id, container_id);
+
 -- ============================================================
 --  5. Permisos (almacen_app)
 -- ============================================================
@@ -499,45 +505,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE positioning_items TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE expediente_attachments TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE yard_service_catalog TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tariff_rates TO almacen_app;
-
--- ============================================================
---  6. Datos iniciales — Catálogo de Servicios Privados (RF-22)
--- ============================================================
-INSERT INTO warehouses (id, code, name, is_active)
-VALUES ('01950000-0000-7000-8000-000000000001', 'FNP-PTO', 'Patio Principal Puerto Cabello', TRUE)
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO yard_service_catalog (
-  id,
-  warehouse_id,
-  code,
-  name,
-  provider_type,
-  default_provider_name,
-  price_usd,
-  is_active
-)
-SELECT
-  seed.id::uuid,
-  w.id,
-  seed.code,
-  seed.name,
-  seed.provider_type,
-  seed.default_provider_name,
-  seed.price_usd,
-  TRUE
-FROM warehouses w
-CROSS JOIN (
-  VALUES
-    ('01950000-0000-7000-8000-000000000201', 'SRV-POS', 'Posicionamiento para reconocimiento', 'OWN', 'FNP Patio', 85.00),
-    ('01950000-0000-7000-8000-000000000202', 'SRV-APE', 'Apertura y cierre de contenedor', 'OWN', 'FNP Patio', 45.00),
-    ('01950000-0000-7000-8000-000000000203', 'SRV-VAC', 'Vaciado / desconsolidación de carga', 'OWN', 'FNP Patio', 160.00),
-    ('01950000-0000-7000-8000-000000000204', 'SRV-MNT', 'Uso de montacargas', 'OWN', 'FNP Patio', 65.00),
-    ('01950000-0000-7000-8000-000000000205', 'SRV-CUA', 'Cuadrilla / caleteros', 'THIRD_PARTY', 'Cuadrilla externa', 90.00),
-    ('01950000-0000-7000-8000-000000000206', 'SRV-PES', 'Pesaje en romana', 'OWN', 'FNP Patio', 35.00),
-    ('01950000-0000-7000-8000-000000000207', 'SRV-PRE', 'Colocación de precinto de seguridad', 'OWN', 'FNP Patio', 25.00),
-    ('01950000-0000-7000-8000-000000000208', 'SRV-REE', 'Conexión eléctrica Reefer (día)', 'OWN', 'FNP Patio', 55.00)
-) AS seed(id, code, name, provider_type, default_provider_name, price_usd)
-WHERE w.code = 'FNP-PTO'
-ON CONFLICT (warehouse_id, code) DO NOTHING;
 

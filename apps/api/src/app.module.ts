@@ -13,6 +13,7 @@ import { YardServicesModule } from './yard-services/infrastructure/nest-js/yard-
 import { BillingProjectionModule } from './billing-projection/infrastructure/nest-js/billing-projection.module';
 import { CustomsChannelModule } from './customs-channel/infrastructure/nest-js/customs-channel.module';
 import { DocumentsModule } from './documents/infrastructure/nest-js/documents.module';
+import { OverviewModule } from './overview/infrastructure/nest-js/overview.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { DocumentsModule } from './documents/infrastructure/nest-js/documents.mo
     BillingProjectionModule,
     CustomsChannelModule,
     DocumentsModule,
+    OverviewModule,
   ],
 })
 export class AppModule {}

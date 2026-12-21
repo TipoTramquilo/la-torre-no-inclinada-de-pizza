@@ -3,13 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { apiClient, getApiBaseUrl } from './http-client';
 
 const RESOURCE_TO_QUERY_KEYS: Record<string, readonly string[]> = {
-  Expediente: ['expedientes'],
-  Container: ['containers'],
-  Haulage: ['haulages'],
+  Expediente: ['expedientes', 'overview'],
+  Container: ['containers', 'overview'],
+  Haulage: ['haulages', 'overview'],
   ServiceSheet: ['yard-services'],
   YardServiceCatalog: ['yard-services'],
-  SealingAct: ['yard-services', 'containers'],
-  Preliquidation: ['preliquidations'],
+  SealingAct: ['yard-services', 'containers', 'overview'],
+  Preliquidation: ['preliquidations', 'overview'],
   Positioning: ['customs-channel'],
   Warehouse: ['warehouses'],
 };

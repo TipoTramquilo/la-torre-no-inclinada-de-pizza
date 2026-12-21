@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -20,11 +20,8 @@ import {
 } from 'lucide-react';
 import type {
   AuthUserContract,
-  ContainersPageContract,
-  ExpedientesPageContract,
-  HaulagesPageContract,
   LoginResponseContract,
-  PreliquidationsPageContract,
+  OverviewSummaryContract,
   UserRole,
   WarehouseContract,
 } from '@almacen/contracts';
@@ -39,16 +36,44 @@ import { getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { LoginScreen } from '@/features/auth/LoginScreen';
-import { ExpedientesView } from '@/features/expedientes/ExpedientesView';
-import { ContainersView } from '@/features/containers/ContainersView';
-import { HaulagesView } from '@/features/haulages/HaulagesView';
-import { YardServicesView } from '@/features/yard-services/YardServicesView';
-import { PrivateServicesCatalogView } from '@/features/yard-services/PrivateServicesCatalogView';
-import { BillingProjectionView } from '@/features/billing-projection/BillingProjectionView';
-import { CustomsChannelView } from '@/features/customs-channel/CustomsChannelView';
 import { TodayPositioningsPanel } from '@/features/customs-channel/TodayPositioningsPanel';
-import { AuditLogsView } from '@/features/audit-logs/AuditLogsView';
-import { UsersView } from '@/features/users/UsersView';
+
+const ExpedientesView = lazy(async () => {
+  const m = await import('@/features/expedientes/ExpedientesView');
+  return { default: m.ExpedientesView };
+});
+const ContainersView = lazy(async () => {
+  const m = await import('@/features/containers/ContainersView');
+  return { default: m.ContainersView };
+});
+const HaulagesView = lazy(async () => {
+  const m = await import('@/features/haulages/HaulagesView');
+  return { default: m.HaulagesView };
+});
+const YardServicesView = lazy(async () => {
+  const m = await import('@/features/yard-services/YardServicesView');
+  return { default: m.YardServicesView };
+});
+const PrivateServicesCatalogView = lazy(async () => {
+  const m = await import('@/features/yard-services/PrivateServicesCatalogView');
+  return { default: m.PrivateServicesCatalogView };
+});
+const BillingProjectionView = lazy(async () => {
+  const m = await import('@/features/billing-projection/BillingProjectionView');
+  return { default: m.BillingProjectionView };
+});
+const CustomsChannelView = lazy(async () => {
+  const m = await import('@/features/customs-channel/CustomsChannelView');
+  return { default: m.CustomsChannelView };
+});
+const AuditLogsView = lazy(async () => {
+  const m = await import('@/features/audit-logs/AuditLogsView');
+  return { default: m.AuditLogsView };
+});
+const UsersView = lazy(async () => {
+  const m = await import('@/features/users/UsersView');
+  return { default: m.UsersView };
+});
 
 const ROLE_LABELS: Record<UserRole, string> = {
   CUSTOMS_AGENT: 'Agente Aduanal',
@@ -152,34 +177,9 @@ export function App() {
     refetchOnWindowFocus: false,
   });
 
-  const overviewExpedientes = useQuery({
-    queryKey: ['expedientes', 'overview'],
-    queryFn: ({ signal }) => apiClient.get<ExpedientesPageContract>('/expedientes?limit=1', signal),
-    enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const overviewContainers = useQuery({
-    queryKey: ['containers', 'overview'],
-    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=1', signal),
-    enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const overviewHaulages = useQuery({
-    queryKey: ['haulages', 'overview'],
-    queryFn: ({ signal }) => apiClient.get<HaulagesPageContract>('/haulages?limit=1', signal),
-    enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const overviewPreliquidations = useQuery({
-    queryKey: ['preliquidations', 'overview'],
-    queryFn: ({ signal }) =>
-      apiClient.get<PreliquidationsPageContract>('/preliquidations?limit=1', signal),
+  const overviewSummary = useQuery({
+    queryKey: ['overview', 'summary'],
+    queryFn: ({ signal }) => apiClient.get<OverviewSummaryContract>('/overview/summary', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     staleTime: 60_000,
     refetchOnWindowFocus: false,
@@ -280,12 +280,10 @@ export function App() {
     : navItems[0].id;
   const activeItem = navItems.find((item) => item.id === resolvedNav) ?? navItems[0];
 
-  const inYardCount = overviewContainers.data?.summary?.inYard ?? 0;
-  const activeHaulagesCount = overviewHaulages.data?.summary?.active ?? 0;
-  const openExpedientesCount =
-    (overviewExpedientes.data?.summary?.open ?? 0) +
-    (overviewExpedientes.data?.summary?.seniatSubmitted ?? 0);
-  const pendingPreliquidationsCount = overviewPreliquidations.data?.summary?.issued ?? 0;
+  const inYardCount = overviewSummary.data?.inYardContainers ?? 0;
+  const activeHaulagesCount = overviewSummary.data?.activeHaulages ?? 0;
+  const openExpedientesCount = overviewSummary.data?.openExpedientes ?? 0;
+  const pendingPreliquidationsCount = overviewSummary.data?.pendingPreliquidations ?? 0;
 
   return (
     <div className="flex min-h-screen bg-canvas text-t1">
@@ -489,121 +487,128 @@ export function App() {
         </header>
 
         <main className="flex flex-1 flex-col gap-2.5 p-2.5 px-4 pb-20">
-          {resolvedNav === 'expedientes' ? (
-            <ExpedientesView
-              isAuthenticated={isAuthenticated}
-              warehouses={warehousesQuery.data ?? []}
-              defaultWarehouseId={
-                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
-              }
-            />
-          ) : resolvedNav === 'containers' ? (
-            <ContainersView isAuthenticated={isAuthenticated} />
-          ) : resolvedNav === 'haulages' ? (
-            <HaulagesView isAuthenticated={isAuthenticated} />
-          ) : resolvedNav === 'customs-channel' ? (
-            <CustomsChannelView isAuthenticated={isAuthenticated} />
-          ) : resolvedNav === 'yard-services' ? (
-            <YardServicesView
-              isAuthenticated={isAuthenticated}
-              defaultWarehouseId={
-                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
-              }
-              canManageCatalog={canManageAdminViews}
-              onOpenCatalogAdmin={() => {
-                setActiveNav('private-services');
-              }}
-            />
-          ) : resolvedNav === 'private-services' ? (
-            <PrivateServicesCatalogView
-              isAuthenticated={isAuthenticated}
-              warehouses={warehousesQuery.data ?? []}
-              defaultWarehouseId={
-                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
-              }
-            />
-          ) : resolvedNav === 'billing' ? (
-            <BillingProjectionView isAuthenticated={isAuthenticated} />
-          ) : resolvedNav === 'users' ? (
-            <UsersView isAuthenticated={isAuthenticated} />
-          ) : resolvedNav === 'audit-logs' ? (
-            <AuditLogsView isAuthenticated={isAuthenticated} />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {(overviewExpedientes.isError ||
-                overviewContainers.isError ||
-                overviewHaulages.isError ||
-                overviewPreliquidations.isError ||
-                warehousesQuery.isError) && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
-                >
-                  <span>
-                    No se pudieron cargar algunos indicadores del panel. Los valores mostrados
-                    pueden estar incompletos.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void overviewExpedientes.refetch();
-                      void overviewContainers.refetch();
-                      void overviewHaulages.refetch();
-                      void overviewPreliquidations.refetch();
-                      void warehousesQuery.refetch();
-                    }}
-                    className="rounded-ctrl border border-red-400/60 bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
-                  >
-                    Reintentar
-                  </button>
-                </div>
-              )}
-              <KpiStrip
-                items={[
-                  {
-                    id: 'expedientes',
-                    label: 'Expedientes Activos',
-                    icon: FolderOpen,
-                    value: formatInt(openExpedientesCount),
-                    caption: 'Abiertos y en trámite SENIAT',
-                    loading: overviewExpedientes.isLoading,
-                  },
-                  {
-                    id: 'containers',
-                    label: 'Contenedores en Patio',
-                    icon: Container,
-                    value: formatInt(inYardCount),
-                    caption: 'Inventario físico actual',
-                    loading: overviewContainers.isLoading,
-                  },
-                  {
-                    id: 'haulages',
-                    label: 'Acarreos en Curso',
-                    icon: Truck,
-                    value: formatInt(activeHaulagesCount),
-                    caption: 'Unidades en tránsito',
-                    loading: overviewHaulages.isLoading,
-                  },
-                  {
-                    id: 'billing',
-                    label: 'Preliquidaciones Pendientes',
-                    icon: ReceiptText,
-                    value: formatInt(pendingPreliquidationsCount),
-                    caption: 'Por registrar pago',
-                    loading: overviewPreliquidations.isLoading,
-                  },
-                ]}
-              />
-
-              <TodayPositioningsPanel
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center py-12 text-xs text-t2">
+                Cargando vista...
+              </div>
+            }
+          >
+            {resolvedNav === 'expedientes' ? (
+              <ExpedientesView
                 isAuthenticated={isAuthenticated}
-                warehouseId={selectedWarehouseId !== '' ? selectedWarehouseId : undefined}
-                onOpenPositioning={() => {
-                  setActiveNav('customs-channel');
+                warehouses={warehousesQuery.data ?? []}
+                defaultWarehouseId={
+                  selectedWarehouseId !== ''
+                    ? selectedWarehouseId
+                    : (effectiveUser.warehouseId ?? '')
+                }
+              />
+            ) : resolvedNav === 'containers' ? (
+              <ContainersView isAuthenticated={isAuthenticated} />
+            ) : resolvedNav === 'haulages' ? (
+              <HaulagesView isAuthenticated={isAuthenticated} />
+            ) : resolvedNav === 'customs-channel' ? (
+              <CustomsChannelView isAuthenticated={isAuthenticated} />
+            ) : resolvedNav === 'yard-services' ? (
+              <YardServicesView
+                isAuthenticated={isAuthenticated}
+                defaultWarehouseId={
+                  selectedWarehouseId !== ''
+                    ? selectedWarehouseId
+                    : (effectiveUser.warehouseId ?? '')
+                }
+                canManageCatalog={canManageAdminViews}
+                onOpenCatalogAdmin={() => {
+                  setActiveNav('private-services');
                 }}
               />
-            </div>
-          )}
+            ) : resolvedNav === 'private-services' ? (
+              <PrivateServicesCatalogView
+                isAuthenticated={isAuthenticated}
+                warehouses={warehousesQuery.data ?? []}
+                defaultWarehouseId={
+                  selectedWarehouseId !== ''
+                    ? selectedWarehouseId
+                    : (effectiveUser.warehouseId ?? '')
+                }
+              />
+            ) : resolvedNav === 'billing' ? (
+              <BillingProjectionView isAuthenticated={isAuthenticated} />
+            ) : resolvedNav === 'users' ? (
+              <UsersView isAuthenticated={isAuthenticated} />
+            ) : resolvedNav === 'audit-logs' ? (
+              <AuditLogsView isAuthenticated={isAuthenticated} />
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {(overviewSummary.isError || warehousesQuery.isError) && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                  >
+                    <span>
+                      No se pudieron cargar algunos indicadores del panel. Los valores mostrados
+                      pueden estar incompletos.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void overviewSummary.refetch();
+                        void warehousesQuery.refetch();
+                      }}
+                      className="rounded-ctrl border border-red-400/60 bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+                <KpiStrip
+                  items={[
+                    {
+                      id: 'expedientes',
+                      label: 'Expedientes Activos',
+                      icon: FolderOpen,
+                      value: formatInt(openExpedientesCount),
+                      caption: 'Abiertos y en trámite SENIAT',
+                      loading: overviewSummary.isLoading,
+                    },
+                    {
+                      id: 'containers',
+                      label: 'Contenedores en Patio',
+                      icon: Container,
+                      value: formatInt(inYardCount),
+                      caption: 'Inventario físico actual',
+                      loading: overviewSummary.isLoading,
+                    },
+                    {
+                      id: 'haulages',
+                      label: 'Acarreos en Curso',
+                      icon: Truck,
+                      value: formatInt(activeHaulagesCount),
+                      caption: 'Unidades en tránsito',
+                      loading: overviewSummary.isLoading,
+                    },
+                    {
+                      id: 'billing',
+                      label: 'Preliquidaciones Pendientes',
+                      icon: ReceiptText,
+                      value: formatInt(pendingPreliquidationsCount),
+                      caption: 'Por registrar pago',
+                      loading: overviewSummary.isLoading,
+                    },
+                  ]}
+                />
+
+                <TodayPositioningsPanel
+                  isAuthenticated={isAuthenticated}
+                  warehouseId={selectedWarehouseId !== '' ? selectedWarehouseId : undefined}
+                  onOpenPositioning={() => {
+                    setActiveNav('customs-channel');
+                  }}
+                />
+              </div>
+            )}
+          </Suspense>
         </main>
 
         {tabletMode && !isCustomsAgent && (
