@@ -34,6 +34,7 @@ import {
 import { getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { LoginScreen } from '@/features/auth/LoginScreen';
+import { DocumentPreviewModal } from '@/shared/ui/DocumentPreviewModal';
 import { AppShellContext } from './app-shell-context';
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -494,6 +495,7 @@ export function App() {
           </nav>
         )}
       </div>
+      <DocumentPreviewModal />
     </div>
   );
 }

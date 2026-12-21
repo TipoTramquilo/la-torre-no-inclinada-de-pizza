@@ -9,8 +9,34 @@ export type OfficialPdfDocType =
   | 'EXIT_PASS'
   | 'PRELIQUIDATION';
 
-async function openAuthenticatedBlob(path: string, fallbackDetail: string): Promise<void> {
-  const opened = window.open('', '_blank');
+export interface DocumentPreviewPayload {
+  objectUrl: string;
+  mimeType: string;
+  fileName: string;
+}
+
+type PreviewListener = (payload: DocumentPreviewPayload) => void;
+const previewListeners = new Set<PreviewListener>();
+
+export function subscribeDocumentPreview(listener: PreviewListener): () => void {
+  previewListeners.add(listener);
+  return () => {
+    previewListeners.delete(listener);
+  };
+}
+
+function extractFileName(contentDisposition: string | null, fallback: string): string {
+  if (!contentDisposition) return fallback;
+  const match = /filename="?([^";\r\n]+)"?/i.exec(contentDisposition);
+  const extracted = match?.[1]?.trim();
+  return extracted && extracted.length > 0 ? extracted : fallback;
+}
+
+async function openAuthenticatedBlob(
+  path: string,
+  fallbackDetail: string,
+  fallbackFileName: string,
+): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const token = getStoredAccessToken();
   const headers: Record<string, string> = {};
@@ -18,16 +44,9 @@ async function openAuthenticatedBlob(path: string, fallbackDetail: string): Prom
     headers.Authorization = `Bearer ${token}`;
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
-  } catch (err) {
-    opened?.close();
-    throw err;
-  }
+  const response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
 
   if (!response.ok) {
-    opened?.close();
     try {
       const raw: unknown = await response.json();
       if (isProblemDetails(raw)) {
@@ -48,36 +67,50 @@ async function openAuthenticatedBlob(path: string, fallbackDetail: string): Prom
 
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
-  if (opened) {
-    opened.location.href = objectUrl;
-  } else {
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.click();
+  const fileName = extractFileName(response.headers.get('Content-Disposition'), fallbackFileName);
+  const headerType = response.headers.get('Content-Type');
+  const mimeType = blob.type.length > 0 ? blob.type : (headerType ?? 'application/octet-stream');
+
+  if (previewListeners.size > 0) {
+    for (const listener of previewListeners) {
+      listener({ objectUrl, mimeType, fileName });
+    }
+    return;
   }
+
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fileName;
+  link.click();
   setTimeout(() => {
     URL.revokeObjectURL(objectUrl);
   }, 60_000);
 }
 
 /**
- * Descarga un PDF oficial autenticado desde `apps/api` y lo abre en una nueva pestaña
- * para impresión directa (RNF-04). Lanza un error tipado si la descarga falla.
+ * Descarga un PDF oficial autenticado desde `apps/api` y lo abre en el visor modal in-app
+ * para vista previa e impresión directa (RNF-04).
  */
 export async function openOfficialPdf(
   docType: OfficialPdfDocType,
   referenceId: string,
 ): Promise<void> {
   const path = `/documents/${encodeURIComponent(docType)}/${encodeURIComponent(referenceId)}/pdf`;
-  return openAuthenticatedBlob(path, 'No fue posible descargar el documento PDF.');
+  return openAuthenticatedBlob(
+    path,
+    'No fue posible descargar el documento PDF.',
+    `${docType}-${referenceId}.pdf`,
+  );
 }
 
 /**
- * Abre un documento adjunto de expediente en una nueva pestaña.
+ * Abre un documento adjunto de expediente en el visor modal in-app.
  */
 export async function openAttachment(attachmentId: string): Promise<void> {
   const path = `/documents/attachments/${encodeURIComponent(attachmentId)}`;
-  return openAuthenticatedBlob(path, 'No fue posible abrir el documento adjunto.');
+  return openAuthenticatedBlob(
+    path,
+    'No fue posible abrir el documento adjunto.',
+    `documento-${attachmentId}`,
+  );
 }
