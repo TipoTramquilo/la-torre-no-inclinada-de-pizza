@@ -24,6 +24,7 @@
   --shadow-card: -2px 2px 6px rgba(37, 34, 30, 0.08), -1px 1px 2px rgba(37, 34, 30, 0.05);
   --shadow-menu: 0 10px 28px -6px rgba(37, 34, 30, 0.16), 0 2px 8px -2px rgba(37, 34, 30, 0.08);
   --dot-color: rgba(113, 106, 96, 0.22);
+  --dot-wave-color: rgba(62, 55, 47, 0.52);
   --r-shell: 12px;
   --r-card: 8px;
   --r-ctrl: 4px;
@@ -54,6 +55,7 @@
   --shadow-card: -2px 3px 10px rgba(0, 0, 0, 0.4), -1px 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-menu: 0 14px 32px -6px rgba(0, 0, 0, 0.6);
   --dot-color: rgba(210, 202, 191, 0.12);
+  --dot-wave-color: rgba(236, 229, 219, 0.28);
 }
 
 /* Botones y superficies primarias en modo nocturno: contraste alto sin deslumbramiento blanco */
@@ -339,10 +341,84 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
   background-attachment: fixed;
 }
 
+.bg-dots-wave {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  -webkit-mask-image: radial-gradient(circle, #000 1.35px, transparent 1.9px);
+  mask-image: radial-gradient(circle, #000 1.35px, transparent 1.9px);
+  -webkit-mask-size: 15px 15px;
+  mask-size: 15px 15px;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+.bg-dots-wave-ring {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 50vmax;
+  height: 50vmax;
+  transform-origin: 100% 100%;
+  background: radial-gradient(
+    circle farthest-side at 100% 100%,
+    transparent 0%,
+    transparent 72%,
+    color-mix(in srgb, var(--dot-wave-color) 28%, transparent) 78%,
+    transparent 83%,
+    color-mix(in srgb, var(--dot-wave-color) 88%, transparent) 90%,
+    var(--dot-wave-color) 93%,
+    transparent 99%
+  );
+  transform: translate3d(92vmax, 92vmax, 0) scale(2.6);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bg-dots-wave-sweep 8.5s linear infinite;
+}
+
+@keyframes bg-dots-wave-sweep {
+  0% {
+    transform: translate3d(92vmax, 92vmax, 0) scale(2.6);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  63% {
+    opacity: 1;
+  }
+  66% {
+    transform: translate3d(calc(60vmax - 100vw), calc(60vmax - 100vh), 0) scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(calc(60vmax - 100vw), calc(60vmax - 100vh), 0) scale(2.6);
+    opacity: 0;
+  }
+}
+
 .title-dot-clear {
-  background: var(--bg-canvas);
-  box-shadow: 0 0 6px 2px var(--bg-canvas);
-  border-radius: 2px;
+  position: relative;
+  isolation: isolate;
+}
+
+.title-dot-clear::before {
+  content: '';
+  position: absolute;
+  inset: -2px -16px -6px -16px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 68% 76% at 50% 54%,
+    var(--bg-canvas) 54%,
+    color-mix(in srgb, var(--bg-canvas) 84%, transparent) 76%,
+    transparent 100%
+  );
 }
 
 .select-menu-surface {
@@ -404,6 +480,21 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
   animation: select-menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes sidebar-tip-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.sidebar-tip-enter {
+  animation: sidebar-tip-in 130ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .accordion-panel {
   display: grid;
   grid-template-rows: 0fr;
@@ -421,8 +512,14 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
 @media (prefers-reduced-motion: reduce) {
   .text-morph-enter,
   .confirm-nudge,
-  .select-menu-enter {
+  .select-menu-enter,
+  .sidebar-tip-enter,
+  .bg-dots-wave-ring {
     animation: none;
+  }
+
+  .bg-dots-wave-ring {
+    opacity: 0;
   }
 
   .accordion-panel {

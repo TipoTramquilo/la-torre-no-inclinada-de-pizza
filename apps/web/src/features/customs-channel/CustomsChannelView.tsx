@@ -23,6 +23,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FileDropZone } from '@/shared/ui/FileDropZone';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
@@ -215,7 +216,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       <KpiStrip
         items={[
           {
@@ -245,7 +246,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-[17.5rem_minmax(0,1fr)] 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[17.5rem_minmax(0,1fr)] 2xl:grid-cols-3">
         <section className="surface-card rounded-card border border-hairline bg-card p-5">
           <h2 className="mb-2 text-[0.8125rem] font-semibold text-t1">Cruce Lista Diaria SENIAT</h2>
           <p className="mb-3 text-[0.6875rem] text-muted">
@@ -476,30 +477,28 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ['MATCHED_IN_YARD', 'En Patio (Posicionar)'],
-                    ['NOT_IN_YARD', 'No Ubicados'],
-                    ['ALL', 'Todos'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setItemFilter(key);
-                    }}
-                    className={`inline-flex h-8 items-center rounded-ctrl border px-2.5 text-[0.6875rem] transition-colors ${
-                      itemFilter === key
-                        ? 'border-border-strong bg-sub font-semibold text-t1'
-                        : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                ariaLabel="Filtrar contenedores de la lista de trabajo"
+                value={itemFilter}
+                onChange={setItemFilter}
+                options={[
+                  {
+                    value: 'MATCHED_IN_YARD',
+                    label: 'En Patio (Posicionar)',
+                    badge: detail ? formatInt(detail.matchedInYard) : undefined,
+                  },
+                  {
+                    value: 'NOT_IN_YARD',
+                    label: 'No Ubicados',
+                    badge: detail ? formatInt(detail.notInYard) : undefined,
+                  },
+                  {
+                    value: 'ALL',
+                    label: 'Todos',
+                    badge: detail ? formatInt(detail.matchedInYard + detail.notInYard) : undefined,
+                  },
+                ]}
+              />
 
               <div className="flex items-center gap-1.5">
                 <button

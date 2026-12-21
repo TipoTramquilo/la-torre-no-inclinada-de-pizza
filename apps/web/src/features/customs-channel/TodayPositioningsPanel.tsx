@@ -9,6 +9,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { ListSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 
 type DetailFilter = 'MATCHED_IN_YARD' | 'NOT_IN_YARD' | 'ALL';
@@ -301,30 +302,28 @@ export function TodayPositioningsPanel({
                             {(isExpanded || renderedBatchId === batch.id) && (
                               <div className="px-5 py-3.5">
                                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {(
-                                      [
-                                        ['MATCHED_IN_YARD', 'En patio'],
-                                        ['NOT_IN_YARD', 'No ubicados'],
-                                        ['ALL', 'Todos'],
-                                      ] as const
-                                    ).map(([key, label]) => (
-                                      <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => {
-                                          setItemFilter(key);
-                                        }}
-                                        className={`inline-flex h-7.5 items-center rounded-ctrl border px-2.5 text-[0.6875rem] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
-                                          itemFilter === key
-                                            ? 'border-border-strong bg-sub font-semibold text-t1'
-                                            : 'border-hairline bg-card font-medium text-t2 hover:border-border-strong hover:bg-sub/60 hover:text-t1'
-                                        }`}
-                                      >
-                                        {label}
-                                      </button>
-                                    ))}
-                                  </div>
+                                  <SegmentedControl
+                                    ariaLabel="Filtrar contenedores del lote por estado en patio"
+                                    value={itemFilter}
+                                    onChange={setItemFilter}
+                                    options={[
+                                      {
+                                        value: 'MATCHED_IN_YARD',
+                                        label: 'En patio',
+                                        badge: formatInt(batch.matchedInYard),
+                                      },
+                                      {
+                                        value: 'NOT_IN_YARD',
+                                        label: 'No ubicados',
+                                        badge: formatInt(batch.notInYard),
+                                      },
+                                      {
+                                        value: 'ALL',
+                                        label: 'Todos',
+                                        badge: formatInt(batch.matchedInYard + batch.notInYard),
+                                      },
+                                    ]}
+                                  />
 
                                   <div className="flex items-center gap-1.5">
                                     <button

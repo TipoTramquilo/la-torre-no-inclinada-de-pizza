@@ -85,7 +85,7 @@ function OverviewPage() {
   const pendingPreliquidationsCount = overviewSummary.data?.pendingPreliquidations ?? 0;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {(overviewSummary.isError || warehousesIsError) && (
         <div
           role="alert"

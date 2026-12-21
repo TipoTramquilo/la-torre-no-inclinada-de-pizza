@@ -108,7 +108,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const activeCount = allUsers.filter((u) => u.isActive).length;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {/* KPI Strip */}
       <KpiStrip
         items={[

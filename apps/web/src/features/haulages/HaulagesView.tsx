@@ -3,17 +3,22 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   Building2,
   Calculator,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Container,
   DollarSign,
   Download,
   FileText,
+  Navigation,
   Plus,
   Printer,
   Search,
   Truck,
   Warehouse,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   HAULAGE_STATUSES,
@@ -61,15 +66,24 @@ const HAULAGE_STATUS_LABELS: Record<HaulageStatus, string> = {
   ARRIVED_AT_YARD: '4. En Patio',
 };
 
+const HAULAGE_STATUS_ICONS: Record<HaulageStatus, LucideIcon> = {
+  SCHEDULED: Clock,
+  DEPARTED: Navigation,
+  LOADED: Container,
+  RETURNING: Truck,
+  ARRIVED_AT_YARD: Warehouse,
+};
+
 const STAGES: ReadonlyArray<{
   key: HaulageMilestone;
   label: string;
   field: keyof HaulageContract;
+  icon: LucideIcon;
 }> = [
-  { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
-  { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
-  { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
-  { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
+  { key: 'DEPARTED', label: '1. Salida', field: 'departedAt', icon: Navigation },
+  { key: 'LOADED', label: '2. Carga', field: 'loadedAt', icon: Container },
+  { key: 'RETURNING', label: '3. Regreso', field: 'returningAt', icon: Truck },
+  { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt', icon: Warehouse },
 ];
 
 const NEXT_STAGE: Record<HaulageStatus, HaulageMilestone | null> = {
@@ -254,7 +268,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const rangeEnd = cursorStack.length * PAGE_SIZE + items.length;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {/* KPI Strip */}
       <KpiStrip
         items={[
@@ -431,7 +445,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
           </div>
         ) : (
           <div className="-mx-5 flex flex-col">
-            <div className="hidden border-y border-hairline bg-sub/48 px-5 py-2.5 text-[0.6875rem] font-semibold text-t2 lg:grid lg:grid-cols-[200px_1fr_140px] lg:gap-4">
+            <div className="hidden border-y border-hairline bg-sub/48 px-5 py-2.5 text-[0.6875rem] font-semibold text-t2 lg:grid lg:grid-cols-[minmax(160px,200px)_minmax(0,1fr)_128px] lg:gap-3 xl:gap-4">
               <span>Unidad / Flota</span>
               <span>Progreso de Hitos</span>
               <span className="text-center">Acción</span>
@@ -442,30 +456,32 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               return (
                 <div
                   key={h.id}
-                  className="relative grid grid-cols-1 items-center gap-4 px-5 py-3.5 transition-colors after:pointer-events-none after:absolute after:inset-x-5 after:bottom-0 after:h-0 after:border-b after:border-hairline last:after:hidden hover:bg-sub/40 lg:grid-cols-[200px_1fr_140px]"
+                  className="relative grid grid-cols-1 items-center gap-3 px-5 py-3.5 transition-colors after:pointer-events-none after:absolute after:inset-x-5 after:bottom-0 after:h-0 after:border-b after:border-hairline last:after:hidden hover:bg-sub/40 lg:grid-cols-[minmax(160px,200px)_minmax(0,1fr)_128px] xl:gap-4"
                 >
-                  <div>
-                    <strong className="block text-xs font-semibold text-t1">
+                  <div className="min-w-0">
+                    <strong className="block truncate text-xs font-semibold text-t1">
                       {h.containerSiglas}
                     </strong>
-                    <span className="block text-[0.65625rem] text-muted">
+                    <span className="block truncate text-[0.65625rem] text-muted">
                       {h.truckPlate} · {h.driverName}
                     </span>
-                    <span className="mt-1 inline-flex rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
+                    <span className="mt-1 inline-flex max-w-full truncate rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
                       {h.carrierType === 'OWN' ? 'Propio' : h.carrierName} ·{' '}
                       {h.origin === 'OTHER_AGD' ? 'Otro AGD' : 'Bolipuertos'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-0">
+                  <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-0">
                     {STAGES.map((stage, idx) => {
                       const timestamp = h[stage.field] as string | null;
                       const isCurr = h.status === stage.key;
                       const isDone = Boolean(timestamp) && !isCurr;
+                      const StageIcon = stage.icon;
                       return (
                         <Fragment key={stage.key}>
                           <div
-                            className={`min-w-0 flex-1 rounded-ctrl border px-2.5 py-2 text-[0.625rem] transition-colors ${
+                            aria-current={isCurr ? 'step' : undefined}
+                            className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-ctrl border px-2 py-2 text-[0.625rem] transition-colors xl:gap-2 xl:px-2.5 ${
                               isCurr
                                 ? 'border-t1 bg-t1 text-sub'
                                 : isDone
@@ -473,19 +489,35 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                                   : 'border-hairline bg-canvas text-muted'
                             }`}
                           >
-                            <strong
-                              className={`mb-0.5 block truncate text-[0.65625rem] ${
-                                isCurr ? 'text-card' : isDone ? 'text-t1' : 'text-t2'
-                              }`}
+                            <span
+                              aria-hidden="true"
+                              className="flex h-4 w-4 shrink-0 items-center justify-center"
                             >
-                              {stage.label}
-                            </strong>
-                            <span className="block truncate">{formatHour(timestamp)}</span>
+                              {isCurr ? (
+                                <StageIcon className="h-3.5 w-3.5 text-card" strokeWidth={2} />
+                              ) : isDone ? (
+                                <Check className="h-3.5 w-3.5 text-t2" strokeWidth={2.25} />
+                              ) : (
+                                <span className="h-1.5 w-1.5 rounded-full bg-t4" />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <strong
+                                className={`mb-0.5 block truncate text-[0.65625rem] ${
+                                  isCurr ? 'text-card' : isDone ? 'text-t1' : 'text-t2'
+                                }`}
+                              >
+                                {stage.label}
+                              </strong>
+                              <span className="block truncate tabular-nums">
+                                {formatHour(timestamp)}
+                              </span>
+                            </div>
                           </div>
                           {idx < STAGES.length - 1 && (
                             <div
                               aria-hidden="true"
-                              className={`hidden h-0 w-4 shrink-0 border-t-2 transition-colors sm:block ${
+                              className={`hidden h-0 w-2.5 shrink-0 border-t-2 transition-colors sm:block xl:w-4 ${
                                 h.status === STAGES[idx + 1].key
                                   ? 'border-t1'
                                   : isDone
@@ -499,7 +531,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                     })}
                   </div>
 
-                  <div className="flex justify-start lg:justify-center">
+                  <div className="flex min-w-0 justify-start lg:justify-center">
                     {nextMilestone ? (
                       <button
                         type="button"
@@ -515,7 +547,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                           setConfirmingId(null);
                           advanceMutation.mutate({ haulageId: h.id, milestone: nextMilestone });
                         }}
-                        className={`inline-flex h-9 w-29 shrink-0 cursor-pointer items-center justify-center rounded-ctrl border px-3 text-[0.6875rem] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-50 ${
+                        className={`inline-flex h-9 w-full max-w-30 shrink-0 cursor-pointer items-center justify-center rounded-ctrl border px-2.5 text-[0.6875rem] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-50 ${
                           isConfirming
                             ? 'confirm-nudge border-border-strong bg-card text-t1 hover:bg-sub'
                             : 'border-t1 bg-t1 text-card hover:opacity-90'
@@ -524,8 +556,13 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                         <TextMorph>{isConfirming ? '¿Proceder?' : 'Avanzar Hito'}</TextMorph>
                       </button>
                     ) : (
-                      <span className="inline-flex h-9 w-29 shrink-0 items-center justify-center rounded-ctrl border border-hairline bg-sub px-3 text-[0.6875rem] font-semibold text-t2">
-                        Completado
+                      <span className="inline-flex h-9 w-full max-w-30 shrink-0 items-center justify-center gap-1 rounded-ctrl border border-hairline bg-sub px-2.5 text-[0.6875rem] font-semibold text-t2">
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0"
+                          strokeWidth={2.25}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">Completado</span>
                       </span>
                     )}
                   </div>
@@ -757,28 +794,32 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                     </tr>
                   </thead>
                   <tbody>
-                    {(dailyReportQuery.data?.items ?? []).map((h) => (
-                      <tr
-                        key={h.id}
-                        className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                      >
-                        <td className="px-3 py-2 font-semibold text-t1">{h.containerSiglas}</td>
-                        <td className="px-3 py-2 text-t2">
-                          {h.carrierType === 'OWN' ? 'Flota Propia' : h.carrierName}
-                        </td>
-                        <td className="px-3 py-2 text-t2">
-                          {h.truckPlate} · {h.driverName}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-t1">
-                          {formatMoney(h.agreedCostUsd, 'USD')}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className="inline-flex rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
-                            {HAULAGE_STATUS_LABELS[h.status]}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {(dailyReportQuery.data?.items ?? []).map((h) => {
+                      const StatusIcon = HAULAGE_STATUS_ICONS[h.status];
+                      return (
+                        <tr
+                          key={h.id}
+                          className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                        >
+                          <td className="px-3 py-2 font-semibold text-t1">{h.containerSiglas}</td>
+                          <td className="px-3 py-2 text-t2">
+                            {h.carrierType === 'OWN' ? 'Flota Propia' : h.carrierName}
+                          </td>
+                          <td className="px-3 py-2 text-t2">
+                            {h.truckPlate} · {h.driverName}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-t1">
+                            {formatMoney(h.agreedCostUsd, 'USD')}
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="inline-flex items-center gap-1 rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
+                              <StatusIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{HAULAGE_STATUS_LABELS[h.status]}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

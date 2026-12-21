@@ -368,7 +368,7 @@ export function YardServicesView({
     Boolean(selectedContainerId) && selectedServiceIds.length > 0 && !registerMutation.isPending;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {/* KPI Strip */}
       <KpiStrip
         items={[
@@ -805,29 +805,7 @@ export function YardServicesView({
                     </td>
                     <td className="py-3 pr-5 pl-2 text-right 2xl:pl-3">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void (async () => {
-                              setActionError(null);
-                              try {
-                                await openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
-                              } catch (err: unknown) {
-                                setActionError(
-                                  getErrorMessage(
-                                    err,
-                                    'No fue posible descargar el PDF de la hoja de servicio.',
-                                  ),
-                                );
-                              }
-                            })();
-                          }}
-                          className="inline-flex h-8 w-[6.25rem] items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub 2xl:w-[6.5rem]"
-                        >
-                          <Printer className="h-3.5 w-3.5 shrink-0" />
-                          <span>Imprimir</span>
-                        </button>
-                        {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId) && (
+                        {(uploadedSheetAttachments[sheet.id] ?? sheet.signedAttachmentId) ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -850,7 +828,34 @@ export function YardServicesView({
                             <Eye className="h-3.5 w-3.5 shrink-0" />
                             <span>Ver firmada</span>
                           </button>
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex h-8 w-[6.25rem] shrink-0 rounded-ctrl border border-dashed border-hairline bg-sub/25 2xl:w-[6.5rem]"
+                          />
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void (async () => {
+                              setActionError(null);
+                              try {
+                                await openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
+                              } catch (err: unknown) {
+                                setActionError(
+                                  getErrorMessage(
+                                    err,
+                                    'No fue posible descargar el PDF de la hoja de servicio.',
+                                  ),
+                                );
+                              }
+                            })();
+                          }}
+                          className="inline-flex h-8 w-[6.25rem] items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub 2xl:w-[6.5rem]"
+                        >
+                          <Printer className="h-3.5 w-3.5 shrink-0" />
+                          <span>Imprimir</span>
+                        </button>
                         <button
                           type="button"
                           disabled={uploadSignedMutation.isPending}

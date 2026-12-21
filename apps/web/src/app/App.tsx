@@ -30,6 +30,7 @@ import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { DocumentPreviewModal } from '@/shared/ui/DocumentPreviewModal';
 import { Select } from '@/shared/ui/Select';
+import { Spinner } from '@/shared/ui/Spinner';
 import { ThemeSwitch } from '@/shared/ui/ThemeSwitch';
 import { AppShellContext } from './app-shell-context';
 
@@ -89,6 +90,7 @@ function consumeOAuthHash(): { oauthError: string | null } {
 
 const THEME_STORAGE_KEY = 'almacen_theme';
 const WAREHOUSE_STORAGE_KEY = 'almacen_warehouse_id';
+const AUTO_COLLAPSE_MEDIA_QUERY = '(max-width: 1050px)';
 
 function readStoredNightMode(): boolean {
   try {
@@ -173,13 +175,35 @@ export function App() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [oauthError, setOauthError] = useState<string | null>(() => consumeOAuthHash().oauthError);
   const [collapsed, setCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768,
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(AUTO_COLLAPSE_MEDIA_QUERY).matches,
   );
+  const [sidebarTip, setSidebarTip] = useState<{
+    label: string;
+    top: number;
+    left: number;
+  } | null>(null);
   const [nightMode, setNightMode] = useState<boolean>(readStoredNightMode);
   const [tabletMode, setTabletMode] = useState(false);
   const [selectedWarehouseId, setSelectedWarehouseIdState] =
     useState<string>(readStoredWarehouseId);
   const [currentUser, setCurrentUser] = useState<AuthUserContract | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia(AUTO_COLLAPSE_MEDIA_QUERY);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setCollapsed(event.matches);
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleChange);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', nightMode);
@@ -356,8 +380,25 @@ export function App() {
 
   const activeItem = navItems.find((item) => item.to === pathname) ?? navItems[0];
 
+  const showSidebarTip = (el: HTMLElement, label: string) => {
+    if (!collapsed) return;
+    const rect = el.getBoundingClientRect();
+    setSidebarTip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  };
+
+  const hideSidebarTip = () => {
+    setSidebarTip(null);
+  };
+
   return (
-    <div className="bg-dots flex min-h-screen bg-canvas text-t1">
+    <div className="bg-dots relative isolate flex min-h-screen bg-canvas text-t1">
+      <div aria-hidden="true" className="bg-dots-wave">
+        <div className="bg-dots-wave-ring" />
+      </div>
       {!tabletMode && (
         <aside
           className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
@@ -379,10 +420,19 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
+                  hideSidebarTip();
                   setCollapsed((prev) => !prev);
                 }}
+                onMouseEnter={(e) => {
+                  showSidebarTip(e.currentTarget, 'Expandir menú');
+                }}
+                onMouseLeave={hideSidebarTip}
+                onFocus={(e) => {
+                  showSidebarTip(e.currentTarget, 'Expandir menú');
+                }}
+                onBlur={hideSidebarTip}
                 aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
-                title={collapsed ? 'Expandir' : 'Colapsar'}
+                title={collapsed ? undefined : 'Colapsar'}
                 className="flex size-9.5 shrink-0 items-center justify-center rounded-ctrl text-t2 transition-colors hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
               >
                 <PanelLeftClose
@@ -396,6 +446,7 @@ export function App() {
             <hr className="m-0 h-0 w-full shrink-0 border-0 border-t border-hairline" />
 
             <nav
+              onScroll={hideSidebarTip}
               className="-mr-1.5 flex min-h-0 flex-1 flex-col gap-[clamp(0.2rem,0.95dvh,0.5rem)] overflow-y-auto pr-1.5"
               aria-label="Navegación principal"
             >
@@ -406,8 +457,16 @@ export function App() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    title={item.label}
+                    aria-label={item.label}
                     aria-current={isActive ? 'page' : undefined}
+                    onMouseEnter={(e) => {
+                      showSidebarTip(e.currentTarget, item.label);
+                    }}
+                    onMouseLeave={hideSidebarTip}
+                    onFocus={(e) => {
+                      showSidebarTip(e.currentTarget, item.label);
+                    }}
+                    onBlur={hideSidebarTip}
                     className={`flex h-[clamp(1.95rem,5.2dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
                       isActive
                         ? 'border-border-strong bg-sub font-semibold text-t1'
@@ -444,10 +503,18 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => {
+                      hideSidebarTip();
                       logoutMutation.mutate();
                     }}
+                    onMouseEnter={(e) => {
+                      showSidebarTip(e.currentTarget, 'Cerrar sesión');
+                    }}
+                    onMouseLeave={hideSidebarTip}
+                    onFocus={(e) => {
+                      showSidebarTip(e.currentTarget, 'Cerrar sesión');
+                    }}
+                    onBlur={hideSidebarTip}
                     aria-label="Cerrar sesión"
-                    title="Salir"
                     className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-ctrl text-t2 opacity-0 transition-opacity duration-200 hover:bg-sub hover:text-t1 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
                   >
                     <LogOut className="h-4 w-4" />
@@ -486,8 +553,8 @@ export function App() {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1.5">
-          <h1 className="title-dot-clear ml-1.5 text-xl font-semibold leading-tight tracking-tight text-t1 sm:text-[1.75rem]">
+        <header className="flex min-h-17 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2">
+          <h1 className="title-dot-clear ml-1.5 text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-t1 sm:text-[2rem]">
             {activeItem.label}
           </h1>
 
@@ -547,14 +614,13 @@ export function App() {
           </div>
         </header>
 
-        <main
-          className={`flex flex-1 flex-col gap-2.5 p-2.5 px-4 ${tabletMode ? 'pb-20' : 'pb-6'}`}
-        >
+        <main className={`flex flex-1 flex-col gap-4 px-4 pt-2 ${tabletMode ? 'pb-20' : 'pb-4'}`}>
           <AppShellContext.Provider value={shellContextValue}>
             <Suspense
               fallback={
-                <div className="flex flex-1 items-center justify-center py-12 text-xs text-t2">
-                  Cargando vista...
+                <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-12 text-xs text-t2">
+                  <Spinner className="h-6 w-6 text-t2" />
+                  <span>Cargando vista...</span>
                 </div>
               }
             >
@@ -591,6 +657,24 @@ export function App() {
           </nav>
         )}
       </div>
+      {!tabletMode && collapsed && sidebarTip && (
+        <div
+          role="tooltip"
+          style={{ top: sidebarTip.top, left: sidebarTip.left }}
+          className="pointer-events-none fixed z-50 -translate-y-1/2"
+        >
+          <div
+            key={sidebarTip.label}
+            className="sidebar-tip-enter select-menu-surface relative rounded-ctrl border border-t1 bg-t1 px-2.5 py-1.5 text-[0.6875rem] font-semibold leading-none whitespace-nowrap text-card"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 -left-[4.5px] h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-t1 bg-t1"
+            />
+            <span className="relative">{sidebarTip.label}</span>
+          </div>
+        </div>
+      )}
       <DocumentPreviewModal />
     </div>
   );

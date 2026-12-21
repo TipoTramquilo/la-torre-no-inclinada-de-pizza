@@ -153,7 +153,7 @@ export function WarehousesAndPortsView({ isAuthenticated }: { isAuthenticated: b
   const activeQuery = activeTab === 'warehouses' ? warehousesQuery : portsQuery;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       {/* Tabla principal de Sedes y Puertos */}
       <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
