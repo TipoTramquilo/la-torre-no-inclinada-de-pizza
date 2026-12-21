@@ -823,7 +823,8 @@ export function YardServicesView({
                           }
                           className="inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50 2xl:w-[6.5rem]"
                         >
-                          {uploadSignedMutation.isPending ? (
+                          {uploadSignedMutation.isPending &&
+                          uploadSignedMutation.variables?.sheet.id === sheet.id ? (
                             <TextShimmerWave className="font-mono text-[0.65625rem]" duration={1}>
                               Subiendo...
                             </TextShimmerWave>
