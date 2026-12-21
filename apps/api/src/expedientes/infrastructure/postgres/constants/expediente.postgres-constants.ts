@@ -67,129 +67,6 @@ export const EXPEDIENTE_SQL = {
     WHERE e.id = $1
     GROUP BY e.id
   `,
-  FIND_ALL_DESC: `
-    WITH page AS (
-      SELECT
-        e.id,
-        e.warehouse_id,
-        e.correlative,
-        e.master_bl,
-        e.vessel_name,
-        e.voyage_number,
-        e.shipping_line,
-        e.entry_modality,
-        e.cargo_type,
-        e.customs_agent_id,
-        e.consignee_name,
-        e.seniat_request_number,
-        e.status,
-        e.created_at,
-        e.updated_at
-      FROM expedientes e
-      WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
-        AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-        AND ($3::text IS NULL OR e.status = $3)
-        AND (
-          $4::text IS NULL
-          OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
-        )
-        AND ($5::uuid IS NULL OR e.id < $5)
-      ORDER BY e.id DESC
-      LIMIT $6
-    )
-    SELECT
-      p.id,
-      p.warehouse_id,
-      p.correlative,
-      p.master_bl,
-      p.vessel_name,
-      p.voyage_number,
-      p.shipping_line,
-      p.entry_modality,
-      p.cargo_type,
-      p.customs_agent_id,
-      p.consignee_name,
-      p.seniat_request_number,
-      p.status,
-      COUNT(h.id)::int AS house_bls_count,
-      p.created_at,
-      p.updated_at
-    FROM page p
-    LEFT JOIN expediente_house_bls h ON h.expediente_id = p.id
-    GROUP BY p.id, p.warehouse_id, p.correlative, p.master_bl, p.vessel_name, p.voyage_number,
-             p.shipping_line, p.entry_modality, p.cargo_type, p.customs_agent_id, p.consignee_name,
-             p.seniat_request_number, p.status, p.created_at, p.updated_at
-    ORDER BY p.id DESC
-  `,
-  FIND_ALL_ASC: `
-    WITH page AS (
-      SELECT
-        e.id,
-        e.warehouse_id,
-        e.correlative,
-        e.master_bl,
-        e.vessel_name,
-        e.voyage_number,
-        e.shipping_line,
-        e.entry_modality,
-        e.cargo_type,
-        e.customs_agent_id,
-        e.consignee_name,
-        e.seniat_request_number,
-        e.status,
-        e.created_at,
-        e.updated_at
-      FROM expedientes e
-      WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
-        AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-        AND ($3::text IS NULL OR e.status = $3)
-        AND (
-          $4::text IS NULL
-          OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
-        )
-        AND ($5::uuid IS NULL OR e.id > $5)
-      ORDER BY e.id ASC
-      LIMIT $6
-    )
-    SELECT
-      p.id,
-      p.warehouse_id,
-      p.correlative,
-      p.master_bl,
-      p.vessel_name,
-      p.voyage_number,
-      p.shipping_line,
-      p.entry_modality,
-      p.cargo_type,
-      p.customs_agent_id,
-      p.consignee_name,
-      p.seniat_request_number,
-      p.status,
-      COUNT(h.id)::int AS house_bls_count,
-      p.created_at,
-      p.updated_at
-    FROM page p
-    LEFT JOIN expediente_house_bls h ON h.expediente_id = p.id
-    GROUP BY p.id, p.warehouse_id, p.correlative, p.master_bl, p.vessel_name, p.voyage_number,
-             p.shipping_line, p.entry_modality, p.cargo_type, p.customs_agent_id, p.consignee_name,
-             p.seniat_request_number, p.status, p.created_at, p.updated_at
-    ORDER BY p.id ASC
-  `,
-  COUNT_SUMMARY: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE e.status = 'OPEN')::int AS open,
-      COUNT(*) FILTER (WHERE e.status = 'SENIAT_SUBMITTED')::int AS seniat_submitted,
-      COUNT(*) FILTER (WHERE e.cargo_type = 'CONSOLIDATED')::int AS consolidated
-    FROM expedientes e
-    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-      AND ($3::text IS NULL OR e.status = $3)
-      AND (
-        $4::text IS NULL
-        OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
-      )
-  `,
   FIND_HOUSE_BLS: `
     SELECT id, expediente_id, house_bl_number, consignee_name, description, created_at
     FROM expediente_house_bls
@@ -262,3 +139,130 @@ export const EXPEDIENTE_SQL = {
     LIMIT 500
   `,
 } as const;
+
+export interface ExpedientesSqlFilter {
+  warehouseId?: string;
+  customsAgentId?: string;
+  status?: string;
+  search?: string;
+  cursor?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+}
+
+function buildExpedientesWhere(
+  filter: ExpedientesSqlFilter,
+  includeCursor: boolean,
+): {
+  whereClause: string;
+  params: unknown[];
+} {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (filter.warehouseId) {
+    params.push(filter.warehouseId);
+    conditions.push(`e.warehouse_id = $${params.length}::uuid`);
+  }
+  if (filter.customsAgentId) {
+    params.push(filter.customsAgentId);
+    conditions.push(`e.customs_agent_id = $${params.length}::uuid`);
+  }
+  if (filter.status) {
+    params.push(filter.status);
+    conditions.push(`e.status = $${params.length}`);
+  }
+  if (filter.search) {
+    params.push(`%${filter.search}%`);
+    conditions.push(
+      `(e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE $${params.length}`,
+    );
+  }
+  if (includeCursor && filter.cursor) {
+    params.push(filter.cursor);
+    const op = filter.sortOrder === 'asc' ? '>' : '<';
+    conditions.push(`e.id ${op} $${params.length}::uuid`);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+  };
+}
+
+export function buildFindAllExpedientesQuery(filter: ExpedientesSqlFilter & { limit: number }): {
+  sql: string;
+  params: unknown[];
+} {
+  const dir = filter.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const { whereClause, params } = buildExpedientesWhere(filter, true);
+  params.push(filter.limit);
+  const limitParam = `$${params.length}`;
+
+  const sql = `
+    WITH page AS (
+      SELECT
+        e.id,
+        e.warehouse_id,
+        e.correlative,
+        e.master_bl,
+        e.vessel_name,
+        e.voyage_number,
+        e.shipping_line,
+        e.entry_modality,
+        e.cargo_type,
+        e.customs_agent_id,
+        e.consignee_name,
+        e.seniat_request_number,
+        e.status,
+        e.created_at,
+        e.updated_at
+      FROM expedientes e
+      ${whereClause}
+      ORDER BY e.id ${dir}
+      LIMIT ${limitParam}
+    )
+    SELECT
+      p.id,
+      p.warehouse_id,
+      p.correlative,
+      p.master_bl,
+      p.vessel_name,
+      p.voyage_number,
+      p.shipping_line,
+      p.entry_modality,
+      p.cargo_type,
+      p.customs_agent_id,
+      p.consignee_name,
+      p.seniat_request_number,
+      p.status,
+      COUNT(h.id)::int AS house_bls_count,
+      p.created_at,
+      p.updated_at
+    FROM page p
+    LEFT JOIN expediente_house_bls h ON h.expediente_id = p.id
+    GROUP BY p.id, p.warehouse_id, p.correlative, p.master_bl, p.vessel_name, p.voyage_number,
+             p.shipping_line, p.entry_modality, p.cargo_type, p.customs_agent_id, p.consignee_name,
+             p.seniat_request_number, p.status, p.created_at, p.updated_at
+    ORDER BY p.id ${dir}
+  `;
+
+  return { sql, params };
+}
+
+export function buildCountExpedientesSummaryQuery(filter: ExpedientesSqlFilter): {
+  sql: string;
+  params: unknown[];
+} {
+  const { whereClause, params } = buildExpedientesWhere(filter, false);
+  const sql = `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE e.status = 'OPEN')::int AS open,
+      COUNT(*) FILTER (WHERE e.status = 'SENIAT_SUBMITTED')::int AS seniat_submitted,
+      COUNT(*) FILTER (WHERE e.cargo_type = 'CONSOLIDATED')::int AS consolidated
+    FROM expedientes e
+    ${whereClause}
+  `;
+  return { sql, params };
+}

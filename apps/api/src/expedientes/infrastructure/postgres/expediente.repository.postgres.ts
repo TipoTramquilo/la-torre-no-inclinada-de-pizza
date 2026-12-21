@@ -20,7 +20,11 @@ import type {
   IExpedienteRepository,
   ListExpedientesFilter,
 } from '../../application/ports/i-expediente-repository.interface';
-import { EXPEDIENTE_SQL } from './constants/expediente.postgres-constants';
+import {
+  buildCountExpedientesSummaryQuery,
+  buildFindAllExpedientesQuery,
+  EXPEDIENTE_SQL,
+} from './constants/expediente.postgres-constants';
 
 interface ExpedienteRow {
   id: string;
@@ -133,16 +137,8 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const querySql =
-          filter.sortOrder === 'asc' ? EXPEDIENTE_SQL.FIND_ALL_ASC : EXPEDIENTE_SQL.FIND_ALL_DESC;
-        const rowsPromise = this.db.query<ExpedienteRow>(querySql, [
-          filter.warehouseId ?? null,
-          filter.customsAgentId ?? null,
-          filter.status ?? null,
-          filter.search ?? null,
-          filter.cursor ?? null,
-          limit + 1,
-        ]);
+        const rowsQuery = buildFindAllExpedientesQuery({ ...filter, limit: limit + 1 });
+        const rowsPromise = this.db.query<ExpedienteRow>(rowsQuery.sql, rowsQuery.params);
 
         // Solo calcula el agregado de KPIs en la primera página (sin cursor);
         // al paginar con cursor ejecuta únicamente el keyset O(log N).
@@ -152,20 +148,16 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
             : null;
         const cachedSummary = summaryCacheKey ? this.summaryCache.get(summaryCacheKey) : undefined;
 
-        const summaryPromise =
-          filter.cursor || cachedSummary
-            ? Promise.resolve(null)
-            : this.db.query<{
-                total: number;
-                open: number;
-                seniat_submitted: number;
-                consolidated: number;
-              }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
-                filter.warehouseId ?? null,
-                filter.customsAgentId ?? null,
-                filter.status ?? null,
-                filter.search ?? null,
-              ]);
+        const summaryQuery =
+          filter.cursor || cachedSummary ? null : buildCountExpedientesSummaryQuery(filter);
+        const summaryPromise = summaryQuery
+          ? this.db.query<{
+              total: number;
+              open: number;
+              seniat_submitted: number;
+              consolidated: number;
+            }>(summaryQuery.sql, summaryQuery.params)
+          : Promise.resolve(null);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
 
@@ -238,6 +230,7 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
           expedienteId,
           seniatRequestNumber,
         ]);
+        this.summaryCache.clear();
         return mapExpedienteRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateSeniatRequest')),
