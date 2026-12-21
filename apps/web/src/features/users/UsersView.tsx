@@ -13,6 +13,7 @@ import {
 import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { formatInt } from '@/shared/format/number';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   CUSTOMS_AGENT: 'Agente Aduanal',
@@ -111,28 +112,28 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Total Usuarios</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {allUsers.length}
+            {formatInt(allUsers.length)}
           </strong>
           <span className="text-[10.5px] text-t3">Cuentas registradas</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Personal Interno</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {internalCount}
+            {formatInt(internalCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Empresa y operación</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Agentes Aduanales</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {agentsCount}
+            {formatInt(agentsCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Portal externo</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Activos</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {activeCount}
+            {formatInt(activeCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Con acceso habilitado</span>
         </div>

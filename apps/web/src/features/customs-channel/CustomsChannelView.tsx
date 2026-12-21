@@ -4,6 +4,7 @@ import type { PositioningBatchContract } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { formatInt } from '@/shared/format/number';
 
 export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();
@@ -50,21 +51,21 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Lotes de Posicionamiento</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {batches.length}
+            {formatInt(batches.length)}
           </strong>
           <span className="text-[10.5px] text-t3">Cruces diarios SENIAT</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Ubicados en Patio</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {totalMatched}
+            {formatInt(totalMatched)}
           </strong>
           <span className="text-[10.5px] text-t3">Listos para lista de trabajo</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">No Encontrados en Patio</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {totalNotInYard}
+            {formatInt(totalNotInYard)}
           </strong>
           <span className="text-[10.5px] text-t3">Pendientes por arribo o verificación</span>
         </div>
@@ -160,12 +161,14 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                       <td className="px-2.5 py-3 font-semibold text-t1">{b.scheduledFor}</td>
                       <td className="px-2.5 py-3 text-t2">{b.sourceFileName ?? 'Carga directa'}</td>
                       <td className="px-2.5 py-3 text-right tabular-nums text-t1">
-                        {b.totalRequested}
+                        {formatInt(b.totalRequested)}
                       </td>
                       <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
-                        {b.matchedInYard}
+                        {formatInt(b.matchedInYard)}
                       </td>
-                      <td className="px-2.5 py-3 text-right tabular-nums text-t2">{b.notInYard}</td>
+                      <td className="px-2.5 py-3 text-right tabular-nums text-t2">
+                        {formatInt(b.notInYard)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -20,14 +20,15 @@ import {
 } from 'lucide-react';
 import type {
   AuthUserContract,
-  ContainerContract,
+  ContainersPageContract,
   ExpedientesPageContract,
   HaulageContract,
   LoginResponseContract,
-  PreliquidationContract,
+  PreliquidationsPageContract,
   UserRole,
   WarehouseContract,
 } from '@almacen/contracts';
+import { formatInt } from '@/shared/format/number';
 import { apiClient, getStoredAccessToken, setStoredAccessToken } from '@/shared/http/http-client';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { KpiValueSkeleton } from '@/shared/ui/Skeleton';
@@ -140,8 +141,8 @@ export function App() {
   });
 
   const overviewContainers = useQuery({
-    queryKey: ['containers', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ContainerContract[]>('/containers', signal),
+    queryKey: ['containers', 'overview'],
+    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     retry: false,
   });
@@ -154,8 +155,9 @@ export function App() {
   });
 
   const overviewPreliquidations = useQuery({
-    queryKey: ['preliquidations', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<PreliquidationContract[]>('/preliquidations', signal),
+    queryKey: ['preliquidations', 'overview'],
+    queryFn: ({ signal }) =>
+      apiClient.get<PreliquidationsPageContract>('/preliquidations?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     retry: false,
   });
@@ -213,18 +215,14 @@ export function App() {
     : navItems[0].id;
   const activeItem = navItems.find((item) => item.id === resolvedNav) ?? navItems[0];
 
-  const inYardCount = (overviewContainers.data ?? []).filter(
-    (c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION',
-  ).length;
+  const inYardCount = overviewContainers.data?.summary?.inYard ?? 0;
   const activeHaulagesCount = (overviewHaulages.data ?? []).filter(
     (h) => h.status !== 'ARRIVED_AT_YARD',
   ).length;
   const openExpedientesCount =
     (overviewExpedientes.data?.summary?.open ?? 0) +
     (overviewExpedientes.data?.summary?.seniatSubmitted ?? 0);
-  const pendingPreliquidationsCount = (overviewPreliquidations.data ?? []).filter(
-    (p) => p.status === 'ISSUED',
-  ).length;
+  const pendingPreliquidationsCount = overviewPreliquidations.data?.summary?.issued ?? 0;
 
   return (
     <div className="flex min-h-screen bg-canvas text-t1">
@@ -429,7 +427,7 @@ export function App() {
                     <KpiValueSkeleton />
                   ) : (
                     <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {openExpedientesCount}
+                      {formatInt(openExpedientesCount)}
                     </strong>
                   )}
                   <span className="text-[10.5px] text-t3">Abiertos y en trámite SENIAT</span>
@@ -446,7 +444,7 @@ export function App() {
                     <KpiValueSkeleton />
                   ) : (
                     <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {inYardCount}
+                      {formatInt(inYardCount)}
                     </strong>
                   )}
                   <span className="text-[10.5px] text-t3">Inventario físico actual</span>
@@ -463,7 +461,7 @@ export function App() {
                     <KpiValueSkeleton />
                   ) : (
                     <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {activeHaulagesCount}
+                      {formatInt(activeHaulagesCount)}
                     </strong>
                   )}
                   <span className="text-[10.5px] text-t3">Unidades en tránsito</span>
@@ -480,7 +478,7 @@ export function App() {
                     <KpiValueSkeleton />
                   ) : (
                     <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-                      {pendingPreliquidationsCount}
+                      {formatInt(pendingPreliquidationsCount)}
                     </strong>
                   )}
                   <span className="text-[10.5px] text-t3">Por registrar pago</span>

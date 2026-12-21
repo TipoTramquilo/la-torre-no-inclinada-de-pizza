@@ -17,6 +17,10 @@ export function formatNumber(value: number, options?: { decimals?: number }): st
   return getFormatter(decimals).format(value);
 }
 
+export function formatInt(value: number): string {
+  return getFormatter(0).format(value);
+}
+
 export function formatMoney(
   amount: number,
   currency: 'USD' | 'VES',

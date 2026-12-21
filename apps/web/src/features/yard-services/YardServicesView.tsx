@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCircle2, Plus, Printer, Search } from 'lucide-react';
 import type {
-  ContainerContract,
+  ContainersPageContract,
   ContainerStatus,
   ServiceProviderType,
   ServiceSheetContract,
   ServiceSheetStatus,
   SignatureRole,
 } from '@almacen/contracts';
-import { formatMoney } from '@/shared/format/number';
+import { formatInt, formatMoney } from '@/shared/format/number';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -123,8 +123,8 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const [registerFeedback, setRegisterFeedback] = useState<string | null>(null);
 
   const containersQuery = useQuery({
-    queryKey: ['containers', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ContainerContract[]>('/containers', signal),
+    queryKey: ['containers', 'selector'],
+    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
     enabled: isAuthenticated && showPicker,
     retry: false,
   });
@@ -227,7 +227,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   });
 
   const items = sheetsQuery.data ?? [];
-  const containers = containersQuery.data ?? [];
+  const containers = containersQuery.data?.items ?? [];
   const totalSheets = items.length;
   const signedSheets = items.filter((s) => s.status === 'SIGNED').length;
   const pendingSheets = items.filter((s) => s.status !== 'SIGNED').length;
@@ -244,21 +244,21 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Hojas de Servicios</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {totalSheets}
+            {formatInt(totalSheets)}
           </strong>
           <span className="text-[10.5px] text-t3">Registro digital de patio</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Pendientes de Firma</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {pendingSheets}
+            {formatInt(pendingSheets)}
           </strong>
           <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Completadas (3/3)</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {signedSheets}
+            {formatInt(signedSheets)}
           </strong>
           <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
         </div>
@@ -349,7 +349,8 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                         {svc.name}
                       </span>
                       <span className="mt-0.5 block text-[10px] text-muted">
-                        {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} · ${svc.defaultPriceUsd}
+                        {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} ·{' '}
+                        {formatMoney(svc.defaultPriceUsd, 'USD', { decimals: 0 })}
                       </span>
                     </div>
                     <span

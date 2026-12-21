@@ -1,19 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Search, ShieldAlert, CheckCircle2, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+  ShieldAlert,
+  CheckCircle2,
+  X,
+} from 'lucide-react';
 import {
   CONTAINER_SIZES,
   type ContainerContract,
+  type ContainersPageContract,
   type ContainerSize,
   type ContainerStatus,
   type ExpedientesPageContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
-import { TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { formatInt } from '@/shared/format/number';
 
 const SIZE_LABELS: Record<ContainerSize, string> = {
   '20FT': "20' Estándar",
@@ -51,12 +61,27 @@ const registerContainerSchema = z.object({
 
 type RegisterContainerFormValues = z.infer<typeof registerContainerSchema>;
 
+const PAGE_SIZE = 20;
+
 export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ContainerStatus | 'ALL'>('ALL');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [receivingContainer, setReceivingContainer] = useState<ContainerContract | null>(null);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  const currentCursor = cursorStack.at(-1);
 
   const expedientesQuery = useQuery({
     queryKey: ['expedientes', 'selector'],
@@ -87,13 +112,14 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   });
 
   const containersQuery = useQuery({
-    queryKey: ['containers', statusFilter, search],
+    queryKey: ['containers', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
+      if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (search.trim()) params.set('search', search.trim());
-      const qs = params.toString();
-      return apiClient.get<ContainerContract[]>(`/containers${qs ? `?${qs}` : ''}`, signal);
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      return apiClient.get<ContainersPageContract>(`/containers?${params.toString()}`, signal);
     },
     enabled: isAuthenticated,
     retry: false,
@@ -118,15 +144,23 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     },
   });
 
-  const items = containersQuery.data ?? [];
-  const inYardCount = items.filter(
-    (c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION',
-  ).length;
-  const over21Count = items.filter(
-    (c) => c.isOverFreeDays && c.status !== 'LEGAL_ABANDONMENT',
-  ).length;
+  const page = containersQuery.data;
+  const firstPageCached = qc.getQueryData<ContainersPageContract>([
+    'containers',
+    statusFilter,
+    debouncedSearch,
+    'FIRST',
+  ]);
+  const summary = page?.summary ?? firstPageCached?.summary ?? null;
+  const items = page?.items ?? [];
+  const totalCount = summary?.total ?? items.length;
+  const inYardCount = summary?.inYard ?? 0;
+  const over21Count = summary?.overFreeDays ?? 0;
   const abandonedCount = items.filter((c) => c.status === 'LEGAL_ABANDONMENT').length;
-  const discrepancyCount = items.filter((c) => c.hasDiscrepancy).length;
+  const discrepancyCount = summary?.withDiscrepancy ?? 0;
+  const pageNumber = cursorStack.length + 1;
+  const hasPrevious = cursorStack.length > 0;
+  const hasNext = Boolean(page?.hasMore && page.nextCursor);
 
   const openReceiveModal = (container: ContainerContract) => {
     setReceivingContainer(container);
@@ -149,30 +183,46 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">En Patio / Reconocimiento</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {inYardCount}
-          </strong>
+          {containersQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(inYardCount)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Inventario físico activo</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Alerta &gt;21 Días</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {over21Count}
-          </strong>
+          {containersQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(over21Count)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Almacenaje adicional activo</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Abandono Legal &gt;35d</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {abandonedCount}
-          </strong>
+          {containersQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(abandonedCount)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Cargos adicionales detenidos</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Discrepancias de Precinto</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {discrepancyCount}
-          </strong>
+          {containersQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(discrepancyCount)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Incidencias registradas en ingreso</span>
         </div>
       </section>
@@ -188,6 +238,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
+                  setCursorStack([]);
                 }}
                 placeholder="Buscar siglas, precinto o ubicación en patio..."
                 className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
@@ -201,6 +252,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   type="button"
                   onClick={() => {
                     setStatusFilter(status);
+                    setCursorStack([]);
                   }}
                   className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
                     statusFilter === status
@@ -284,7 +336,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                       </td>
                       <td className="px-2.5 py-3 text-t2">{c.yardSlot ?? '—'}</td>
                       <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
-                        {c.daysInYard}d
+                        {formatInt(c.daysInYard)}d
                         {c.isOverFreeDays && (
                           <span className="ml-1.5 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[10px] font-semibold text-t1">
                             &gt;21d
@@ -326,6 +378,42 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {totalCount > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+            <span>
+              Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
+              <strong className="text-t1">{items.length}</strong> de{' '}
+              <strong className="text-t1">{formatInt(totalCount)}</strong> contenedores
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!hasPrevious || containersQuery.isFetching}
+                onClick={() => {
+                  setCursorStack((prev) => prev.slice(0, -1));
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Anterior</span>
+              </button>
+              <button
+                type="button"
+                disabled={!hasNext || containersQuery.isFetching}
+                onClick={() => {
+                  if (page?.nextCursor) {
+                    setCursorStack((prev) => [...prev, page.nextCursor!]);
+                  }
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
       </section>

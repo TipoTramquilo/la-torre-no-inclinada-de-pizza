@@ -10,7 +10,7 @@ import type {
 import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
-import { formatMoney } from '@/shared/format/number';
+import { formatInt, formatMoney } from '@/shared/format/number';
 
 const STAGES: ReadonlyArray<{
   key: HaulageMilestone;
@@ -80,21 +80,21 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Acarreos en Curso</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {activeCount}
+            {formatInt(activeCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Seguimiento por hitos</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Flota Propia</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {ownCount}
+            {formatInt(ownCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Gandolas internas AGD</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Transportistas Terceros</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {thirdPartyCount}
+            {formatInt(thirdPartyCount)}
           </strong>
           <span className="text-[10.5px] text-t3">Viajes registrados</span>
         </div>

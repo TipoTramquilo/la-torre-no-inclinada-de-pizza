@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Printer, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Printer, Search, X } from 'lucide-react';
 import type {
-  ContainerContract,
+  ContainersPageContract,
   PreliquidationContract,
+  PreliquidationsPageContract,
   PreliquidationStatus,
   ServiceSheetContract,
   TariffRateContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
-import { TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
-import { formatMoney, formatNumber } from '@/shared/format/number';
+import { formatInt, formatMoney, formatNumber } from '@/shared/format/number';
 
 const STATUS_LABELS: Record<PreliquidationStatus, string> = {
   DRAFT: 'Borrador',
@@ -21,10 +22,14 @@ const STATUS_LABELS: Record<PreliquidationStatus, string> = {
   CANCELLED: 'Anulada',
 };
 
+const PAGE_SIZE = 20;
+
 export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<PreliquidationStatus | 'ALL'>('ALL');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [settling, setSettling] = useState<PreliquidationContract | null>(null);
   const [paymentReference, setPaymentReference] = useState('');
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -33,9 +38,20 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   const [bolipuertosUsd, setBolipuertosUsd] = useState('0');
   const [discountUsd, setDiscountUsd] = useState('0');
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  const currentCursor = cursorStack.at(-1);
+
   const containersQuery = useQuery({
-    queryKey: ['containers', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ContainerContract[]>('/containers', signal),
+    queryKey: ['containers', 'selector'],
+    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
     enabled: isAuthenticated && generateOpen,
     retry: false,
   });
@@ -55,7 +71,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
     retry: false,
   });
 
-  const selectedContainer = (containersQuery.data ?? []).find((c) => c.id === containerId) ?? null;
+  const selectedContainer =
+    (containersQuery.data?.items ?? []).find((c) => c.id === containerId) ?? null;
   const containerSheets = (sheetsQuery.data ?? []).filter((s) => s.containerId === containerId);
   const tariffs = tariffsQuery.data ?? [];
   const baseStorageTariff = tariffs.find((t) => t.code === 'STORAGE_BASE')?.priceUsd ?? 0;
@@ -101,14 +118,15 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   });
 
   const listQuery = useQuery({
-    queryKey: ['preliquidations', statusFilter, search],
+    queryKey: ['preliquidations', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
+      if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (search.trim()) params.set('search', search.trim());
-      const qs = params.toString();
-      return apiClient.get<PreliquidationContract[]>(
-        `/preliquidations${qs ? `?${qs}` : ''}`,
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      return apiClient.get<PreliquidationsPageContract>(
+        `/preliquidations?${params.toString()}`,
         signal,
       );
     },
@@ -128,11 +146,23 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
     },
   });
 
-  const items = listQuery.data ?? [];
-  const totalUsd = items.reduce((acc, p) => acc + p.totalUsd, 0);
+  const page = listQuery.data;
+  const firstPageCached = qc.getQueryData<PreliquidationsPageContract>([
+    'preliquidations',
+    statusFilter,
+    debouncedSearch,
+    'FIRST',
+  ]);
+  const summary = page?.summary ?? firstPageCached?.summary ?? null;
+  const items = page?.items ?? [];
+  const totalCount = summary?.total ?? items.length;
+  const totalUsd = summary?.totalUsd ?? items.reduce((acc, p) => acc + p.totalUsd, 0);
   const totalVes = items.reduce((acc, p) => acc + p.totalVes, 0);
-  const pendingCount = items.filter((p) => p.status === 'ISSUED').length;
-  const settledCount = items.filter((p) => p.status === 'SETTLED').length;
+  const pendingCount = summary?.issued ?? 0;
+  const settledCount = summary?.settled ?? 0;
+  const pageNumber = cursorStack.length + 1;
+  const hasPrevious = cursorStack.length > 0;
+  const hasNext = Boolean(page?.hasMore && page.nextCursor);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -140,30 +170,46 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Proyección Operativa USD</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatMoney(totalUsd, 'USD', { decimals: 0 })}
-          </strong>
+          {listQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatMoney(totalUsd, 'USD', { decimals: 0 })}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Cargos acumulados en USD</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Equivalente Bs (Tasa BCV)</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatNumber(totalVes, { decimals: 0 })}
-          </strong>
+          {listQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatNumber(totalVes, { decimals: 0 })}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Conversión oficial BCV</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Por Saldar</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {pendingCount}
-          </strong>
+          {listQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(pendingCount)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Previo a Pase de Salida</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Saldadas</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {settledCount}
-          </strong>
+          {listQuery.isLoading ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(settledCount)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Pagos verificados</span>
         </div>
       </section>
@@ -179,6 +225,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
+                  setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, siglas o referencia de pago..."
                 className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
@@ -191,6 +238,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 type="button"
                 onClick={() => {
                   setStatusFilter(status);
+                  setCursorStack([]);
                 }}
                 className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
                   statusFilter === status
@@ -306,6 +354,42 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             </table>
           </div>
         )}
+
+        {totalCount > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+            <span>
+              Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
+              <strong className="text-t1">{items.length}</strong> de{' '}
+              <strong className="text-t1">{formatInt(totalCount)}</strong> preliquidaciones
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!hasPrevious || listQuery.isFetching}
+                onClick={() => {
+                  setCursorStack((prev) => prev.slice(0, -1));
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Anterior</span>
+              </button>
+              <button
+                type="button"
+                disabled={!hasNext || listQuery.isFetching}
+                onClick={() => {
+                  if (page?.nextCursor) {
+                    setCursorStack((prev) => [...prev, page.nextCursor!]);
+                  }
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Modal Generar Preliquidación */}
@@ -344,7 +428,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                     ? 'Cargando contenedores...'
                     : 'Selecciona un contenedor...'}
                 </option>
-                {(containersQuery.data ?? []).map((c) => (
+                {(containersQuery.data?.items ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.siglas} · {c.size}
                   </option>
@@ -363,8 +447,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 {autoExtraStorageUsd > 0 && (
                   <div className="flex items-center justify-between text-t2">
                     <span>
-                      Almacenaje adicional ({extraDays} días × {formatMoney(extraDayTariff, 'USD')}
-                      /día)
+                      Almacenaje adicional ({formatInt(extraDays)} días ×{' '}
+                      {formatMoney(extraDayTariff, 'USD')}/día)
                     </span>
                     <span className="font-semibold tabular-nums text-t1">
                       {formatMoney(autoExtraStorageUsd, 'USD')}
@@ -372,7 +456,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   </div>
                 )}
                 <div className="flex items-center justify-between text-t2">
-                  <span>Servicios de patio ({containerSheets.length} hoja(s))</span>
+                  <span>Servicios de patio ({formatInt(containerSheets.length)} hoja(s))</span>
                   <span className="font-semibold tabular-nums text-t1">
                     {formatMoney(autoServicesUsd, 'USD')}
                   </span>

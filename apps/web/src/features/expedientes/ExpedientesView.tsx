@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Eye, FileText, Plus, Search, Upload, X } fro
 import {
   CARGO_TYPES,
   ENTRY_MODALITIES,
-  type ContainerContract,
+  type ContainersPageContract,
   type ContainerStatus,
   type ExpedienteContract,
   type ExpedienteDetailContract,
@@ -15,6 +15,7 @@ import {
   type ExpedienteStatus,
   type WarehouseContract,
 } from '@almacen/contracts';
+import { formatInt } from '@/shared/format/number';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -137,8 +138,8 @@ export function ExpedientesView({
   const detailContainersQuery = useQuery({
     queryKey: ['containers', 'by-expediente', selectedExpedienteId],
     queryFn: ({ signal }) =>
-      apiClient.get<ContainerContract[]>(
-        `/containers?expedienteId=${encodeURIComponent(selectedExpedienteId ?? '')}`,
+      apiClient.get<ContainersPageContract>(
+        `/containers?limit=100&expedienteId=${encodeURIComponent(selectedExpedienteId ?? '')}`,
         signal,
       ),
     enabled: isAuthenticated && Boolean(selectedExpedienteId),
@@ -279,7 +280,7 @@ export function ExpedientesView({
             <KpiValueSkeleton />
           ) : (
             <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {totalCount}
+              {formatInt(totalCount)}
             </strong>
           )}
           <span className="text-[10.5px] text-t3">Sede activa</span>
@@ -290,7 +291,7 @@ export function ExpedientesView({
             <KpiValueSkeleton />
           ) : (
             <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {openCount}
+              {formatInt(openCount)}
             </strong>
           )}
           <span className="text-[10.5px] text-t3">Pendientes de trámite SENIAT</span>
@@ -301,7 +302,7 @@ export function ExpedientesView({
             <KpiValueSkeleton />
           ) : (
             <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {seniatCount}
+              {formatInt(seniatCount)}
             </strong>
           )}
           <span className="text-[10.5px] text-t3">Con correlativo sellado</span>
@@ -312,7 +313,7 @@ export function ExpedientesView({
             <KpiValueSkeleton />
           ) : (
             <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-              {consolidatedCount}
+              {formatInt(consolidatedCount)}
             </strong>
           )}
           <span className="text-[10.5px] text-t3">Múltiples consignatarios</span>
@@ -742,17 +743,17 @@ export function ExpedientesView({
 
                 <div>
                   <h4 className="mb-2 text-xs font-semibold text-t1">
-                    Contenedores asociados ({(detailContainersQuery.data ?? []).length})
+                    Contenedores asociados ({(detailContainersQuery.data?.items ?? []).length})
                   </h4>
                   {detailContainersQuery.isLoading ? (
                     <ListSkeleton rows={2} />
-                  ) : (detailContainersQuery.data ?? []).length === 0 ? (
+                  ) : (detailContainersQuery.data?.items ?? []).length === 0 ? (
                     <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
                       Aún no hay contenedores asociados a este expediente.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-1.5">
-                      {(detailContainersQuery.data ?? []).map((c) => (
+                      {(detailContainersQuery.data?.items ?? []).map((c) => (
                         <div
                           key={c.id}
                           className="flex items-center justify-between rounded-ctrl border border-hairline bg-canvas px-3 py-2 text-xs"
