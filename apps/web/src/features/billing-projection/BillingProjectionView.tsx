@@ -9,6 +9,7 @@ import {
   CircleCheck,
   Clock,
   DollarSign,
+  Download,
   Plus,
   Printer,
   Search,
@@ -40,6 +41,75 @@ const STATUS_LABELS: Record<PreliquidationStatus, string> = {
 };
 
 const PAGE_SIZE = 10;
+
+function exportProjectedBalanceCsv(data: ProjectedBalanceContract): void {
+  const esc = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
+  const rows: string[] = [
+    ['Seccion', 'Concepto', 'Contenedores', 'Ingresos USD', 'Egresos USD', 'Neto USD']
+      .map(esc)
+      .join(','),
+    [
+      'Resumen',
+      'Estimado Transito / Patio',
+      data.inTransitContainers + data.inYardContainers,
+      data.estimatedTransitAndYardRevenueUsd.toFixed(2),
+      '0.00',
+      '',
+    ]
+      .map(esc)
+      .join(','),
+    [
+      'Resumen',
+      'Total Proyectado',
+      data.preliquidatedContainers,
+      data.projectedRevenueUsd.toFixed(2),
+      data.projectedExpenseUsd.toFixed(2),
+      data.projectedNetUsd.toFixed(2),
+    ]
+      .map(esc)
+      .join(','),
+  ];
+
+  const appendGroup = (
+    section: string,
+    items: readonly {
+      label: string;
+      containersCount: number;
+      projectedRevenueUsd: number;
+      projectedExpenseUsd: number;
+    }[],
+  ) => {
+    for (const item of items) {
+      const net = item.projectedRevenueUsd - item.projectedExpenseUsd;
+      rows.push(
+        [
+          section,
+          item.label,
+          item.containersCount,
+          item.projectedRevenueUsd.toFixed(2),
+          item.projectedExpenseUsd.toFixed(2),
+          net.toFixed(2),
+        ]
+          .map(esc)
+          .join(','),
+      );
+    }
+  };
+
+  appendGroup('Por Consignatario', data.byConsignee);
+  appendGroup('Por Agente Aduanal', data.byCustomsAgent);
+  appendGroup('Por Servicio', data.byServiceType);
+
+  const blob = new Blob([`\uFEFF${rows.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `balance-proyectado-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10_000);
+}
 
 export function BillingProjectionView({
   isAuthenticated,
@@ -1054,15 +1124,31 @@ export function BillingProjectionView({
                   preliquidados.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setBalanceOpen(false);
-                }}
-                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {projectedBalanceQuery.data && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (projectedBalanceQuery.data) {
+                        exportProjectedBalanceCsv(projectedBalanceQuery.data);
+                      }
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Descargar CSV</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBalanceOpen(false);
+                  }}
+                  className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             {projectedBalanceQuery.isLoading ? (
