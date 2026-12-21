@@ -24,3 +24,12 @@ export interface WarehouseContract {
   isActive: boolean;
   createdAt: string;
 }
+
+export interface PortContract {
+  id: string;
+  code: string;
+  name: string;
+  city: string | null;
+  isActive: boolean;
+  createdAt: string;
+}

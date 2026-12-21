@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
+  Anchor,
   LayoutDashboard,
   FolderOpen,
   Container,
@@ -23,11 +24,7 @@ import type {
   UserRole,
   WarehouseContract,
 } from '@almacen/contracts';
-import {
-  apiClient,
-  setStoredAccessToken,
-  subscribeUnauthorized,
-} from '@/shared/http/http-client';
+import { apiClient, setStoredAccessToken, subscribeUnauthorized } from '@/shared/http/http-client';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { LoginScreen } from '@/features/auth/LoginScreen';
@@ -55,6 +52,7 @@ const COMPANY_NAV_ITEMS = [
   { to: '/catalogo-servicios', label: 'Servicios', icon: Settings2, adminOnly: true },
   { to: '/preliquidaciones', label: 'Preliquidaciones', icon: ReceiptText, adminOnly: false },
   { to: '/usuarios', label: 'Usuarios', icon: Users, adminOnly: true },
+  { to: '/sedes-puertos', label: 'Sedes y Puertos', icon: Anchor, adminOnly: true },
   { to: '/auditoria', label: 'Auditoría', icon: ShieldCheck, adminOnly: true },
 ] as const;
 
@@ -125,11 +123,7 @@ function SessionBootSkeleton() {
   }
 
   return (
-    <div
-      className="flex min-h-screen bg-stage"
-      role="status"
-      aria-label="Cargando aplicación"
-    >
+    <div className="flex min-h-screen bg-stage" role="status" aria-label="Cargando aplicación">
       {/* Sidebar skeleton */}
       <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-border bg-card/60 p-4 md:flex">
         <div className="flex items-center gap-2.5 px-1">
@@ -183,7 +177,8 @@ export function App() {
   );
   const [nightMode, setNightMode] = useState<boolean>(readStoredNightMode);
   const [tabletMode, setTabletMode] = useState(false);
-  const [selectedWarehouseId, setSelectedWarehouseIdState] = useState<string>(readStoredWarehouseId);
+  const [selectedWarehouseId, setSelectedWarehouseIdState] =
+    useState<string>(readStoredWarehouseId);
   const [currentUser, setCurrentUser] = useState<AuthUserContract | null>(null);
 
   useEffect(() => {

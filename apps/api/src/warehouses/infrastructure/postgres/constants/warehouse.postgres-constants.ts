@@ -9,4 +9,13 @@ export const WAREHOUSE_SQL = {
     VALUES ($1, $2, $3)
     RETURNING id, code, name, is_active, created_at
   `,
+  UPDATE: `
+    UPDATE warehouses
+    SET code = COALESCE($2, code),
+        name = COALESCE($3, name),
+        is_active = COALESCE($4, is_active),
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING id, code, name, is_active, created_at
+  `,
 } as const;

@@ -25,6 +25,7 @@ export type {
   AuthUserContract,
   LoginResponseContract,
   WarehouseContract,
+  PortContract,
 } from './auth-and-warehouses.js';
 export { EXPEDIENTE_STATUSES } from './expedientes.js';
 export type {

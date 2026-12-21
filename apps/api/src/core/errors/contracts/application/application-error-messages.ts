@@ -29,6 +29,10 @@ export const APPLICATION_ERROR_MESSAGES = {
     `Ya existe un almacén registrado con el código ${code}.`,
   WAREHOUSE_NOT_FOUND: 'El almacén solicitado no existe.',
 
+  // ================ PORTS ================
+  PORT_ALREADY_EXISTS: (code: string) => `Ya existe un puerto registrado con el código ${code}.`,
+  PORT_NOT_FOUND: 'El puerto solicitado no existe.',
+
   // ================ EXPEDIENTES ================
   EXPEDIENTE_NOT_FOUND: 'El expediente solicitado no existe.',
   EXPEDIENTE_MASTER_BL_ALREADY_EXISTS: (masterBl: string) =>

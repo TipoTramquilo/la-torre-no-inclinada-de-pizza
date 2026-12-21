@@ -6,6 +6,7 @@ import { PostgresClient } from '../../../database/infrastructure/postgres/client
 import type {
   CreateWarehouseRecord,
   IWarehouseRepository,
+  UpdateWarehouseRecord,
   WarehouseRecord,
 } from '../../application/ports/i-warehouse-repository.interface';
 import { WAREHOUSE_SQL } from './constants/warehouse.postgres-constants';
@@ -57,6 +58,23 @@ export class PostgresWarehouseRepository implements IWarehouseRepository {
         return mapWarehouseRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
+    );
+  }
+
+  public update(
+    record: UpdateWarehouseRecord,
+  ): Promise<Either<ErrorData, WarehouseRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<WarehouseRow>(WAREHOUSE_SQL.UPDATE, [
+          record.id,
+          record.code ?? null,
+          record.name ?? null,
+          record.isActive ?? null,
+        ]);
+        return res.rows[0] ? mapWarehouseRow(res.rows[0]) : undefined;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('update')),
     );
   }
 

@@ -52,6 +52,10 @@ const UsersView = lazy(async () => {
   const m = await import('@/features/users/UsersView');
   return { default: m.UsersView };
 });
+const WarehousesAndPortsView = lazy(async () => {
+  const m = await import('@/features/warehouses-ports/WarehousesAndPortsView');
+  return { default: m.WarehousesAndPortsView };
+});
 
 function OverviewPage() {
   const navigate = useNavigate();
@@ -232,6 +236,14 @@ function UsersPage() {
   return <UsersView isAuthenticated={isAuthenticated} />;
 }
 
+function WarehousesAndPortsPage() {
+  const { isAuthenticated, canManageAdminViews } = useAppShell();
+  if (!canManageAdminViews) {
+    return <Navigate to="/" replace />;
+  }
+  return <WarehousesAndPortsView isAuthenticated={isAuthenticated} />;
+}
+
 function AuditLogsPage() {
   const { isAuthenticated, canManageAdminViews } = useAppShell();
   if (!canManageAdminViews) {
@@ -299,6 +311,12 @@ const usersRoute = createRoute({
   component: UsersPage,
 });
 
+const warehousesPortsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sedes-puertos',
+  component: WarehousesAndPortsPage,
+});
+
 const auditLogsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/auditoria',
@@ -315,6 +333,7 @@ const routeTree = rootRoute.addChildren([
   privateServicesRoute,
   billingRoute,
   usersRoute,
+  warehousesPortsRoute,
   auditLogsRoute,
 ]);
 

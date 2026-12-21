@@ -485,6 +485,16 @@ CREATE INDEX IF NOT EXISTS idx_haulages_search_trgm
   ON haulages
   USING gin ((truck_plate || ' ' || driver_name || ' ' || carrier_name) gin_trgm_ops);
 
+CREATE TABLE IF NOT EXISTS ports (
+  id          UUID PRIMARY KEY,
+  code        TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  city        TEXT NULL,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ============================================================
 --  5. Permisos (almacen_app)
 -- ============================================================
@@ -511,4 +521,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE positioning_items TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE expediente_attachments TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE yard_service_catalog TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tariff_rates TO almacen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ports TO almacen_app;
 

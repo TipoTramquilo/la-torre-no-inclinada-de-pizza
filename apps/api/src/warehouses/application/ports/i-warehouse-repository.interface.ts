@@ -15,7 +15,15 @@ export interface CreateWarehouseRecord {
   name: string;
 }
 
+export interface UpdateWarehouseRecord {
+  id: string;
+  code?: string;
+  name?: string;
+  isActive?: boolean;
+}
+
 export interface IWarehouseRepository {
   findAll(): Promise<Either<ErrorData, WarehouseRecord[]>>;
   create(record: CreateWarehouseRecord): Promise<Either<ErrorData, WarehouseRecord>>;
+  update(record: UpdateWarehouseRecord): Promise<Either<ErrorData, WarehouseRecord | undefined>>;
 }

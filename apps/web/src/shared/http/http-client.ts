@@ -90,6 +90,14 @@ export class HttpClient {
     return this.request<TResponse>(path, { method: 'POST', body, ...options });
   }
 
+  public patch<TResponse>(
+    path: string,
+    body: unknown,
+    options?: Pick<HttpRequestOptions, 'idempotencyKey' | 'headers' | 'signal'>,
+  ): Promise<TResponse> {
+    return this.request<TResponse>(path, { method: 'PATCH', body, ...options });
+  }
+
   private async parseProblem(
     response: Response,
     fallbackInstance: string,
