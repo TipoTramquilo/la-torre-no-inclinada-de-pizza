@@ -5,6 +5,7 @@
 
 /* Design tokens alineados a prototipo-almacen-logistico.html */
 :root {
+  color-scheme: light;
   --bg-stage: #e5e0d6;
   --bg-canvas: #f1eee7;
   --card: #fbf9f5;
@@ -33,6 +34,7 @@
 
 /* Modo patio nocturno (RNF-02) preservando la paleta cálida del prototipo */
 .dark {
+  color-scheme: dark;
   --bg-stage: #171512;
   --bg-canvas: #1e1b17;
   --card: #27231e;
@@ -118,6 +120,42 @@ button:not(:disabled):active {
 :where(button, a, [tabindex]):focus-visible {
   outline: 2px solid var(--t1);
   outline-offset: 2px;
+}
+
+/* Date & datetime pickers alineados a la paleta cálida light/dark */
+input[type='date'],
+input[type='datetime-local'] {
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--t1);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+input[type='date']:hover,
+input[type='datetime-local']:hover {
+  background-color: var(--sub);
+}
+
+input[type='date']:focus-visible,
+input[type='datetime-local']:focus-visible {
+  outline: 2px solid var(--t1);
+  outline-offset: 1px;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.65;
+  border-radius: 3px;
+  padding: 2px;
+  transition: opacity 150ms ease;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover,
+input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 :where(input, select, textarea):focus-visible {
