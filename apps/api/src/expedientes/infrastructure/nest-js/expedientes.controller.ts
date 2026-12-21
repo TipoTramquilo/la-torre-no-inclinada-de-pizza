@@ -33,7 +33,7 @@ import type {
 } from '../../application/dtos/commands/expediente.response.dto';
 import type {
   ExpedienteDetailReadModel,
-  ExpedienteReadModel,
+  ExpedientesPageReadModel,
 } from '../../application/dtos/queries/expediente.read-model.dto';
 import {
   CreateExpedienteRequestSchema,
@@ -63,12 +63,14 @@ export class ExpedientesController {
   @Get()
   public list(
     @ZodQuery(GetExpedientesSchema) query: GetExpedientesDTO,
-  ): Promise<Either<ErrorData, ExpedienteReadModel[]>> {
-    return this.queryBus.execute<ListExpedientesQuery, ExpedienteReadModel[]>(
+  ): Promise<Either<ErrorData, ExpedientesPageReadModel>> {
+    return this.queryBus.execute<ListExpedientesQuery, ExpedientesPageReadModel>(
       new ListExpedientesQuery({
         warehouseId: query.warehouseId,
         status: query.status,
         search: query.search,
+        cursor: query.cursor,
+        limit: query.limit,
       }),
     );
   }

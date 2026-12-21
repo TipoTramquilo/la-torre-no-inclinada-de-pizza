@@ -9,6 +9,7 @@ import type {
   CreateExpedienteRecord,
   CreateHouseBlRecord,
   ExpedienteRecord,
+  ExpedientesPageRecord,
   HouseBlRecord,
   IExpedienteRepository,
   ListExpedientesFilter,
@@ -114,16 +115,49 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
     );
   }
 
-  public findAll(filter: ListExpedientesFilter): Promise<Either<ErrorData, ExpedienteRecord[]>> {
+  public findAll(filter: ListExpedientesFilter): Promise<Either<ErrorData, ExpedientesPageRecord>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_ALL, [
-          filter.warehouseId ?? null,
-          filter.customsAgentId ?? null,
-          filter.status ?? null,
-          filter.search ?? null,
+        const limit = Math.min(Math.max(filter.limit, 1), 100);
+        const [rowsRes, summaryRes] = await Promise.all([
+          this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_ALL, [
+            filter.warehouseId ?? null,
+            filter.customsAgentId ?? null,
+            filter.status ?? null,
+            filter.search ?? null,
+            filter.cursor ?? null,
+            limit + 1,
+          ]),
+          this.db.query<{
+            total: number;
+            open: number;
+            seniat_submitted: number;
+            consolidated: number;
+          }>(EXPEDIENTE_SQL.COUNT_SUMMARY, [
+            filter.warehouseId ?? null,
+            filter.customsAgentId ?? null,
+            filter.status ?? null,
+            filter.search ?? null,
+          ]),
         ]);
-        return res.rows.map(mapExpedienteRow);
+
+        const hasMore = rowsRes.rows.length > limit;
+        const pageRows = hasMore ? rowsRes.rows.slice(0, limit) : rowsRes.rows;
+        const items = pageRows.map(mapExpedienteRow);
+        const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+        const s = summaryRes.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary: {
+            total: s?.total ?? 0,
+            open: s?.open ?? 0,
+            seniatSubmitted: s?.seniat_submitted ?? 0,
+            consolidated: s?.consolidated ?? 0,
+          },
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
     );

@@ -43,6 +43,20 @@ export interface ExpedienteDetailContract extends ExpedienteContract {
   houseBls: HouseBlContract[];
 }
 
+export interface ExpedientesPageSummaryContract {
+  total: number;
+  open: number;
+  seniatSubmitted: number;
+  consolidated: number;
+}
+
+export interface ExpedientesPageContract {
+  items: ExpedienteContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: ExpedientesPageSummaryContract;
+}
+
 export interface ConsolidatedRequestGroupContract {
   vesselName: string;
   voyageNumber: string;

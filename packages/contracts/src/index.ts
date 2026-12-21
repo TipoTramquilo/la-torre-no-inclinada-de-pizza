@@ -30,6 +30,8 @@ export type {
   HouseBlContract,
   ExpedienteContract,
   ExpedienteDetailContract,
+  ExpedientesPageSummaryContract,
+  ExpedientesPageContract,
   ConsolidatedRequestGroupContract,
 } from './expedientes.js';
 export { CONTAINER_SIZES } from './containers.js';

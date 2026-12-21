@@ -97,8 +97,28 @@ export const EXPEDIENTE_SQL = {
         OR e.consignee_name ILIKE '%' || $4 || '%'
         OR e.vessel_name ILIKE '%' || $4 || '%'
       )
+      AND ($5::uuid IS NULL OR e.id < $5)
     GROUP BY e.id
-    ORDER BY e.created_at DESC
+    ORDER BY e.id DESC
+    LIMIT $6
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE e.status = 'OPEN')::int AS open,
+      COUNT(*) FILTER (WHERE e.status = 'SENIAT_SUBMITTED')::int AS seniat_submitted,
+      COUNT(*) FILTER (WHERE e.cargo_type = 'CONSOLIDATED')::int AS consolidated
+    FROM expedientes e
+    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
+      AND ($3::text IS NULL OR e.status = $3)
+      AND (
+        $4::text IS NULL
+        OR e.correlative ILIKE '%' || $4 || '%'
+        OR e.master_bl ILIKE '%' || $4 || '%'
+        OR e.consignee_name ILIKE '%' || $4 || '%'
+        OR e.vessel_name ILIKE '%' || $4 || '%'
+      )
   `,
   FIND_HOUSE_BLS: `
     SELECT id, expediente_id, house_bl_number, consignee_name, description, created_at

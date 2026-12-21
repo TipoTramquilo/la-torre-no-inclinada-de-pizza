@@ -9,7 +9,7 @@ import {
   type ContainerContract,
   type ContainerSize,
   type ContainerStatus,
-  type ExpedienteContract,
+  type ExpedientesPageContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
@@ -58,8 +58,9 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const expedientesQuery = useQuery({
-    queryKey: ['expedientes', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ExpedienteContract[]>('/expedientes', signal),
+    queryKey: ['expedientes', 'selector'],
+    queryFn: ({ signal }) =>
+      apiClient.get<ExpedientesPageContract>('/expedientes?limit=100', signal),
     enabled: isAuthenticated && showRegisterModal,
     retry: false,
   });
@@ -361,7 +362,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                       ? 'Cargando expedientes...'
                       : 'Selecciona un expediente...'}
                   </option>
-                  {(expedientesQuery.data ?? []).map((exp) => (
+                  {(expedientesQuery.data?.items ?? []).map((exp) => (
                     <option key={exp.id} value={exp.id}>
                       {exp.correlative} · {exp.masterBl} ({exp.consigneeName})
                     </option>

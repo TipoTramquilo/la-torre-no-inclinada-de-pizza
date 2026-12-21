@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, FileText, Plus, Search, Upload, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, FileText, Plus, Search, Upload, X } from 'lucide-react';
 import {
   CARGO_TYPES,
   ENTRY_MODALITIES,
@@ -11,7 +11,9 @@ import {
   type ContainerStatus,
   type ExpedienteContract,
   type ExpedienteDetailContract,
+  type ExpedientesPageContract,
   type ExpedienteStatus,
+  type WarehouseContract,
 } from '@almacen/contracts';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
@@ -77,6 +79,7 @@ async function fileToBase64(file: File): Promise<string> {
 }
 
 const createExpedienteSchema = z.object({
+  warehouseId: z.string().optional(),
   masterBl: z.string().trim().min(3, 'El número de BL es obligatorio.'),
   vesselName: z.string().trim().min(2, 'El buque es obligatorio.'),
   voyageNumber: z.string().trim().min(1, 'El viaje es obligatorio.'),
@@ -88,14 +91,29 @@ const createExpedienteSchema = z.object({
 
 type CreateExpedienteForm = z.infer<typeof createExpedienteSchema>;
 
-export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean }) {
+interface ExpedientesViewProps {
+  isAuthenticated: boolean;
+  warehouses?: WarehouseContract[];
+  defaultWarehouseId?: string;
+}
+
+const PAGE_SIZE = 20;
+
+export function ExpedientesView({
+  isAuthenticated,
+  warehouses = [],
+  defaultWarehouseId = '',
+}: ExpedientesViewProps) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ExpedienteStatus | 'ALL'>('ALL');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedExpedienteId, setSelectedExpedienteId] = useState<string | null>(null);
   const [docKind, setDocKind] = useState<DocumentKind>('LETTER');
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const currentCursor = cursorStack.at(-1);
 
   const detailQuery = useQuery({
     queryKey: ['expedientes', 'detail', selectedExpedienteId],
@@ -133,6 +151,7 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
       return apiClient.post<ExpedienteAttachment>(
         `/documents/expedientes/${payload.expedienteId}/attachments`,
         {
+          warehouseId: detailQuery.data?.warehouseId ?? (defaultWarehouseId || warehouses[0]?.id),
           documentKind: payload.documentKind,
           fileName: payload.file.name,
           contentBase64,
@@ -153,13 +172,14 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
   });
 
   const expedientesQuery = useQuery({
-    queryKey: ['expedientes', statusFilter, search],
+    queryKey: ['expedientes', statusFilter, search, currentCursor ?? 'FIRST'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
+      if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (search.trim()) params.set('search', search.trim());
-      const qs = params.toString();
-      return apiClient.get<ExpedienteContract[]>(`/expedientes${qs ? `?${qs}` : ''}`, signal);
+      return apiClient.get<ExpedientesPageContract>(`/expedientes?${params.toString()}`, signal);
     },
     enabled: isAuthenticated,
     retry: false,
@@ -185,8 +205,18 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
   });
 
   const createMutation = useMutation({
-    mutationFn: (values: CreateExpedienteForm) =>
-      apiClient.post<ExpedienteContract>('/expedientes', values),
+    mutationFn: (values: CreateExpedienteForm) => {
+      const candidate =
+        values.warehouseId && values.warehouseId.length > 0
+          ? values.warehouseId
+          : defaultWarehouseId.length > 0
+            ? defaultWarehouseId
+            : warehouses[0]?.id;
+      return apiClient.post<ExpedienteContract>('/expedientes', {
+        ...values,
+        warehouseId: candidate,
+      });
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['expedientes'] });
       reset();
@@ -203,11 +233,15 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
     },
   });
 
-  const items = expedientesQuery.data ?? [];
-  const totalCount = items.length;
-  const openCount = items.filter((e) => e.status === 'OPEN').length;
-  const seniatCount = items.filter((e) => e.status === 'SENIAT_SUBMITTED').length;
-  const consolidatedCount = items.filter((e) => e.cargoType === 'CONSOLIDATED').length;
+  const page = expedientesQuery.data;
+  const items = page?.items ?? [];
+  const totalCount = page?.summary.total ?? 0;
+  const openCount = page?.summary.open ?? 0;
+  const seniatCount = page?.summary.seniatSubmitted ?? 0;
+  const consolidatedCount = page?.summary.consolidated ?? 0;
+  const pageNumber = cursorStack.length + 1;
+  const hasPrevious = cursorStack.length > 0;
+  const hasNext = Boolean(page?.hasMore && page.nextCursor);
 
   const onSubmit = handleSubmit((values) => {
     createMutation.mutate(values);
@@ -258,6 +292,7 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
+                  setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, BL, buque o consignatario..."
                 className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
@@ -270,6 +305,7 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
                 type="button"
                 onClick={() => {
                   setStatusFilter(status);
+                  setCursorStack([]);
                 }}
                 className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
                   statusFilter === status
@@ -378,6 +414,42 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
             </table>
           </div>
         )}
+
+        {totalCount > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+            <span>
+              Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
+              <strong className="text-t1">{items.length}</strong> de{' '}
+              <strong className="text-t1">{totalCount}</strong> expedientes
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!hasPrevious || expedientesQuery.isFetching}
+                onClick={() => {
+                  setCursorStack((prev) => prev.slice(0, -1));
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Anterior</span>
+              </button>
+              <button
+                type="button"
+                disabled={!hasNext || expedientesQuery.isFetching}
+                onClick={() => {
+                  if (page?.nextCursor) {
+                    setCursorStack((prev) => [...prev, page.nextCursor!]);
+                  }
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Modal Nuevo Expediente estilo prototipo */}
@@ -479,6 +551,25 @@ export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean 
                   </select>
                 </div>
               </div>
+
+              {!defaultWarehouseId && warehouses.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                    Sede / Almacén
+                  </label>
+                  <select
+                    {...register('warehouseId')}
+                    defaultValue={warehouses[0]?.id ?? ''}
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
+                  >
+                    {warehouses.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.code} · {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-t2">

@@ -21,7 +21,7 @@ import {
 import type {
   AuthUserContract,
   ContainerContract,
-  ExpedienteContract,
+  ExpedientesPageContract,
   HaulageContract,
   LoginResponseContract,
   PreliquidationContract,
@@ -127,13 +127,13 @@ export function App() {
   const warehousesQuery = useQuery({
     queryKey: ['warehouses'],
     queryFn: ({ signal }) => apiClient.get<WarehouseContract[]>('/warehouses', signal),
-    enabled: isAuthenticated && !isCustomsAgent,
+    enabled: isAuthenticated,
     retry: false,
   });
 
   const overviewExpedientes = useQuery({
-    queryKey: ['expedientes', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ExpedienteContract[]>('/expedientes', signal),
+    queryKey: ['expedientes', 'overview'],
+    queryFn: ({ signal }) => apiClient.get<ExpedientesPageContract>('/expedientes?limit=1', signal),
     enabled: isAuthenticated && !isCustomsAgent && activeNav === 'overview',
     retry: false,
   });
@@ -218,9 +218,9 @@ export function App() {
   const activeHaulagesCount = (overviewHaulages.data ?? []).filter(
     (h) => h.status !== 'ARRIVED_AT_YARD',
   ).length;
-  const openExpedientesCount = (overviewExpedientes.data ?? []).filter(
-    (e) => e.status === 'OPEN' || e.status === 'SENIAT_SUBMITTED',
-  ).length;
+  const openExpedientesCount =
+    (overviewExpedientes.data?.summary.open ?? 0) +
+    (overviewExpedientes.data?.summary.seniatSubmitted ?? 0);
   const pendingPreliquidationsCount = (overviewPreliquidations.data ?? []).filter(
     (p) => p.status === 'ISSUED',
   ).length;
@@ -392,7 +392,13 @@ export function App() {
 
         <main className="flex flex-1 flex-col gap-2.5 p-2.5 px-4 pb-20">
           {resolvedNav === 'expedientes' ? (
-            <ExpedientesView isAuthenticated={isAuthenticated} />
+            <ExpedientesView
+              isAuthenticated={isAuthenticated}
+              warehouses={warehousesQuery.data ?? []}
+              defaultWarehouseId={
+                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
+              }
+            />
           ) : resolvedNav === 'containers' ? (
             <ContainersView isAuthenticated={isAuthenticated} />
           ) : resolvedNav === 'haulages' ? (

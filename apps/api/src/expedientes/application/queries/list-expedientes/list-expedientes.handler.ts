@@ -7,14 +7,14 @@ import { Log } from '@core/application/aspects/log/log.decorator';
 import { RequestContext } from '@core/infrastructure/context/request-context';
 import { EXPEDIENTES_TOKENS } from '../../dependency-tokens/expedientes.tokens';
 import type { IExpedienteRepository } from '../../ports/i-expediente-repository.interface';
-import type { ExpedienteReadModel } from '../../dtos/queries/expediente.read-model.dto';
+import type { ExpedientesPageReadModel } from '../../dtos/queries/expediente.read-model.dto';
 import { ListExpedientesQuery } from './list-expedientes.query';
 
 @Injectable()
 @Log()
 @QueryHandler(ListExpedientesQuery)
 export class ListExpedientesHandler
-  implements IQueryHandler<ListExpedientesQuery, ExpedienteReadModel[]>
+  implements IQueryHandler<ListExpedientesQuery, ExpedientesPageReadModel>
 {
   public constructor(
     @Inject(EXPEDIENTES_TOKENS.REPOSITORY)
@@ -23,22 +23,31 @@ export class ListExpedientesHandler
 
   public async execute(
     query: ListExpedientesQuery,
-  ): Promise<Either<ErrorData, ExpedienteReadModel[]>> {
+  ): Promise<Either<ErrorData, ExpedientesPageReadModel>> {
     const actor = RequestContext.get()?.actor;
     const isCustomsAgent = actor?.role === 'CUSTOMS_AGENT';
-    const warehouseId = query.warehouseId ?? actor?.warehouseId;
+    const isGlobalWarehouseRole =
+      actor?.role === 'ADMINISTRATION' ||
+      actor?.role === 'MANAGEMENT' ||
+      actor?.role === 'EXECUTIVE';
+    const warehouseId = isGlobalWarehouseRole
+      ? (query.warehouseId ?? actor?.warehouseId)
+      : (actor?.warehouseId ?? query.warehouseId);
 
     const loaded = await this.expedienteRepository.findAll({
       warehouseId,
       customsAgentId: isCustomsAgent ? actor.id : undefined,
       status: query.status,
       search: query.search,
+      cursor: query.cursor,
+      limit: query.limit,
     });
 
     if (loaded.isLeft()) return Either.left(loaded.getLeft());
 
-    return Either.right(
-      loaded.getRight().map((record) => ({
+    const page = loaded.getRight();
+    return Either.right({
+      items: page.items.map((record) => ({
         id: record.id,
         warehouseId: record.warehouseId,
         correlative: record.correlative,
@@ -56,6 +65,9 @@ export class ListExpedientesHandler
         createdAt: record.createdAt.toISOString(),
         updatedAt: record.updatedAt.toISOString(),
       })),
-    );
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+      summary: page.summary,
+    });
   }
 }

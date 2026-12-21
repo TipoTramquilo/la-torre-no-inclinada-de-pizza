@@ -56,6 +56,20 @@ export interface ListExpedientesFilter {
   customsAgentId?: string;
   status?: ExpedienteStatus;
   search?: string;
+  cursor?: string;
+  limit: number;
+}
+
+export interface ExpedientesPageRecord {
+  items: ExpedienteRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: {
+    total: number;
+    open: number;
+    seniatSubmitted: number;
+    consolidated: number;
+  };
 }
 
 export interface ConsolidatedRequestGroup {
@@ -69,7 +83,7 @@ export interface ConsolidatedRequestGroup {
 export interface IExpedienteRepository {
   create(record: CreateExpedienteRecord): Promise<Either<ErrorData, ExpedienteRecord>>;
   findById(id: string): Promise<Either<ErrorData, ExpedienteRecord | undefined>>;
-  findAll(filter: ListExpedientesFilter): Promise<Either<ErrorData, ExpedienteRecord[]>>;
+  findAll(filter: ListExpedientesFilter): Promise<Either<ErrorData, ExpedientesPageRecord>>;
   findHouseBlsByExpedienteId(expedienteId: string): Promise<Either<ErrorData, HouseBlRecord[]>>;
   attachHouseBl(record: CreateHouseBlRecord): Promise<Either<ErrorData, HouseBlRecord>>;
   updateSeniatRequest(
