@@ -138,7 +138,6 @@ CREATE TABLE IF NOT EXISTS containers (
   warehouse_id          UUID NOT NULL REFERENCES warehouses (id),
   expediente_id         UUID NOT NULL REFERENCES expedientes (id) ON DELETE RESTRICT,
   siglas                TEXT NOT NULL,
-  size                  TEXT NOT NULL CHECK (size IN ('20FT', '40FT', '40HC', 'REEFER_40')),
   expected_seal_code    TEXT NOT NULL,
   physical_seal_code    TEXT NULL,
   yard_slot             TEXT NULL,
@@ -420,6 +419,21 @@ CREATE INDEX IF NOT EXISTS idx_haulages_third_party_cover
 CREATE INDEX IF NOT EXISTS idx_service_sheets_third_party_cover
   ON service_sheets (warehouse_id) INCLUDE (quantity, unit_price_usd)
   WHERE provider_type = 'THIRD_PARTY';
+
+CREATE INDEX IF NOT EXISTS idx_haulages_warehouse_id_desc
+  ON haulages (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_service_sheets_warehouse_id_desc
+  ON service_sheets (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_positioning_batches_warehouse_id_desc
+  ON positioning_batches (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_warehouse_id_desc
+  ON audit_logs (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_id_desc
+  ON audit_logs (resource_type, id DESC);
 
 -- ============================================================
 --  5. Seed inicial (Sede, Tarifas y Usuarios)

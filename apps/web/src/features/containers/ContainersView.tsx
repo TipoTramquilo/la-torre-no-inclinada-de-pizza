@@ -13,10 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  CONTAINER_SIZES,
   type ContainerContract,
   type ContainersPageContract,
-  type ContainerSize,
   type ContainerStatus,
   type ExpedientesPageContract,
 } from '@almacen/contracts';
@@ -24,13 +22,6 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
-
-const SIZE_LABELS: Record<ContainerSize, string> = {
-  '20FT': "20' Estándar",
-  '40FT': "40' Estándar",
-  '40HC': "40' High Cube",
-  REEFER_40: "40' Reefer",
-};
 
 const STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -55,7 +46,6 @@ type ReceiveFormValues = z.infer<typeof receiveSchema>;
 const registerContainerSchema = z.object({
   expedienteId: z.uuid('Selecciona un expediente válido.'),
   siglas: z.string().trim().min(4, 'Las siglas del contenedor son obligatorias (ej. CMAU1234567).'),
-  size: z.enum(CONTAINER_SIZES),
   expectedSealCode: z.string().trim().min(3, 'El precinto de origen es obligatorio.'),
 });
 
@@ -96,7 +86,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     defaultValues: {
       expedienteId: '',
       siglas: '',
-      size: '40HC',
       expectedSealCode: '',
     },
   });
@@ -326,7 +315,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 block text-[10px] text-muted">{c.size}</span>
                       </td>
                       <td className="px-2.5 py-3 text-t2">
                         <span className="block font-medium text-t1">{c.expectedSealCode}</span>
@@ -468,36 +456,20 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">
-                    Siglas del contenedor
-                  </label>
-                  <input
-                    {...registerForm.register('siglas')}
-                    placeholder="CMAU7654321"
-                    className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
-                  />
-                  {registerForm.formState.errors.siglas && (
-                    <p className="mt-0.5 text-[11px] text-red-700">
-                      {registerForm.formState.errors.siglas.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-t2">Tamaño</label>
-                  <select
-                    {...registerForm.register('size')}
-                    className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
-                  >
-                    {CONTAINER_SIZES.map((sz) => (
-                      <option key={sz} value={sz}>
-                        {SIZE_LABELS[sz]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  Siglas del contenedor
+                </label>
+                <input
+                  {...registerForm.register('siglas')}
+                  placeholder="CMAU7654321"
+                  className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
+                />
+                {registerForm.formState.errors.siglas && (
+                  <p className="mt-0.5 text-[11px] text-red-700">
+                    {registerForm.formState.errors.siglas.message}
+                  </p>
+                )}
               </div>
 
               <div>

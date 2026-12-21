@@ -1,15 +1,27 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckCircle2, Plus, Printer, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Printer,
+  Search,
+} from 'lucide-react';
 import type {
   ContainersPageContract,
   ContainerStatus,
   ServiceProviderType,
   ServiceSheetContract,
+  ServiceSheetsPageContract,
+  ServiceSheetsPageSummaryContract,
   ServiceSheetStatus,
   SignatureRole,
 } from '@almacen/contracts';
 import { formatInt, formatMoney } from '@/shared/format/number';
+
+const PAGE_SIZE = 20;
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -22,7 +34,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   LEGAL_ABANDONMENT: 'Abandono Legal',
 };
 import { apiClient } from '@/shared/http/http-client';
-import { TableSkeleton } from '@/shared/ui/Skeleton';
+import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
@@ -112,7 +124,13 @@ const QUICK_SERVICES: ReadonlyArray<QuickServicePreset> = [
 export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ServiceSheetStatus | 'ALL'>('ALL');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const [cachedSummary, setCachedSummary] = useState<ServiceSheetsPageSummaryContract | undefined>(
+    undefined,
+  );
+  const currentCursor = cursorStack.at(-1);
   const [showPicker, setShowPicker] = useState(false);
   const [selectedContainerId, setSelectedContainerId] = useState('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
@@ -122,6 +140,16 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const [customProviderName, setCustomProviderName] = useState('FNP Patio');
   const [registerFeedback, setRegisterFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setCursorStack([]);
+    }, 300);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [search]);
+
   const containersQuery = useQuery({
     queryKey: ['containers', 'selector'],
     queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
@@ -130,20 +158,28 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   });
 
   const sheetsQuery = useQuery({
-    queryKey: ['yard-services', 'sheets', statusFilter, search],
+    queryKey: ['yard-services', 'sheets', statusFilter, debouncedSearch, currentCursor ?? 'first'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
+      params.set('limit', String(PAGE_SIZE));
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      if (search.trim()) params.set('search', search.trim());
-      const qs = params.toString();
-      return apiClient.get<ServiceSheetContract[]>(
-        `/yard-services/sheets${qs ? `?${qs}` : ''}`,
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (currentCursor) params.set('cursor', currentCursor);
+      return apiClient.get<ServiceSheetsPageContract>(
+        `/yard-services/sheets?${params.toString()}`,
         signal,
       );
     },
+    placeholderData: keepPreviousData,
     enabled: isAuthenticated,
     retry: false,
   });
+
+  useEffect(() => {
+    if (sheetsQuery.data?.summary) {
+      setCachedSummary(sheetsQuery.data.summary);
+    }
+  }, [sheetsQuery.data?.summary]);
 
   const registerMutation = useMutation({
     mutationFn: async () => {
@@ -226,12 +262,17 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     },
   });
 
-  const items = sheetsQuery.data ?? [];
+  const page = sheetsQuery.data;
+  const items = page?.items ?? [];
+  const summary = page?.summary ?? cachedSummary;
   const containers = containersQuery.data?.items ?? [];
-  const totalSheets = items.length;
-  const signedSheets = items.filter((s) => s.status === 'SIGNED').length;
-  const pendingSheets = items.filter((s) => s.status !== 'SIGNED').length;
-  const totalUsd = items.reduce((acc, s) => acc + s.quantity * s.unitPriceUsd, 0);
+  const totalSheets = summary?.total ?? items.length;
+  const signedSheets = summary?.signed ?? 0;
+  const pendingSheets = summary?.pending ?? 0;
+  const totalUsd = summary?.totalUsd ?? 0;
+  const pageNumber = cursorStack.length + 1;
+  const rangeStart = items.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
+  const rangeEnd = cursorStack.length * PAGE_SIZE + items.length;
   const canSubmitServices =
     Boolean(selectedContainerId) &&
     (selectedServiceIds.length > 0 || customServiceName.trim().length >= 3) &&
@@ -243,30 +284,46 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Hojas de Servicios</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(totalSheets)}
-          </strong>
+          {sheetsQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(totalSheets)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Registro digital de patio</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Pendientes de Firma</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(pendingSheets)}
-          </strong>
+          {sheetsQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(pendingSheets)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Completadas (3/3)</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatInt(signedSheets)}
-          </strong>
+          {sheetsQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatInt(signedSheets)}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Servicios Proyectados</span>
-          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {formatMoney(totalUsd, 'USD', { decimals: 0 })}
-          </strong>
+          {sheetsQuery.isLoading && !summary ? (
+            <KpiValueSkeleton />
+          ) : (
+            <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+              {formatMoney(totalUsd, 'USD', { decimals: 0 })}
+            </strong>
+          )}
           <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>
         </div>
       </section>
@@ -318,7 +375,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               </option>
               {containers.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.siglas} · {c.size} ({CONTAINER_STATUS_LABELS[c.status]})
+                  {c.siglas} ({CONTAINER_STATUS_LABELS[c.status]})
                 </option>
               ))}
             </select>
@@ -453,6 +510,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                 type="button"
                 onClick={() => {
                   setStatusFilter(status);
+                  setCursorStack([]);
                 }}
                 className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
                   statusFilter === status
@@ -579,6 +637,44 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {isAuthenticated && items.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-muted">
+            <span className="tabular-nums">
+              Mostrando <strong className="text-t1">{rangeStart}</strong>–
+              <strong className="text-t1">{rangeEnd}</strong> de{' '}
+              <strong className="text-t1">{formatInt(totalSheets)}</strong> · Página{' '}
+              <strong className="text-t1">{pageNumber}</strong>
+              {sheetsQuery.isFetching ? ' · Actualizando...' : ''}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={cursorStack.length === 0 || sheetsQuery.isFetching}
+                onClick={() => {
+                  setCursorStack((prev) => prev.slice(0, -1));
+                }}
+                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Anterior</span>
+              </button>
+              <button
+                type="button"
+                disabled={!page?.hasMore || !page.nextCursor || sheetsQuery.isFetching}
+                onClick={() => {
+                  if (page?.nextCursor) {
+                    setCursorStack((prev) => [...prev, page.nextCursor as string]);
+                  }
+                }}
+                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
       </section>

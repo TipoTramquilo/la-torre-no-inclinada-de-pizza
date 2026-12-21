@@ -430,7 +430,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 </option>
                 {(containersQuery.data?.items ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.siglas} · {c.size}
+                    {c.siglas}
                   </option>
                 ))}
               </select>

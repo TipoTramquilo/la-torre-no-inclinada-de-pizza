@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type { ContainerSize, ContainerStatus, CustomsChannel } from '@almacen/contracts';
+import type { ContainerStatus, CustomsChannel } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   ContainerRecord,
@@ -19,7 +19,6 @@ interface ContainerRow {
   warehouse_id: string;
   expediente_id: string;
   siglas: string;
-  size: ContainerSize;
   expected_seal_code: string;
   physical_seal_code: string | null;
   yard_slot: string | null;
@@ -42,7 +41,6 @@ function mapContainerRow(row: ContainerRow): ContainerRecord {
     warehouseId: row.warehouse_id,
     expedienteId: row.expediente_id,
     siglas: row.siglas,
-    size: row.size,
     expectedSealCode: row.expected_seal_code,
     physicalSealCode: row.physical_seal_code,
     yardSlot: row.yard_slot,
@@ -76,7 +74,6 @@ export class PostgresContainerRepository implements IContainerRepository {
           record.warehouseId,
           record.expedienteId,
           record.siglas,
-          record.size,
           record.expectedSealCode,
         ]);
         return mapContainerRow(res.rows[0]);

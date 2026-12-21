@@ -29,9 +29,10 @@ import { RegisterContainerCommand } from './register-container.command';
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(RegisterContainerCommand)
-export class RegisterContainerHandler
-  implements ICommandHandler<RegisterContainerCommand, RegisterContainerResponse>
-{
+export class RegisterContainerHandler implements ICommandHandler<
+  RegisterContainerCommand,
+  RegisterContainerResponse
+> {
   public constructor(
     @Inject(CONTAINERS_TOKENS.REPOSITORY)
     private readonly containerRepository: IContainerRepository,
@@ -47,7 +48,6 @@ export class RegisterContainerHandler
       warehouseId: command.warehouseId,
       expedienteId: command.expedienteId,
       siglas: command.siglas,
-      size: command.size,
       expectedSealCode: command.expectedSealCode,
     });
 

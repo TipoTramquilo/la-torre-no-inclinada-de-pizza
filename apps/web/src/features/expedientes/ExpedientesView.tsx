@@ -761,7 +761,7 @@ export function ExpedientesView({
                           <div>
                             <strong className="font-semibold text-t1">{c.siglas}</strong>
                             <span className="ml-2 text-[11px] text-muted">
-                              {c.size} · Precinto: {c.expectedSealCode}
+                              Precinto: {c.expectedSealCode}
                             </span>
                           </div>
                           <span className="rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">

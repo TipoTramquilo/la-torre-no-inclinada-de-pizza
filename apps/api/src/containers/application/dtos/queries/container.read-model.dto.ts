@@ -22,7 +22,6 @@ export function toContainerReadModel(record: ContainerRecord): ContainerReadMode
     warehouseId: record.warehouseId,
     expedienteId: record.expedienteId,
     siglas: record.siglas,
-    size: record.size,
     expectedSealCode: record.expectedSealCode,
     physicalSealCode: record.physicalSealCode,
     yardSlot: record.yardSlot,

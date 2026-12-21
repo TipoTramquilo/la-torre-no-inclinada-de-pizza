@@ -1,8 +1,5 @@
 import type { ContainerStatus, CustomsChannel } from './domain-enums';
 
-export const CONTAINER_SIZES = ['20FT', '40FT', '40HC', 'REEFER_40'] as const;
-export type ContainerSize = (typeof CONTAINER_SIZES)[number];
-
 export interface ReceiptDiscrepancyContract {
   id: string;
   containerId: string;
@@ -19,7 +16,6 @@ export interface ContainerContract {
   warehouseId: string;
   expedienteId: string;
   siglas: string;
-  size: ContainerSize;
   expectedSealCode: string;
   physicalSealCode: string | null;
   yardSlot: string | null;

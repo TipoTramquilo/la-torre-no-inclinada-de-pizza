@@ -106,7 +106,6 @@ export class ContainersController {
         warehouseId,
         expedienteId: body.expedienteId,
         siglas: body.siglas,
-        size: body.size,
         expectedSealCode: body.expectedSealCode,
       }),
     );

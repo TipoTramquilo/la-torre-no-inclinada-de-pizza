@@ -34,16 +34,21 @@ export type {
   ExpedientesPageContract,
   ConsolidatedRequestGroupContract,
 } from './expedientes.js';
-export { CONTAINER_SIZES } from './containers.js';
 export type {
-  ContainerSize,
   ReceiptDiscrepancyContract,
   ContainerContract,
   ContainersPageSummaryContract,
   ContainersPageContract,
 } from './containers.js';
 export { CARRIER_TYPES, HAULAGE_STATUSES, HAULAGE_MILESTONES } from './haulages.js';
-export type { CarrierType, HaulageStatus, HaulageMilestone, HaulageContract } from './haulages.js';
+export type {
+  CarrierType,
+  HaulageStatus,
+  HaulageMilestone,
+  HaulageContract,
+  HaulagesPageSummaryContract,
+  HaulagesPageContract,
+} from './haulages.js';
 export {
   SERVICE_PROVIDER_TYPES,
   SERVICE_SHEET_STATUSES,
@@ -54,6 +59,8 @@ export type {
   ServiceSheetStatus,
   SignatureRole,
   ServiceSheetContract,
+  ServiceSheetsPageSummaryContract,
+  ServiceSheetsPageContract,
   SealingActContract,
 } from './yard-services.js';
 export { PRELIQUIDATION_STATUSES } from './billing-projection.js';
@@ -71,5 +78,7 @@ export type {
   AssignCustomsChannelResultContract,
   PositioningItemContract,
   PositioningBatchContract,
+  PositioningBatchesPageSummaryContract,
+  PositioningBatchesPageContract,
 } from './customs-channel.js';
-export type { AuditLogContract } from './audit-logs.js';
+export type { AuditLogContract, AuditLogsPageContract } from './audit-logs.js';

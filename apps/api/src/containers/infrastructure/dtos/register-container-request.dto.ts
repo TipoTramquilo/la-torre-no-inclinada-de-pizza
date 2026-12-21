@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CONTAINER_SIZES } from '@almacen/contracts';
 
 export const RegisterContainerRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
@@ -7,8 +6,10 @@ export const RegisterContainerRequestSchema = z.strictObject({
   siglas: z
     .string()
     .trim()
-    .regex(/^[A-Za-z]{4}\d{7}$/, 'Las siglas deben cumplir el formato ISO (4 letras + 7 dígitos, ej. MSKU1234567).'),
-  size: z.enum(CONTAINER_SIZES),
+    .regex(
+      /^[A-Za-z]{4}\d{7}$/,
+      'Las siglas deben cumplir el formato ISO (4 letras + 7 dígitos, ej. MSKU1234567).',
+    ),
   expectedSealCode: z.string().trim().min(3, 'El precinto esperado es obligatorio.').max(64),
 });
 

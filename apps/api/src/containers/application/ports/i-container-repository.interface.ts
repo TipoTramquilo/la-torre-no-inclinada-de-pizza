@@ -1,13 +1,12 @@
 import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
-import type { ContainerSize, ContainerStatus, CustomsChannel } from '@almacen/contracts';
+import type { ContainerStatus, CustomsChannel } from '@almacen/contracts';
 
 export interface ContainerRecord {
   id: string;
   warehouseId: string;
   expedienteId: string;
   siglas: string;
-  size: ContainerSize;
   expectedSealCode: string;
   physicalSealCode: string | null;
   yardSlot: string | null;
@@ -29,7 +28,6 @@ export interface CreateContainerRecord {
   warehouseId: string;
   expedienteId: string;
   siglas: string;
-  size: ContainerSize;
   expectedSealCode: string;
 }
 

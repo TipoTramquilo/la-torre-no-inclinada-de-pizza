@@ -15,7 +15,6 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
     warehouseId: '01950000-0000-7000-8000-000000000001',
     expedienteId: '01950000-0000-7000-8000-000000000100',
     siglas: 'MSKU1234567',
-    size: '40HC',
     expectedSealCode: 'SEAL-001',
     physicalSealCode: null,
     yardSlot: null,
@@ -33,16 +32,17 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
   };
 
   const buildHandler = (container?: ContainerRecord) => {
-    const receiveMock = vi.fn<(input: ReceiveContainerInput) => Promise<Either<never, ContainerRecord>>>(
-      async (input) =>
-        Either.right({
-          ...(container ?? pendingContainer),
-          physicalSealCode: input.observedSealCode,
-          yardSlot: input.yardSlot,
-          status: 'IN_YARD',
-          receivedAt: new Date(),
-          hasDiscrepancy: Boolean(input.discrepancy),
-        }),
+    const receiveMock = vi.fn<
+      (input: ReceiveContainerInput) => Promise<Either<never, ContainerRecord>>
+    >(async (input) =>
+      Either.right({
+        ...(container ?? pendingContainer),
+        physicalSealCode: input.observedSealCode,
+        yardSlot: input.yardSlot,
+        status: 'IN_YARD',
+        receivedAt: new Date(),
+        hasDiscrepancy: Boolean(input.discrepancy),
+      }),
     );
 
     const repo: IContainerRepository = {

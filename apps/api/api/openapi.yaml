@@ -210,7 +210,8 @@ components:
     CreateExpedienteRequest:
       type: object
       additionalProperties: false
-      required: [masterBl, vesselName, voyageNumber, shippingLine, entryModality, cargoType, consigneeName]
+      required:
+        [masterBl, vesselName, voyageNumber, shippingLine, entryModality, cargoType, consigneeName]
       properties:
         warehouseId: { type: string, format: uuid }
         masterBl: { type: string, minLength: 3, maxLength: 64 }
@@ -234,12 +235,19 @@ components:
       required: [seniatRequestNumber]
       properties:
         seniatRequestNumber: { type: string, minLength: 3, maxLength: 64 }
-    ContainerSizeEnum:
-      type: string
-      enum: [20FT, 40FT, 40HC, REEFER_40]
     ContainerStatusEnum:
       type: string
-      enum: [ON_VESSEL, AT_PORT, IN_HAULAGE, IN_YARD, IN_INSPECTION, RELEASED, WITHDRAWN, LEGAL_ABANDONMENT]
+      enum:
+        [
+          ON_VESSEL,
+          AT_PORT,
+          IN_HAULAGE,
+          IN_YARD,
+          IN_INSPECTION,
+          RELEASED,
+          WITHDRAWN,
+          LEGAL_ABANDONMENT,
+        ]
     CustomsChannelEnum:
       type: string
       enum: [GREEN, YELLOW, RED]
@@ -250,7 +258,6 @@ components:
         - warehouseId
         - expedienteId
         - siglas
-        - size
         - expectedSealCode
         - physicalSealCode
         - yardSlot
@@ -272,12 +279,12 @@ components:
         warehouseId: { type: string, format: uuid }
         expedienteId: { type: string, format: uuid }
         siglas: { type: string, examples: ['MSKU1234567'] }
-        size: { $ref: '#/components/schemas/ContainerSizeEnum' }
         expectedSealCode: { type: string }
         physicalSealCode: { type: [string, 'null'] }
         yardSlot: { type: [string, 'null'] }
         status: { $ref: '#/components/schemas/ContainerStatusEnum' }
-        customsChannel: { oneOf: [{ $ref: '#/components/schemas/CustomsChannelEnum' }, { type: 'null' }] }
+        customsChannel:
+          { oneOf: [{ $ref: '#/components/schemas/CustomsChannelEnum' }, { type: 'null' }] }
         receivedAt: { type: [string, 'null'], format: date-time }
         siduneaRelocatedAt: { type: [string, 'null'], format: date-time }
         siduneaReference: { type: [string, 'null'] }
@@ -292,12 +299,11 @@ components:
     RegisterContainerRequest:
       type: object
       additionalProperties: false
-      required: [expedienteId, siglas, size, expectedSealCode]
+      required: [expedienteId, siglas, expectedSealCode]
       properties:
         warehouseId: { type: string, format: uuid }
         expedienteId: { type: string, format: uuid }
         siglas: { type: string, pattern: '^[A-Za-z]{4}\d{7}$' }
-        size: { $ref: '#/components/schemas/ContainerSizeEnum' }
         expectedSealCode: { type: string, minLength: 3, maxLength: 64 }
     ReceiveContainerRequest:
       type: object
@@ -545,7 +551,17 @@ components:
         updatedAt: { type: string, format: date-time }
     PositioningBatch:
       type: object
-      required: [id, warehouseId, scheduledFor, sourceFileName, totalRequested, matchedInYard, notInYard, createdAt]
+      required:
+        [
+          id,
+          warehouseId,
+          scheduledFor,
+          sourceFileName,
+          totalRequested,
+          matchedInYard,
+          notInYard,
+          createdAt,
+        ]
       properties:
         id: { type: string, format: uuid }
         warehouseId: { type: string, format: uuid }
