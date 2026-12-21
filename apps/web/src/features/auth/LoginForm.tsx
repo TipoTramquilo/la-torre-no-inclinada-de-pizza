@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,9 +8,17 @@ import type { LoginResponseContract } from '@almacen/contracts';
 import { apiClient, setStoredAccessToken } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
 
+const stripWhitespace = (value: string) => value.replaceAll(/\s+/g, '');
+
 const loginFormSchema = z.object({
-  email: z.email('Ingresa un correo electrónico válido.'),
-  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+  email: z
+    .string()
+    .transform(stripWhitespace)
+    .pipe(z.email('Ingresa un correo electrónico válido.')),
+  password: z
+    .string()
+    .transform(stripWhitespace)
+    .pipe(z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.')),
 });
 
 type LoginFormValues = z.infer<typeof loginFormSchema>;
@@ -51,8 +59,30 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   });
 
   const onSubmit = handleSubmit((values) => {
-    loginMutation.mutate(values);
+    loginMutation.mutate({
+      email: stripWhitespace(values.email),
+      password: stripWhitespace(values.password),
+    });
   });
+
+  const registerWithoutWhitespace = (name: keyof LoginFormValues) => {
+    const field = register(name);
+    return {
+      ...field,
+      onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === ' ' || event.code === 'Space') {
+          event.preventDefault();
+        }
+      },
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        const sanitized = stripWhitespace(event.target.value);
+        if (sanitized !== event.target.value) {
+          event.target.value = sanitized;
+        }
+        return field.onChange(event);
+      },
+    };
+  };
 
   return (
     <form
@@ -73,7 +103,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             type="email"
             autoComplete="username"
             placeholder="nombre@empresa.com"
-            {...register('email')}
+            {...registerWithoutWhitespace('email')}
             className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
           />
         </div>
@@ -91,7 +121,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder="••••••••"
-            {...register('password')}
+            {...registerWithoutWhitespace('password')}
             className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-10 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
           />
           <button
