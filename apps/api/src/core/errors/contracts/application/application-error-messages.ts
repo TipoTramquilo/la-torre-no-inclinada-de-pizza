@@ -74,8 +74,7 @@ export const APPLICATION_ERROR_MESSAGES = {
 
   // ================ YARD SERVICES ================
   SERVICE_SHEET_NOT_FOUND: 'La Hoja de Servicios solicitada no existe.',
-  SERVICE_SHEET_ALREADY_SIGNED:
-    'La Hoja de Servicios ya cuenta con las 3 firmas ISO 9001 requeridas.',
+  SERVICE_SHEET_ALREADY_SIGNED: 'La Hoja de Servicios ya cuenta con las 3 firmas requeridas.',
   YARD_SERVICE_CATALOG_NOT_FOUND: 'El servicio del catálogo operativo solicitado no existe.',
   YARD_SERVICE_CATALOG_INACTIVE:
     'El servicio seleccionado se encuentra inactivo en el catálogo y no puede registrarse.',
