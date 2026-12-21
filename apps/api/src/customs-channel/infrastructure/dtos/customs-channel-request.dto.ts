@@ -1,0 +1,26 @@
+import { z } from 'zod';
+import { CUSTOMS_CHANNELS } from '@almacen/contracts';
+
+export const AssignCustomsChannelRequestSchema = z.strictObject({
+  channel: z.enum(CUSTOMS_CHANNELS),
+});
+
+export type AssignCustomsChannelRequestDTO = z.infer<typeof AssignCustomsChannelRequestSchema>;
+
+export const CreatePositioningBatchRequestSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  scheduledFor: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD.'),
+  sourceFileName: z.string().trim().max(180).nullable().optional(),
+  siglasList: z
+    .array(z.string().trim().min(4).max(20))
+    .min(1, 'Debe incluir al menos una sigla de contenedor de la lista SENIAT.')
+    .max(500),
+});
+
+export type CreatePositioningBatchRequestDTO = z.infer<typeof CreatePositioningBatchRequestSchema>;
+
+export const GetPositioningBatchesSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+});
+
+export type GetPositioningBatchesDTO = z.infer<typeof GetPositioningBatchesSchema>;

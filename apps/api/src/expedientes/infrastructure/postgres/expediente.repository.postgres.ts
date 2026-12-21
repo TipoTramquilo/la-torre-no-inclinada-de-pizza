@@ -1,0 +1,209 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Either } from '@core/types';
+import { DatabaseType, ERROR_TOKENS } from '@core/errors';
+import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
+import type { CargoType, EntryModality, ExpedienteStatus } from '@almacen/contracts';
+import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
+import type {
+  ConsolidatedRequestGroup,
+  CreateExpedienteRecord,
+  CreateHouseBlRecord,
+  ExpedienteRecord,
+  HouseBlRecord,
+  IExpedienteRepository,
+  ListExpedientesFilter,
+} from '../../application/ports/i-expediente-repository.interface';
+import { EXPEDIENTE_SQL } from './constants/expediente.postgres-constants';
+
+interface ExpedienteRow {
+  id: string;
+  warehouse_id: string;
+  correlative: string;
+  master_bl: string;
+  vessel_name: string;
+  voyage_number: string;
+  shipping_line: string;
+  entry_modality: EntryModality;
+  cargo_type: CargoType;
+  customs_agent_id: string | null;
+  consignee_name: string;
+  seniat_request_number: string | null;
+  status: ExpedienteStatus;
+  house_bls_count: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+interface HouseBlRow {
+  id: string;
+  expediente_id: string;
+  house_bl_number: string;
+  consignee_name: string;
+  description: string | null;
+  created_at: Date;
+}
+
+function mapExpedienteRow(row: ExpedienteRow): ExpedienteRecord {
+  return {
+    id: row.id,
+    warehouseId: row.warehouse_id,
+    correlative: row.correlative,
+    masterBl: row.master_bl,
+    vesselName: row.vessel_name,
+    voyageNumber: row.voyage_number,
+    shippingLine: row.shipping_line,
+    entryModality: row.entry_modality,
+    cargoType: row.cargo_type,
+    customsAgentId: row.customs_agent_id,
+    consigneeName: row.consignee_name,
+    seniatRequestNumber: row.seniat_request_number,
+    status: row.status,
+    houseBlsCount: row.house_bls_count,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+function mapHouseBlRow(row: HouseBlRow): HouseBlRecord {
+  return {
+    id: row.id,
+    expedienteId: row.expediente_id,
+    houseBlNumber: row.house_bl_number,
+    consigneeName: row.consignee_name,
+    description: row.description,
+    createdAt: new Date(row.created_at),
+  };
+}
+
+@Injectable()
+export class PostgresExpedienteRepository implements IExpedienteRepository {
+  public constructor(
+    private readonly db: PostgresClient,
+    @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
+    private readonly pgErrorMapper: IInfrastructureErrorMapper<unknown, IDatabaseErrorContext>,
+  ) {}
+
+  public create(record: CreateExpedienteRecord): Promise<Either<ErrorData, ExpedienteRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.INSERT, [
+          record.id,
+          record.warehouseId,
+          record.masterBl,
+          record.vesselName,
+          record.voyageNumber,
+          record.shippingLine,
+          record.entryModality,
+          record.cargoType,
+          record.customsAgentId,
+          record.consigneeName,
+        ]);
+        return mapExpedienteRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('create')),
+    );
+  }
+
+  public findById(id: string): Promise<Either<ErrorData, ExpedienteRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_BY_ID, [id]);
+        return res.rows[0] ? mapExpedienteRow(res.rows[0]) : undefined;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findById')),
+    );
+  }
+
+  public findAll(filter: ListExpedientesFilter): Promise<Either<ErrorData, ExpedienteRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.FIND_ALL, [
+          filter.warehouseId ?? null,
+          filter.customsAgentId ?? null,
+          filter.status ?? null,
+          filter.search ?? null,
+        ]);
+        return res.rows.map(mapExpedienteRow);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
+    );
+  }
+
+  public findHouseBlsByExpedienteId(
+    expedienteId: string,
+  ): Promise<Either<ErrorData, HouseBlRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<HouseBlRow>(EXPEDIENTE_SQL.FIND_HOUSE_BLS, [expedienteId]);
+        return res.rows.map(mapHouseBlRow);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findHouseBlsByExpedienteId')),
+    );
+  }
+
+  public attachHouseBl(record: CreateHouseBlRecord): Promise<Either<ErrorData, HouseBlRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<HouseBlRow>(EXPEDIENTE_SQL.INSERT_HOUSE_BL, [
+          record.id,
+          record.expedienteId,
+          record.houseBlNumber,
+          record.consigneeName,
+          record.description,
+        ]);
+        return mapHouseBlRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('attachHouseBl')),
+    );
+  }
+
+  public updateSeniatRequest(
+    expedienteId: string,
+    seniatRequestNumber: string,
+  ): Promise<Either<ErrorData, ExpedienteRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.UPDATE_SENIAT_REQUEST, [
+          expedienteId,
+          seniatRequestNumber,
+        ]);
+        return mapExpedienteRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateSeniatRequest')),
+    );
+  }
+
+  public findConsolidatedGroups(
+    warehouseId?: string,
+  ): Promise<Either<ErrorData, ConsolidatedRequestGroup[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          vessel_name: string;
+          voyage_number: string;
+          shipping_line: string;
+          expedientes_count: number;
+          containers_count: number;
+        }>(EXPEDIENTE_SQL.FIND_CONSOLIDATED_GROUPS, [warehouseId ?? null]);
+        return res.rows.map((r) => ({
+          vesselName: r.vessel_name,
+          voyageNumber: r.voyage_number,
+          shippingLine: r.shipping_line,
+          expedientesCount: r.expedientes_count,
+          containersCount: r.containers_count,
+        }));
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findConsolidatedGroups')),
+    );
+  }
+
+  private ctx(operation: string): IDatabaseErrorContext {
+    return {
+      databaseType: DatabaseType.POSTGRES,
+      adapterName: PostgresExpedienteRepository.name,
+      portName: 'IExpedienteRepository',
+      operation,
+      module: 'expedientes',
+    };
+  }
+}

@@ -1,0 +1,132 @@
+# ==========================================
+# SERVICIOS DE PATIO (RF-22 a RF-25 — ISO 9001)
+# ==========================================
+
+/api/yard-services/sheets:
+  get:
+    summary: Listar Hojas de Servicios ISO 9001
+    operationId: listServiceSheets
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: status
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/ServiceSheetStatusEnum' }
+      - name: search
+        in: query
+        schema: { type: string }
+    responses:
+      '200':
+        description: Lista de Hojas de Servicios
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/ServiceSheet'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Registrar Hoja de Servicios ISO 9001 (RF-23)
+    operationId: createServiceSheet
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateServiceSheetRequest'
+    responses:
+      '201':
+        description: Hoja de Servicios creada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/ServiceSheet'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/yard-services/sheets/{sheetId}/sign:
+  patch:
+    summary: Registrar una de las 3 firmas ISO 9001 en la Hoja de Servicios (RF-24)
+    operationId: signServiceSheet
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: sheetId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/SignServiceSheetRequest'
+    responses:
+      '200':
+        description: Firma registrada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/ServiceSheet'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/yard-services/sealing-acts:
+  post:
+    summary: Emitir Acta de Precintaje y actualizar precinto del contenedor (RF-25)
+    operationId: createSealingAct
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateSealingActRequest'
+    responses:
+      '201':
+        description: Acta de Precintaje emitida
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/SealingAct'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

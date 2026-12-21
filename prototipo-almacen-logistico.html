@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almacén Logístico La Guaira — Prototipo Interactivo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-stage: #E5E0D6;
+      --bg-canvas: #F1EEE7;
+      --card: #FBF9F5;
+      --sub: #E9E4DB;
+      --act: #DBD5CA;
+      --hairline: #D8D2C7;
+      --border: #B5ADA0;
+      --t1: #25221E;
+      --t2: #585249;
+      --t3: #8B8377;
+      --t4: #BEB6AA;
+      --muted: #716A60;
+      --r-shell: 10px;
+      --r-card: 6px;
+      --r-ctrl: 4px;
+      --r-chip: 3px;
+      --gap: 10px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font);
+      background: var(--bg-stage);
+      color: var(--t1);
+      min-height: 100vh;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Presentation Stage */
+    .stage {
+      max-width: 1280px;
+      width: 100%;
+      height: 100vh;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Demo Top Switcher Frame */
+    .demo-bar {
+      background: var(--t1);
+      color: var(--card);
+      border-radius: var(--r-card);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .demo-modes {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .admin-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-track {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: #4A443C;
+      position: relative;
+      transition: background-color 140ms ease;
+    }
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--card);
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 140ms ease;
+    }
+    .admin-switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .admin-switch input:checked + .switch-track { background: var(--card); }
+    .admin-switch input:checked + .switch-track .switch-thumb {
+      background: var(--t1);
+      transform: translateX(16px);
+    }
+    .demo-btn {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid #4A443C;
+      background: transparent;
+      color: var(--sub);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .demo-btn:hover { background: #34302A; color: var(--card); }
+    .demo-btn.active {
+      background: var(--card);
+      color: var(--t1);
+      border-color: var(--card);
+    }
+    .demo-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--t1);
+      outline-offset: 2px;
+    }
+
+    /* Outer App Frame (mounted inside presentation box) */
+    .app-frame {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--r-shell);
+      overflow: hidden;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      max-height: 760px;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+      transition: max-width 200ms ease;
+    }
+    .app-frame.tablet-mode {
+      max-width: 1040px;
+      flex: 1;
+      min-height: 0;
+      max-height: 760px;
+      border-width: 2px;
+      border-color: var(--t2);
+    }
+
+    /* Web Shell (Sidebar fixed + Main scrollable inside 16:9 desktop frame) */
+    .web-layout {
+      display: flex;
+      flex: 1;
+      height: 100%;
+      min-height: 0;
+    }
+    .sidebar {
+      width: 184px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 10px;
+      transition: width 160ms ease;
+    }
+    .sidebar.collapsed {
+      width: 62px;
+      padding: 12px 8px;
+    }
+    .sb-top { display: flex; flex-direction: column; gap: 10px; }
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 4px 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .sidebar.collapsed .sb-brand { justify-content: center; padding: 2px 0 10px; }
+    .logo-box {
+      width: 34px; height: 34px; flex-shrink: 0;
+      background: var(--t1); color: var(--card);
+      border-radius: var(--r-ctrl);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .sb-brand-txt { overflow: hidden; white-space: nowrap; }
+    .sb-brand-txt strong { display: block; font-size: 12px; font-weight: 600; }
+    .sb-brand-txt span { display: block; font-size: 10px; color: var(--muted); }
+    .sidebar.collapsed .sb-brand-txt,
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .toggle-label,
+    .sidebar.collapsed .profile-txt { display: none; }
+
+    .sb-nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      font-family: var(--font);
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--t2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .sidebar.collapsed .nav-item { justify-content: center; padding: 0; }
+    .nav-item:hover { background: var(--sub); color: var(--t1); }
+    .nav-item.active {
+      background: var(--act);
+      border-color: var(--t1);
+      color: var(--t1);
+      font-weight: 600;
+    }
+
+    .sb-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+    }
+    .sb-toggle {
+      font-family: var(--font);
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--t2);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar.collapsed .sb-toggle { justify-content: center; padding: 0; }
+    .sb-toggle:hover { background: var(--act); color: var(--t1); }
+    .sb-divider { height: 1px; background: var(--hairline); }
+    .sb-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 4px;
+    }
+    .sidebar.collapsed .sb-profile { justify-content: center; padding: 2px 0; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 600; color: var(--t2);
+    }
+    .profile-txt strong { display: block; font-size: 11px; }
+    .profile-txt span { display: block; font-size: 10px; color: var(--muted); }
+
+    /* Main Column */
+    .main-col {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      background: transparent;
+      border-bottom: none;
+      min-height: 64px;
+      flex-shrink: 0;
+      padding: 16px 18px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--t1); }
+    .topbar p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content {
+      padding: var(--gap);
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    /* Common UI Primitives */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 16px;
+    }
+    .card.focus-border { border-color: var(--t1); }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--t1); display: flex; align-items: center; gap: 7px; }
+    .card-meta { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    /* Interactive Tabs & Buttons */
+    .tab-btn {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--r-chip);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--t2);
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--sub); color: var(--t1); }
+    .tab-btn.active { background: var(--act); border-color: var(--t1); color: var(--t1); }
+
+    .btn {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--t1);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--sub); }
+    .btn.primary {
+      background: var(--t1);
+      border-color: var(--t1);
+      color: var(--card);
+    }
+    .btn.primary:hover { background: #3A352F; }
+    .btn.sm { padding: 6px 11px; font-size: 11px; }
+    .btn.tactile { min-height: 48px; font-size: 13px; padding: 0 18px; }
+    .btn.full { width: 100%; }
+
+    /* Passive Informational Badge (ZERO border, never looks like a button) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: var(--r-chip);
+      background: var(--sub);
+      color: var(--t2);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .tag.strong { background: var(--act); color: var(--t1); }
+
+    .input {
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--t1);
+      min-width: 220px;
+    }
+    .input.white { background: var(--card); }
+
+    /* KPI Strip */
+    .kpi-strip {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-card);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .kpi-strip.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-cell {
+      padding: 16px 18px;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .kpi-cell + .kpi-cell::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 16px;
+      bottom: 16px;
+      width: 1px;
+      background: var(--hairline);
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .kpi-lbl { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .kpi-badge { font-size: 10px; font-weight: 600; color: var(--t2); }
+    .kpi-val { font-size: 28px; font-weight: 600; color: var(--t1); line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 10.5px; color: var(--t3); margin-top: 4px; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: var(--gap); }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+    .grid-2-list { display: grid; grid-template-columns: 1fr 1.55fr; gap: var(--gap); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+    .stack { display: flex; flex-direction: column; gap: var(--gap); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.ctr, td.ctr { text-align: center; font-variant-numeric: tabular-nums; }
+    td {
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--t2);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover td { background: #F5F2EC; }
+    tbody tr.selected td { background: var(--sub); color: var(--t1); }
+    .id-main { font-weight: 600; color: var(--t1); display: block; }
+    .id-sub { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+
+    /* Progress & Charts */
+    .bar-track { height: 7px; background: var(--sub); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--t1); border-radius: 2px; }
+    .bar-fill.t2 { background: var(--t2); }
+    .bar-fill.t3 { background: var(--t3); }
+    .bar-fill.t4 { background: var(--t4); }
+
+    .seg-bar { display: flex; gap: 3px; height: 8px; margin-bottom: 14px; }
+    .seg-bar div { border-radius: 2px; height: 100%; }
+
+    .chart-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--t2);
+    }
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chart-wrap {
+      position: relative;
+      padding-top: 8px;
+    }
+    .chart-plot {
+      position: relative;
+      height: 156px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: end;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--hairline);
+      background-image:
+        linear-gradient(to bottom, var(--hairline) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--hairline) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--hairline) 1px, transparent 1px);
+      background-size: 100% 1px;
+      background-position: 0 0, 0 52px, 0 104px;
+      background-repeat: no-repeat;
+    }
+    .bar-pair {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      height: 100%;
+      position: relative;
+      z-index: 1;
+    }
+    .bar-v { width: 18px; border-radius: 3px; background: var(--t1); }
+    .bar-v.ret { background: var(--t3); }
+    .chart-labels {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 8px 10px 0;
+    }
+    .day-lbl { font-size: 11px; color: var(--muted); text-align: center; }
+
+    /* Horizontal service bars */
+    .h-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+    .h-bar {
+      background: var(--sub);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--t1);
+      white-space: nowrap;
+    }
+
+    /* Timeline with vertical connector (1:1 Figma S02) */
+    .timeline { display: flex; flex-direction: column; gap: 11px; margin: 8px 0 12px; position: relative; }
+    .tl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; position: relative; }
+    .tl-left { display: flex; align-items: center; gap: 10px; position: relative; }
+    .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--hairline); flex-shrink: 0; position: relative; z-index: 1; }
+    .tl-dot.done { background: var(--t1); }
+    .tl-row:not(:last-child) .tl-dot::after {
+      content: "";
+      position: absolute;
+      left: 3.5px;
+      top: 9px;
+      width: 2px;
+      height: 18px;
+      background: var(--hairline);
+    }
+    .tl-row:not(:last-child) .tl-dot.done::after { background: var(--t2); }
+
+    /* Camera viewfinder brackets (1:1 Figma S10) */
+    .cam-box {
+      position: relative;
+      background: var(--sub);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      text-align: center;
+      padding: 26px 12px;
+    }
+    .cam-corner { position: absolute; width: 14px; height: 14px; border-color: var(--t2); border-style: solid; border-width: 0; }
+    .cam-corner.tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; }
+    .cam-corner.tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; }
+    .cam-corner.bl { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; }
+    .cam-corner.br { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; }
+
+    /* Yard Map Grid */
+    .yard-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .slot {
+      border-radius: var(--r-ctrl);
+      padding: 10px;
+      min-height: 86px;
+      background: var(--sub);
+      border: 1px solid var(--hairline);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      font-family: var(--font);
+    }
+    .slot.empty { background: var(--card); border-style: dashed; border-color: var(--border); align-items: center; justify-content: center; color: var(--t3); font-size: 11px; }
+    .slot.selected { background: var(--act); border-color: var(--t1); }
+    .slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--t2); font-weight: 600; }
+    .sem-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+    /* Logistics 4-Stage Stepper (S06 & S11) */
+    .truck-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 84px;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .truck-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; position: relative; }
+    .stage-pill {
+      padding: 7px 10px;
+      border-radius: var(--r-ctrl);
+      background: var(--bg-canvas);
+      border: 1px solid var(--hairline);
+      font-size: 10px;
+      color: var(--muted);
+      position: relative;
+    }
+    .stage-pill:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: -15px;
+      top: 50%;
+      width: 14px;
+      height: 1.5px;
+      background: var(--hairline);
+    }
+    .stage-pill.done:not(:last-child)::after { background: var(--t2); }
+    .stage-pill strong { display: block; font-size: 10.5px; color: var(--t2); margin-bottom: 2px; }
+    .stage-pill.done { background: var(--sub); border-color: var(--border); color: var(--t2); }
+    .stage-pill.done strong { color: var(--t1); }
+    .stage-pill.curr { background: var(--t1); border-color: var(--t1); color: var(--sub); }
+    .stage-pill.curr strong { color: var(--card); }
+
+    /* Stepper Controls */
+    .stepper { display: inline-flex; align-items: center; gap: 10px; }
+    .step-btn {
+      font-family: var(--font);
+      width: 30px; height: 30px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--t1);
+      font-size: 15px; font-weight: 600;
+      cursor: pointer;
+    }
+    .step-btn:hover { background: var(--sub); }
+    .step-btn.lg { width: 54px; height: 48px; font-size: 20px; background: var(--sub); }
+    .step-btn.lg.plus { background: var(--t1); color: var(--card); border-color: var(--t1); }
+
+    /* Tablet Specific */
+    .submenu-strip {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .submenu-left { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tablet-bottom-bar {
+      background: var(--card);
+      border-top: 1px solid var(--hairline);
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .tb-tab {
+      font-family: var(--font);
+      height: 48px;
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--hairline);
+      background: var(--sub);
+      color: var(--t2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tb-tab.active {
+      background: var(--t1);
+      border-color: var(--t1);
+      color: var(--card);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--t1);
+      color: var(--card);
+      padding: 10px 16px;
+      border-radius: var(--r-ctrl);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(37, 34, 30, 0.45);
+      display: none; align-items: center; justify-content: center;
+      z-index: 40; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--t1);
+      border-radius: var(--r-card);
+      width: 100%; max-width: 460px;
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--t2); margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+
+    /* Utility */
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .divider { height: 1px; background: var(--hairline); margin: 10px 0; }
+    .soft-box { background: var(--sub); border-radius: var(--r-ctrl); padding: 12px; }
+
+    @media (max-width: 900px) {
+      .kpi-strip, .grid-2, .grid-2-eq, .grid-2-list, .grid-3 { grid-template-columns: 1fr; }
+      .kpi-cell + .kpi-cell { border-left: none; border-top: 1px solid var(--hairline); }
+      .truck-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- TOP DEMO PRESENTATION HEADER -->
+    <header class="demo-bar">
+      <div class="demo-modes">
+        <button class="demo-btn active" id="mode-admin" onclick="setMode('admin')">Oficina</button>
+        <button class="demo-btn" id="mode-tablet" onclick="setMode('tablet')">Modo Tableta</button>
+        <button class="demo-btn" id="mode-user" onclick="setMode('user')">Portal del agente aduanal</button>
+      </div>
+      <span style="font-size:12px;font-weight:500;color:var(--t4);letter-spacing:0.01em;">Concepto de baja fidelidad (Todo está sujeto a cambios)</span>
+      <label class="admin-switch">
+        <span>Modo Admin</span>
+        <input type="checkbox" id="toggle-admin" checked onchange="toggleAdminMode(this.checked)" />
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </label>
+    </header>
+
+    <!-- MOUNTED INTERACTIVE PROTOTYPE FRAME -->
+    <main class="app-frame" id="app-frame"></main>
+  </div>
+
+  <!-- MODAL NUEVA SOLICITUD (AGENTE) -->
+  <div class="modal-backdrop" id="modal-solicitud">
+    <div class="modal">
+      <div class="row-between">
+        <strong style="font-size:15px;">Nueva solicitud de servicio</strong>
+        <button class="btn sm" onclick="closeModal()">Cerrar</button>
+      </div>
+      <div class="field">
+        <label>Siglas del contenedor</label>
+        <input class="input white" id="m-siglas" value="MSCU-994120-3" />
+      </div>
+      <div class="grid-2-eq">
+        <div class="field">
+          <label>Buque</label>
+          <input class="input white" id="m-buque" value="MSC Nora" />
+        </div>
+        <div class="field">
+          <label>Modalidad</label>
+          <select class="input white" id="m-mod">
+            <option>Costado de buque</option>
+            <option>Transferencia</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Tipo de carga</label>
+        <select class="input white" id="m-carga">
+          <option>Full 40ft HC</option>
+          <option>Full 20ft</option>
+          <option>Consolidada</option>
+        </select>
+      </div>
+      <div class="soft-box muted">Adjuntos listos: Carta_Consignatario.pdf, BL_49201.pdf</div>
+      <button class="btn primary full" onclick="submitSolicitud()">Registrar solicitud</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- ICONS (minimal geometric SVG) ----------
+    const ICONS = {
+      home: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>`,
+      box: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="13" height="10" rx="1"/><path d="M5.5 3v10M10.5 3v10"/></svg>`,
+      map: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2" width="13" height="12" rx="1"/><path d="M1.5 6h13M1.5 10h13M6 2v12M10.5 2v12"/></svg>`,
+      chart: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="9" width="3" height="5" rx="0.8"/><rect x="6.5" y="5" width="3" height="9" rx="0.8"/><rect x="11" y="2" width="3" height="12" rx="0.8"/></svg>`,
+      invoice: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="1.5" width="11" height="13" rx="1"/><path d="M5 5h6M5 8h6M5 11h4"/></svg>`,
+      truck: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="4" width="9" height="7" rx="1"/><rect x="10" y="6.5" width="4.5" height="4.5" rx="1"/><circle cx="4.5" cy="12.5" r="1.2" fill="currentColor"/><circle cx="12.2" cy="12.5" r="1.2" fill="currentColor"/></svg>`,
+      sheet: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="12" rx="1"/><rect x="5.5" y="1" width="5" height="2.5" rx="0.8"/><path d="M5 7h6M5 10.5h6"/></svg>`,
+      wallet: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="13" height="10" rx="1"/><rect x="9.5" y="6.5" width="5" height="3" rx="0.8"/></svg>`,
+      shield: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.5L14 4v4.5c0 3.5-2.5 5.5-6 6.5-3.5-1-6-3-6-6.5V4l6-2.5z"/></svg>`,
+      scan: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M2 10.5V14h3.5M10.5 14H14v-3.5M3 8h10"/></svg>`,
+      collapse: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4L4 8l4 4M12 4L8 8l4 4"/></svg>`,
+      expand: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l4 4-4 4M8 4l4 4-4 4"/></svg>`,
+    };
+
+    // ---------- SHARED COHERENT DATA STATE ----------
+    const state = {
+      mode: 'admin',          // 'admin' | 'user' | 'tablet'
+      isAdmin: true,
+      adminScreen: 'S01',     // S01..S07, S14, S15
+      tabletScreen: 'S09',    // S09..S13
+      sidebarCollapsed: false,
+      warehouse: 'La Guaira (Principal)',
+      period: 'Hoy',
+      search: '',
+      contFilter: 'Todos',
+      selectedCont: 'MSCU-471203',
+      selectedZone: 'Zona A',
+      selectedSlot: 'A1',
+      selectedFac: 'F-004810',
+      fleetFilter: 'Todos',
+      selectedSheet: 'HLXU-882014',
+      selectedPre: 'HLXU-882014',
+      payMethod: 'Transferencia',
+      selectedAgentCont: 'MSCU-471203',
+      tabletZoneMode: 'Puerto',
+      gateTruck: 0,
+      gatePhysical: 'Sin daños',
+      gateZona: 'Zona A',
+      gateFila: 'Fila 2',
+      gatePuesto: 'P5',
+      emitirActa: true,
+      posFilter: 'Todos',
+      svcCont: 'MSCU-471203',
+
+      containers: [
+        { id: 'MSCU-471203', fullId: 'MSCU-471203-5', size: '40ft HC', buque: 'MSC Nora', agente: 'Aduanas Caribe', status: 'Canal rojo', days: 19, slot: 'Zona A, A1', seal: '0048790, OK', sidunea: 'Sin emitir', seniat: 'Pendiente', steps: 5, amount: 860 },
+        { id: 'HLXU-882014', fullId: 'HLXU-882014-0', size: '20ft', buque: 'Hapag Sol', agente: 'Logística Vargas', status: 'Reconocim.', days: 21, slot: 'Zona B, F1 P4', seal: '0048812, OK', sidunea: 'Sin emitir', seniat: 'En curso', steps: 5, amount: 995 },
+        { id: 'CMAU-310778', fullId: 'CMAU-310778-2', size: '40ft', buque: 'CMA Antilles', agente: 'Grupo Litoral', status: 'En patio', days: 14, slot: 'Zona A, F3 P1', seal: '0048611, OK', sidunea: 'Sin emitir', seniat: 'En revisión', steps: 4, amount: 540 },
+        { id: 'TCLU-905612', fullId: 'TCLU-905612-8', size: '40ft HC', buque: 'Maersk Vela', agente: 'Aduanas Caribe', status: 'Listo retiro', days: 10, slot: 'Zona C, F2 P6', seal: '0048504, OK', sidunea: 'SID-90412', seniat: 'Liberado', steps: 7, amount: 620 },
+        { id: 'MSCU-662190', fullId: 'MSCU-662190-1', size: '20ft', buque: 'MSC Nora', agente: 'Ag. Marítima', status: 'En patio', days: 8, slot: 'Zona B, F4 P2', seal: '0048409, OK', sidunea: 'Sin emitir', seniat: 'En espera', steps: 4, amount: 480 },
+        { id: 'HLXU-220461', fullId: 'HLXU-220461-9', size: '40ft', buque: 'Hapag Sol', agente: 'Logística Vargas', status: 'En ruta', days: 4, slot: 'Portón #01', seal: '0048901, OK', sidunea: 'Sin emitir', seniat: 'Pendiente', steps: 3, amount: 910 },
+      ],
+
+      trucks: [
+        { id: '#01', cid: 'HLXU-220461', ch: 'C. Méndez', type: 'Propia', times: ['20:38', '21:04', '21:32', '--:--'], stage: 3, eta: '21 min' },
+        { id: '#02', cid: 'HLXU-882014', ch: 'J. Rivas', type: 'Propia', times: ['20:50', '21:18', '--:--', '--:--'], stage: 2, eta: '12 min' },
+        { id: '#03', cid: 'CMAU-774521', ch: 'L. Gómez', type: 'Propia', times: ['21:10', '--:--', '--:--', '--:--'], stage: 1, eta: '5 min' },
+        { id: '#11', cid: 'TCLU-310778', ch: 'R. Pérez', type: 'Tercero', times: ['--:--', '--:--', '--:--', '--:--'], stage: 0, eta: '18 min' },
+      ],
+
+      moves: [
+        { cid: 'MSCU-471203', ag: 'Aduanas Caribe', sz: '40ft', from: 'Z-A, F2, P3', to: 'Rampa 1', done: true },
+        { cid: 'HLXU-882014', ag: 'Logística Vargas', sz: '20ft', from: 'Z-B, F1, P4', to: 'Rampa 2', done: true },
+        { cid: 'CMAU-339102', ag: 'Grupo Litoral', sz: '40ft', from: 'Z-A, F3, P1', to: 'Rampa 3', done: false },
+        { cid: 'TCLU-610514', ag: 'Aduanas Caribe', sz: '40ft', from: 'Z-C, F2, P6', to: 'Rampa 4', done: false },
+        { cid: 'MSCU-194408', ag: 'Ag. Marítima', sz: '20ft', from: 'Z-B, F4, P2', to: 'Rampa 5', done: false },
+        { cid: 'HLXU-772819', ag: 'Logística Vargas', sz: '40ft', from: 'Z-C, F1, P7', to: 'Rampa 6', done: false },
+      ],
+
+      sheetItems: [
+        { name: 'Almacenaje en patio', sub: 'Tarifa diaria, $250/sem', unit: 250, qty: 1 },
+        { name: 'Acarreo puerto-patio', sub: 'Gandola propia #01', unit: 140, qty: 1 },
+        { name: 'Posicionamiento', sub: 'Rampa reconocimiento', unit: 120, qty: 1 },
+        { name: 'Montacargas', sub: 'Operación descarga', unit: 160, qty: 1 },
+        { name: 'Cuadrilla de carga', sub: '$75 / hora', unit: 75, qty: 3 },
+        { name: 'Precintaje oficial', sub: 'Acta SENIAT incluida', unit: 50, qty: 2 },
+      ],
+
+      tabletServices: [
+        { name: 'Acarreo puerto', sub: 'Traslado desde muelle', unit: 'vje', qty: 1 },
+        { name: 'Posicionamiento', sub: 'Movimiento a rampa', unit: 'mov', qty: 1 },
+        { name: 'Montacargas', sub: 'Operación de carga', unit: 'hrs', qty: 2 },
+        { name: 'Cuadrilla', sub: 'Personal de descarga', unit: 'hrs', qty: 2 },
+        { name: 'Estiba manual', sub: 'Reacomodo interno', unit: 'hrs', qty: 0 },
+        { name: 'Etiquetado', sub: 'Identificación bultos', unit: 'u', qty: 0 },
+      ],
+
+      signatures: [
+        { role: 'Supervisor de patio', signed: true, time: 'Firmado, 21:42' },
+        { role: 'Agente aduanal', signed: false, time: 'Pendiente firma' },
+        { role: 'Chofer / testigo', signed: false, time: 'Pendiente firma' },
+      ],
+
+      preliqs: [
+        { id: 'HLXU-882014', ag: 'Logística Vargas', mod: 'Full 40ft', extra: '+3d ($120)', base: 995, extraAmt: 120, status: 'Pendiente' },
+        { id: 'MSCU-471203', ag: 'Aduanas Caribe', mod: 'Full 40ft', extra: '0d', base: 860, extraAmt: 0, status: 'Desc. 10%' },
+        { id: 'CMAU-310778', ag: 'Grupo Litoral', mod: 'Consolidada (3 cons.)', extra: '0d', base: 540, extraAmt: 0, status: 'Parcial' },
+        { id: 'TCLU-905612', ag: 'Aduanas Caribe', mod: 'Full 40ft', extra: '0d', base: 620, extraAmt: 0, status: 'Pagado' },
+      ],
+
+      roles: [
+        { name: 'Agente aduanal', sub: 'Portal externo (solo consulta)', perms: [false, false, false, false, false] },
+        { name: 'Operaciones', sub: 'Oficina, expedientes y SENIAT', perms: [true, true, false, false, false] },
+        { name: 'Personal de patio', sub: 'Tablet campo y hojas digitales', perms: [true, true, false, false, false] },
+        { name: 'Administración', sub: 'Preliquidación, pagos y tarifas', perms: [false, true, true, false, true] },
+        { name: 'Gerencia operaciones', sub: 'Supervisión, flota y cortes', perms: [true, true, true, true, false] },
+        { name: 'Directiva', sub: 'Tableros y aprobación descuentos', perms: [false, false, true, true, true] },
+      ],
+    };
+
+    const ADMIN_NAV = [
+      { id: 'S01', ic: 'home', label: 'Tablero' },
+      { id: 'S02', ic: 'box', label: 'Contenedores' },
+      { id: 'S03', ic: 'map', label: 'Patio y posic.' },
+      { id: 'S04', ic: 'chart', label: 'Servicios' },
+      { id: 'S05', ic: 'invoice', label: 'Facturas' },
+      { id: 'S06', ic: 'truck', label: 'Acarreos' },
+      { id: 'S07', ic: 'sheet', label: 'Hojas serv.' },
+      { id: 'S14', ic: 'wallet', label: 'Pagos y tarifas' },
+      { id: 'S15', ic: 'shield', label: 'Roles y audit.' },
+    ];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById('mode-admin').classList.toggle('active', mode === 'admin');
+      document.getElementById('mode-user').classList.toggle('active', mode === 'user');
+      document.getElementById('mode-tablet').classList.toggle('active', mode === 'tablet');
+      const frame = document.getElementById('app-frame');
+      frame.classList.toggle('tablet-mode', mode === 'tablet');
+      render();
+    }
+
+    function toggleAdminMode(enabled) {
+      state.isAdmin = enabled;
+      if (!enabled && (state.adminScreen === 'S14' || state.adminScreen === 'S15')) {
+        state.adminScreen = 'S01';
+      }
+      showToast(enabled ? 'Modo Admin activado (acceso total)' : 'Modo Admin desactivado (vista operativa)');
+      render();
+    }
+
+    function goAdmin(scr) { state.mode = 'admin'; state.adminScreen = scr; setMode('admin'); }
+    function goTablet(scr) { state.mode = 'tablet'; state.tabletScreen = scr; setMode('tablet'); }
+    function toggleSidebar() { state.sidebarCollapsed = !state.sidebarCollapsed; render(); }
+
+    // ---------- ADMIN VIEWS ----------
+    function renderS01() {
+      return `
+        <div class="topbar">
+          <div>
+            <h1>Tablero operativo</h1>
+            <p>Almacén ${state.warehouse}, Corte en vivo</p>
+          </div>
+          <div class="topbar-actions">
+            ${['Hoy','7D','30D'].map(p => `<button class="tab-btn ${state.period===p?'active':''}" onclick="state.period='${p}';render()">${p}</button>`).join('')}
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-strip">
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">${ICONS.box} En patio</span><span class="kpi-badge">+14</span></div><div class="kpi-val">94</div><div class="kpi-sub">16 rojo, 8 azul</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">${ICONS.truck} Acarreos</span><span class="kpi-badge">69%</span></div><div class="kpi-val">31 / 45</div><div class="kpi-sub">Puerto → Patio</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">${ICONS.map} Ocupación</span><span class="kpi-badge">94/120</span></div><div class="kpi-val">78%</div><div class="kpi-sub">4 zonas activas</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">${ICONS.invoice} Ingresos mes</span><span class="kpi-badge">31 h.</span></div><div class="kpi-val">$128,655</div><div class="kpi-sub">Facturación</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">${ICONS.chart} Llegadas y retiros (7 días)</div>
+                <div class="chart-legend">
+                  <span><i class="sem-dot" style="background:var(--t1)"></i> Llegadas</span>
+                  <span><i class="sem-dot" style="background:var(--t3)"></i> Retiros</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <div class="chart-plot">
+                  ${[['Lun',78,60],['Mar',124,98],['Mié',96,80],['Jue',138,106],['Vie',104,90],['Sáb',70,54],['Dom',50,40]].map(([d,a,b])=>`
+                    <div class="bar-pair">
+                      <div class="bar-v" style="height:${a}px"></div>
+                      <div class="bar-v ret" style="height:${b}px"></div>
+                    </div>`).join('')}
+                </div>
+                <div class="chart-labels">
+                  ${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="day-lbl">${d}</div>`).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">Semáforo aduanal</div><span class="card-meta">94 total</span></div>
+              <div class="seg-bar">
+                <div style="width:45%;background:var(--t1)"></div>
+                <div style="width:30%;background:var(--t2)"></div>
+                <div style="width:17%;background:var(--t3)"></div>
+                <div style="width:8%;background:var(--t4)"></div>
+              </div>
+              ${[
+                ['Verde, listos retiro','Sin revisión SENIAT',42,'var(--t1)'],
+                ['Amarillo, rev. doc.','Validación documental',28,'var(--t2)'],
+                ['Rojo, reconocimiento','Apertura y servicios',16,'var(--t3)'],
+                ['Azul, potestad func.','Decisión de funcionario',8,'var(--t4)'],
+              ].map(([l,s,n,c],i)=>`
+                <div class="row-between" style="padding:7px 0;${i>0?'border-top:1px solid var(--hairline);':''}">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="sem-dot" style="background:${c}"></span>
+                    <div><strong style="font-size:11.5px;display:block;">${l}</strong><span class="muted">${s}</span></div>
+                  </div>
+                  <strong style="font-size:13px;">${n}</strong>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Ingresos servicios</div><button class="btn sm" onclick="goAdmin('S04')">Ver</button></div>
+              ${[['Almacenaje',78,'$48k'],['Acarreos puerto',62,'$34k'],['Posicionamiento',50,'$26k'],['Montacargas',40,'$19k']].map(([l,w,v])=>`
+                <div class="h-bar-row"><div class="h-bar" style="width:${w}%">${l}</div><strong style="font-size:12px;">${v}</strong></div>`).join('')}
+              <div class="divider"></div>
+              <div style="font-size:12px;"><strong>301</strong> <span class="muted">hojas cerradas este mes</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Ocupación por zona</div><strong style="font-size:12px;">78%</strong></div>
+              ${[
+                ['Zona A, Contenedores 40ft','22/30',73,'t2'],
+                ['Zona B, Carga general','26/30',87,''],
+                ['Zona C, Refrigerados','23/30',77,'t2'],
+                ['Zona D, Reconocimiento','23/30',77,'t3'],
+              ].map(([l,v,p,cls])=>`
+                <div style="margin-bottom:9px;">
+                  <div class="row-between" style="font-size:11px;margin-bottom:4px;"><span>${l}</span><strong>${v}</strong></div>
+                  <div class="bar-track"><div class="bar-fill ${cls}" style="width:${p}%"></div></div>
+                </div>`).join('')}
+              <div class="divider"></div>
+              <div style="font-size:11.5px;font-weight:600;margin-bottom:6px;">Alertas almacenaje (21d)</div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px;"><strong>HLXU-882014</strong><span>21/21d</span></div>
+              <div class="row-between" style="font-size:11px;"><strong>MSCU-471203</strong><span>19/21d</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Actividad reciente</div></div>
+              ${[
+                ['MSCU-471203','Posic. SENIAT, Z-A F2','19:12'],
+                ['HLXU-882014','Posicionamiento SENIAT','18:54'],
+                ['CMAU-310778','Hoja de serv. firmada','18:20'],
+                ['TCLU-905612','Salida autorizada','17:45'],
+              ].map(([id,d,t],i)=>`
+                <div style="padding:8px 0;${i>0?'border-top:1px solid var(--hairline);':''}">
+                  <div class="row-between"><strong style="font-size:12px;">${id}</strong><span class="muted">${t}</span></div>
+                  <div class="muted" style="margin-top:2px;">${d}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS02() {
+      const filtered = state.containers.filter(c => {
+        const q = state.search.toLowerCase();
+        const matchQ = !q || c.id.toLowerCase().includes(q) || c.buque.toLowerCase().includes(q) || c.agente.toLowerCase().includes(q);
+        const matchF = state.contFilter === 'Todos' || c.status.toLowerCase().includes(state.contFilter.toLowerCase().slice(0,5));
+        return matchQ && matchF;
+      });
+      const sel = state.containers.find(c => c.id === state.selectedCont) || state.containers[0];
+      return `
+        <div class="topbar">
+          <div><h1>Contenedores</h1><p>Inventario activo y expediente aduanal por contenedor</p></div>
+          <div class="topbar-actions">
+            <input class="input" placeholder="Buscar siglas, buque o agente..." value="${state.search}" oninput="state.search=this.value;render()" />
+          </div>
+        </div>
+        <div class="content">
+          <div class="card" style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;">
+            ${['Todos','En patio','Reconocim.','Canal rojo','Listo retiro'].map(f=>`
+              <button class="tab-btn ${state.contFilter===f?'active':''}" onclick="state.contFilter='${f}';render()">${f}</button>`).join('')}
+          </div>
+          <div class="grid-2">
+            <div class="card" style="padding:10px 14px;">
+              <table>
+                <thead><tr><th>Contenedor</th><th>Buque</th><th>Agente</th><th>Estatus</th><th class="ctr">Días</th></tr></thead>
+                <tbody>
+                  ${filtered.map(c=>`
+                    <tr class="clickable ${c.id===sel.id?'selected':''}" onclick="state.selectedCont='${c.id}';render()">
+                      <td><span class="id-main">${c.id}</span><span class="id-sub">${c.size}</span></td>
+                      <td>${c.buque}</td>
+                      <td>${c.agente}</td>
+                      <td><strong>${c.status}</strong></td>
+                      <td class="ctr"><strong>${String(c.days).padStart(2,'0')}</strong></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card focus-border stack">
+              <div class="row-between">
+                <strong style="font-size:16px;">${sel.fullId}</strong>
+                <span class="tag">${sel.status}</span>
+              </div>
+              <div class="grid-2-eq" style="font-size:12px;">
+                <div><span class="muted">Buque</span><br><strong>${sel.buque}</strong></div>
+                <div><span class="muted">Agente</span><br><strong>${sel.agente}</strong></div>
+                <div><span class="muted">Ubicación</span><br><strong>${sel.slot}</strong></div>
+                <div><span class="muted">Precinto</span><br><strong>${sel.seal}</strong></div>
+              </div>
+              <div>
+                <div class="row-between" style="font-size:11px;margin-bottom:5px;"><span class="muted">Días de almacenaje</span><strong>${sel.days} / 21 días</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(sel.days/21*100))}%"></div></div>
+              </div>
+              <div class="divider" style="margin:2px 0;"></div>
+              <div style="font-size:12px;font-weight:600;">Recorrido operativo</div>
+              <div class="timeline">
+                ${['Arribo al puerto','Acarreo a almacén','Recepción en portón','Asignación en patio','Posicionamiento SENIAT','Acta y precintaje','Retiro autorizado'].map((st,i)=>`
+                  <div class="tl-row">
+                    <div class="tl-left"><span class="tl-dot ${i<sel.steps?'done':''}"></span><span style="font-weight:${i<sel.steps?600:400};color:${i<sel.steps?'var(--t1)':'var(--muted)'}">${st}</span></div>
+                    <span class="muted">${i<sel.steps?'Registrado':'Pendiente'}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="soft-box grid-2-eq" style="font-size:11px;">
+                <div><span class="muted">Liberación SENIAT</span><br><strong>${sel.seniat}</strong></div>
+                <div><span class="muted">Pase de salida SIDUNEA</span><br><strong>${sel.sidunea}</strong></div>
+              </div>
+              <button class="btn primary full" onclick="state.selectedSheet='${sel.id}';goAdmin('S07')">Ver hoja de servicios</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS03() {
+      const slots = ['A1','A2','A3','A4','A5','B1','B2','B3','B4','B5','C1','C2','C3','C4','C5','D1','D2','D3','D4','D5'];
+      const empties = new Set(['A3','B4','C2','C5','D1','D4']);
+      return `
+        <div class="topbar">
+          <div><h1>Patio y posicionamiento</h1><p>Mapa de ocupación por zona y lista SENIAT de mañana</p></div>
+          <div class="topbar-actions" style="font-size:11px;color:var(--t2);">
+            <span><span class="sem-dot" style="background:var(--t1)"></span> Canal rojo</span>
+            <span><span class="sem-dot" style="background:var(--t2)"></span> En patio</span>
+            <span><span class="sem-dot" style="background:var(--t3)"></span> Canal azul</span>
+            <span><span class="sem-dot" style="background:var(--t4)"></span> Disponible</span>
+          </div>
+        </div>
+        <div class="content">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div style="display:flex;gap:6px;">
+                  ${['Zona A','Zona B','Zona C','Zona D'].map(z=>`<button class="tab-btn ${state.selectedZone===z?'active':''}" onclick="state.selectedZone='${z}';render()">${z}</button>`).join('')}
+                </div>
+                <strong style="font-size:11px;">22 / 30 ocupados</strong>
+              </div>
+              <div class="yard-grid">
+                ${slots.map((sl,idx)=> empties.has(sl)
+                  ? `<div class="slot empty">Libre</div>`
+                  : `<button class="slot ${state.selectedSlot===sl?'selected':''}" onclick="state.selectedSlot='${sl}';render()">
+                      <div class="slot-top"><span>${sl}</span><span class="sem-dot" style="background:${idx%3===0?'var(--t1)':'var(--t3)'}"></span></div>
+                      <div><strong style="font-size:11.5px;display:block;">${sl==='A1'?'MSCU-4712':'MS-'+(101+idx)}</strong><span class="muted">${sl==='A1'?'19d':'6d'} patio</span></div>
+                    </button>`).join('')}
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card focus-border stack">
+                <div class="row-between"><strong style="font-size:14px;">Puesto ${state.selectedSlot}, MSCU-471203</strong><span class="tag">Canal rojo</span></div>
+                <div class="grid-2-eq" style="font-size:12px;">
+                  <div><span class="muted">Días patio</span><br><strong>19 / 21d</strong></div>
+                  <div><span class="muted">Ubicación</span><br><strong>${state.selectedZone}, ${state.selectedSlot}</strong></div>
+                  <div><span class="muted">Agente</span><br><strong>Aduanas Caribe</strong></div>
+                  <div><span class="muted">Próx. acción</span><br><strong>${state.selectedSlot} → Rampa 1</strong></div>
+                </div>
+                <button class="btn primary full" onclick="showToast('Movimiento programado para ${state.selectedSlot}')">Programar movimiento</button>
+              </div>
+              <div class="card">
+                <div class="card-head"><div class="card-title">Posicionamiento de mañana</div><strong>${state.moves.filter(m=>m.done).length} / ${state.moves.length}</strong></div>
+                <div class="muted" style="margin-bottom:8px;">Lista SENIAT cargada, 19:04</div>
+                ${state.moves.slice(0,5).map((m,i)=>`
+                  <div class="row-between" style="padding:8px 0;${i>0?'border-top:1px solid var(--hairline);':''}">
+                    <div><strong style="font-size:12px;display:block;">${m.cid}</strong><span class="muted">${m.from} → ${m.to}</span></div>
+                    <span class="tag">${m.done?'OK':'Pend.'}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS04() {
+      return `
+        <div class="topbar">
+          <div><h1>Resumen de servicios</h1><p>Consolidado de facturación, tipos de servicio y hojas</p></div>
+          <div class="topbar-actions">
+            <button class="tab-btn">Sem</button><button class="tab-btn active">Mes</button>
+            <button class="btn primary sm" onclick="showToast('Resumen exportado a Excel')">Exportar</button>
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-strip">
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Servicios ejecutados</span><span class="kpi-badge">+6%</span></div><div class="kpi-val">10,960</div><div class="kpi-sub">Propios y terceros</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Facturación total</span><span class="kpi-badge">+11%</span></div><div class="kpi-val">$965,100</div><div class="kpi-sub">Acumulado mensual</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Hojas procesadas</span><span class="kpi-badge">7.3/h</span></div><div class="kpi-val">1,510</div><div class="kpi-sub">Promedio por cont.</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Pendiente por cerrar</span><span class="kpi-badge">14 hoy</span></div><div class="kpi-val">$38,604</div><div class="kpi-sub">Esperando firmas</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Servicios por tipo (propios vs terceros)</div></div>
+              ${[['Almacenaje patio',86,'$400k'],['Acarreo puerto',70,'$216k'],['Posicionamiento',54,'$118k'],['Montacargas',42,'$105k'],['Cuadrilla carga',32,'$48k'],['Precintaje',24,'$33k']].map(([l,w,v])=>`
+                <div class="h-bar-row"><div class="h-bar" style="width:${w}%">${l}</div><strong style="font-size:12px;">${v}</strong></div>`).join('')}
+            </div>
+            <div class="card stack">
+              <div class="card-title">Estado de hojas de servicios</div>
+              <div class="seg-bar"><div style="width:72%;background:var(--t1)"></div><div style="width:18%;background:var(--t2)"></div><div style="width:10%;background:var(--t3)"></div></div>
+              <div class="row-between" style="font-size:12px;"><span>Facturadas y cerradas</span><strong>9,645</strong></div>
+              <div class="row-between" style="font-size:12px;"><span>Pendientes de firma</span><strong>877</strong></div>
+              <div class="row-between" style="font-size:12px;"><span>En revisión contable</span><strong>438</strong></div>
+              <button class="btn primary full" style="margin-top:auto;" onclick="goAdmin('S07')">Ver todas las hojas</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Servicios por contenedor</div></div>
+            <table>
+              <tbody>
+                ${state.containers.slice(0,4).map(c=>`
+                  <tr>
+                    <td><strong>${c.id}</strong></td><td>${c.agente}</td><td class="muted">Almacenaje + Acarreo + Posic.</td>
+                    <td class="num"><strong>$${c.amount}</strong></td>
+                    <td class="num"><button class="btn sm" onclick="state.selectedSheet='${c.id}';goAdmin('S07')">Abrir</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function renderS05() {
+      const facs = [
+        { f:'F-004810', d:'28/11', a:'Aduanas Caribe', c:'MSCU-4712', m:'$860', st:'Dif. -$60' },
+        { f:'F-004811', d:'28/11', a:'Logística Vargas', c:'HLXU-8820', m:'$995', st:'OK' },
+        { f:'F-004812', d:'27/11', a:'Grupo Litoral', c:'CMAU-3107', m:'$540', st:'Dif. -$105' },
+        { f:'F-004813', d:'27/11', a:'Aduanas Caribe', c:'TCLU-9056', m:'$620', st:'OK' },
+      ];
+      return `
+        <div class="topbar">
+          <div><h1>Facturas y conciliación</h1><p>Cruce automático de facturas del sistema actual vs hojas de servicios</p></div>
+          <div class="topbar-actions"><button class="btn primary sm" onclick="showToast('Lote de facturas cargado y conciliado')">Cargar archivo</button></div>
+        </div>
+        <div class="content">
+          <div class="grid-2-list">
+            <div class="card" style="border-style:dashed;border-color:var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div><strong style="font-size:12px;display:block;">Arrastra Excel, CSV o PDF</strong><span class="muted">Facturas del sistema actual</span></div>
+              <button class="btn sm" onclick="showToast('Selector de archivos abierto')">Explorar</button>
+            </div>
+            <div class="kpi-strip cols-3">
+              <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Facturas cargadas</span><span class="kpi-badge">$6.7k</span></div><div class="kpi-val">7</div><div class="kpi-sub">Lote actual</div></div>
+              <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Conciliadas OK</span><span class="kpi-badge">4 / 7</span></div><div class="kpi-val">57%</div><div class="kpi-sub">Sin diferencias</div></div>
+              <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Diferencia neta</span><span class="kpi-badge">2 (!)</span></div><div class="kpi-val">$165</div><div class="kpi-sub">Requiere revisión</div></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card" style="padding:12px 14px;">
+              <table>
+                <thead><tr><th>Factura</th><th>Fecha</th><th>Agente</th><th>Contenedor</th><th class="num">Monto</th><th>Conciliación</th></tr></thead>
+                <tbody>
+                  ${facs.map(r=>`
+                    <tr class="clickable ${state.selectedFac===r.f?'selected':''}" onclick="state.selectedFac='${r.f}';render()">
+                      <td><strong>${r.f}</strong></td><td class="muted">${r.d}</td><td>${r.a}</td><td><strong>${r.c}</strong></td><td class="num"><strong>${r.m}</strong></td><td><strong>${r.st}</strong></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card focus-border stack">
+              <div class="row-between"><strong style="font-size:15px;">${state.selectedFac}, MSCU-4712</strong><strong>-$60 (!)</strong></div>
+              <div class="muted">Aduanas Caribe, 28/11, 5 conceptos</div>
+              <div class="divider" style="margin:2px 0;"></div>
+              ${[['Almacenaje (21d)','$290','$290',false],['Acarreo puerto','$180','$180',false],['Posicionamiento','$160','$100',true],['Montacargas (2h)','$140','$140',false],['Precintaje oficial','$90','$90',false]].map(([l,h,f,dif])=>`
+                <div class="row-between" style="padding:10px 12px;border-radius:4px;font-size:12px;background:${dif?'var(--act)':'var(--bg-canvas)'};${dif?'border:1px solid var(--t1);':''}">
+                  <span>${l}</span>
+                  <span><strong>${h}</strong> &nbsp;/&nbsp; <span class="${dif?'':'muted'}">${f}</span></span>
+                </div>`).join('')}
+              <button class="btn primary full" onclick="goAdmin('S07')">Abrir hoja de servicios</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS06() {
+      const list = state.trucks.filter(t => state.fleetFilter==='Todos' || t.type===state.fleetFilter.replace('s',''));
+      const stageNames = ['Puerto','En vía','Portón','Descarga'];
+      return `
+        <div class="topbar">
+          <div><h1>Acarreos</h1><p>Seguimiento nocturno Puerto → Portón y corte semanal de flota</p></div>
+          <div class="topbar-actions">
+            ${['Todos','Propias','Terceros'].map(f=>`<button class="tab-btn ${state.fleetFilter===f?'active':''}" onclick="state.fleetFilter='${f}';render()">${f}</button>`).join('')}
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-strip">
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Viajes completados</span><span class="kpi-badge">de 45</span></div><div class="kpi-val">31</div><div class="kpi-sub">Turno nocturno activo</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Gandolas en ruta</span><span class="kpi-badge">24h</span></div><div class="kpi-val">4</div><div class="kpi-sub">3 propias, 1 tercero</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Tiempo promedio</span><span class="kpi-badge">-4m</span></div><div class="kpi-val">38m</div><div class="kpi-sub">Puerto → Portón</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Pendientes puerto</span><span class="kpi-badge">Pto.</span></div><div class="kpi-val">14</div><div class="kpi-sub">Cola de despacho</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">${ICONS.truck} Gandolas en ruta, control por etapas</div><span class="card-meta">${list.length} activas</span></div>
+            ${list.map(tr=>`
+              <div class="truck-row">
+                <div><span class="tag strong">${tr.id}</span> <strong style="font-size:12px;margin-left:6px;">${tr.cid}</strong><div class="muted" style="margin-top:3px;">${tr.ch}, ${tr.type}</div></div>
+                <div class="stages">
+                  ${stageNames.map((sn,i)=>`
+                    <div class="stage-pill ${i<tr.stage?'done':(i===tr.stage?'curr':'')}">
+                      <strong>${i<tr.stage?'✓ ':''}${sn}</strong>${i===tr.stage?'En curso':tr.times[i]}
+                    </div>`).join('')}
+                </div>
+                <div style="text-align:right;"><span class="tag">${tr.eta}</span></div>
+              </div>`).join('')}
+          </div>
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Viajes de hoy por gandola</div></div>
+              ${[['#01, Propia',80,'7 viajes'],['#02, Propia',68,'6 viajes'],['#03, Propia',56,'5 viajes'],['#11, Tercero',36,'3 viajes']].map(([l,w,v])=>`
+                <div class="h-bar-row"><div class="h-bar" style="width:${w}%">${l}</div><strong style="font-size:11px;">${v}</strong></div>`).join('')}
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">Corte semanal de transportistas</div></div>
+              ${[['Transp. Litoral C.A.','Flota propia, 3 unidades','35 v.','$1,400'],['Acarreos Vargas','Tercero, tarifa fija','27 v.','$1,080'],['Logística La Guaira','Tercero, nocturno','21 v.','$840']].map(([n,s,v,m],i)=>`
+                <div class="row-between" style="padding:9px 0;${i>0?'border-top:1px solid var(--hairline);':''}">
+                  <div><strong style="font-size:12px;display:block;">${n}</strong><span class="muted">${s}</span></div>
+                  <div style="text-align:right;"><span class="muted" style="margin-right:12px;">${v}</span><strong style="font-size:12px;">${m}</strong></div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS07() {
+      const total = state.sheetItems.reduce((a, it) => a + it.unit * it.qty, 0);
+      return `
+        <div class="topbar">
+          <div><h1>Hojas de servicios</h1><p>Desglose editable por contenedor, firmas por rol e impresión</p></div>
+          <div class="topbar-actions"><button class="btn primary sm" onclick="showToast('Preparando formato ISO 9001 para impresión')">Imprimir</button></div>
+        </div>
+        <div class="content">
+          <div class="grid-2-list">
+            <div class="card" style="padding:10px;">
+              ${state.containers.slice(0,5).map((c,i)=>`
+                <div onclick="state.selectedSheet='${c.id}';render()" style="padding:12px;cursor:pointer;border-radius:4px;${c.id===state.selectedSheet?'background:var(--sub);border:1px solid var(--t1);':'border-bottom:1px solid var(--hairline);'}">
+                  <div class="row-between"><strong style="font-size:13px;">${c.id}</strong><strong>$${c.id===state.selectedSheet?total:c.amount}</strong></div>
+                  <div class="muted" style="margin-top:3px;">${c.agente} · 6 conceptos</div>
+                </div>`).join('')}
+            </div>
+            <div class="card focus-border stack">
+              <div class="row-between">
+                <div><strong style="font-size:16px;">${state.selectedSheet}</strong><div class="muted">Desglose editable en vivo</div></div>
+                <strong style="font-size:20px;">$${total}</strong>
+              </div>
+              <div class="divider" style="margin:2px 0;"></div>
+              ${state.sheetItems.map((it,idx)=>`
+                <div class="row-between" style="padding:6px 0;${idx>0?'border-top:1px solid var(--hairline);':''}">
+                  <div><strong style="font-size:12px;display:block;">${it.name}</strong><span class="muted">${it.sub}</span></div>
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div class="stepper">
+                      <button class="step-btn" onclick="state.sheetItems[${idx}].qty=Math.max(0,state.sheetItems[${idx}].qty-1);render()">-</button>
+                      <strong style="min-width:18px;text-align:center;">${it.qty}</strong>
+                      <button class="step-btn" onclick="state.sheetItems[${idx}].qty++;render()">+</button>
+                    </div>
+                    <strong style="min-width:52px;text-align:right;">$${it.unit * it.qty}</strong>
+                  </div>
+                </div>`).join('')}
+              <div class="row-between" style="padding-top:8px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${['+ Inspección','+ Estiba','+ Etiquetado'].map(x=>`<button class="btn sm" onclick="showToast('Servicio ${x} agregado')">${x}</button>`).join('')}
+                </div>
+                <button class="btn primary" onclick="showToast('Hoja cerrada por $${total}')">Cerrar hoja</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS14() {
+      const sel = state.preliqs.find(p => p.id === state.selectedPre) || state.preliqs[0];
+      const tot = sel.base + sel.extraAmt;
+      return `
+        <div class="topbar">
+          <div><h1>Preliquidación, pagos y tarifario</h1><p>Cobros desde hoja de servicios, días extra (>21d), consolidada y descuentos</p></div>
+          <div class="topbar-actions">
+            <button class="tab-btn active">Preliquidación (4)</button><button class="tab-btn" onclick="showToast('Tarifario vigente: $40 día extra 40ft')">Tarifario</button><button class="tab-btn" onclick="showToast('2 descuentos esperando Directiva')">Descuentos (2)</button>
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-strip">
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Por cobrar hoy</span><span class="kpi-badge">4 hojas</span></div><div class="kpi-val">$18,420</div><div class="kpi-sub">Pendiente de pago</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Pagado hoy</span><span class="kpi-badge">4 pagos</span></div><div class="kpi-val">$6,140</div><div class="kpi-sub">Transferencia y efectivo</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Días extra (>21d)</span><span class="kpi-badge">2 cont.</span></div><div class="kpi-val">$1,280</div><div class="kpi-sub">Almacenaje adicional</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Descuentos pendientes</span><span class="kpi-badge">Directiva</span></div><div class="kpi-val">2</div><div class="kpi-sub">Esperando autorización</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card" style="padding:12px 14px;">
+              <table>
+                <thead><tr><th>Contenedor</th><th>Modalidad</th><th>Días extra</th><th class="num">Total</th><th>Pago</th></tr></thead>
+                <tbody>
+                  ${state.preliqs.map(p=>`
+                    <tr class="clickable ${p.id===sel.id?'selected':''}" onclick="state.selectedPre='${p.id}';render()">
+                      <td><span class="id-main">${p.id}</span><span class="id-sub">${p.ag}</span></td>
+                      <td>${p.mod}</td><td><strong>${p.extra}</strong></td>
+                      <td class="num"><strong>$${(p.base+p.extraAmt).toLocaleString()}</strong></td>
+                      <td><span class="tag">${p.status}</span></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card focus-border stack">
+              <div class="row-between"><strong style="font-size:16px;">${sel.id}</strong><strong style="font-size:18px;">$${tot.toLocaleString()}</strong></div>
+              <div class="muted">${sel.ag}, ${sel.mod}</div>
+              <div class="divider" style="margin:2px 0;"></div>
+              <div class="row-between" style="font-size:12px;"><span>Hoja de servicios base</span><strong>$${sel.base}</strong></div>
+              <div class="row-between" style="font-size:12px;"><span>Almacenaje adicional</span><strong>$${sel.extraAmt}</strong></div>
+              <div class="divider" style="margin:2px 0;"></div>
+              <div style="font-size:12px;font-weight:600;">Registrar pago recibido</div>
+              <div style="display:flex;gap:6px;">
+                ${['Transferencia','Efectivo USD','Pago móvil'].map(m=>`<button class="tab-btn ${state.payMethod===m?'active':''}" onclick="state.payMethod='${m}';render()">${m}</button>`).join('')}
+              </div>
+              <input class="input white" value="Referencia bancaria: 008491204" />
+              <div class="soft-box muted"><strong style="color:var(--t1);display:block;margin-bottom:3px;">Solicitud de descuento (Directiva)</strong>Tarifario vigente: Día extra 40ft $40 · Desconsolidación $180</div>
+              <div class="grid-2-eq">
+                <button class="btn" onclick="sel.status='Desc. 10%';showToast('Descuento enviado a Directiva');render()">Solicitar descuento</button>
+                <button class="btn primary" onclick="state.preliqs.find(x=>x.id==='${sel.id}').status='Pagado';showToast('Pago confirmado para ${sel.id}');render()">Confirmar pago</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderS15() {
+      return `
+        <div class="topbar">
+          <div><h1>Roles, auditoría y almacenes</h1><p>Control de permisos por perfil, historial de cambios y selector multi-almacén</p></div>
+          <div class="topbar-actions">
+            <select class="input white" onchange="state.warehouse=this.value;showToast('Almacén activo: '+this.value)">
+              <option ${state.warehouse.includes('Guaira')?'selected':''}>La Guaira (Principal)</option>
+              <option ${state.warehouse.includes('Cabello')?'selected':''}>Puerto Cabello</option>
+            </select>
+          </div>
+        </div>
+        <div class="content">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Perfiles y permisos del sistema (6 roles)</div></div>
+              <table>
+                <thead><tr><th>Rol operativo</th><th class="ctr">Patio</th><th class="ctr">Hojas</th><th class="ctr">Facturas</th><th class="ctr">Desc.</th><th class="ctr">Tarifario</th></tr></thead>
+                <tbody>
+                  ${state.roles.map((r,ri)=>`
+                    <tr>
+                      <td><span class="id-main">${r.name}</span><span class="id-sub">${r.sub}</span></td>
+                      ${r.perms.map((p,pi)=>`<td class="ctr"><input type="checkbox" ${p?'checked':''} onchange="state.roles[${ri}].perms[${pi}]=this.checked;showToast('Permiso actualizado')" style="width:16px;height:16px;accent-color:var(--t1);cursor:pointer;" /></td>`).join('')}
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">Historial de auditoría</div></div>
+              ${[
+                ['21:42','C. Pérez (Patio)','Editó hoja HLXU-882014','Cuadrilla: 2h → 3h (+$75)'],
+                ['20:15','M. López (Directiva)','Aprobó descuento 10%','MSCU-471203, almacenaje extra'],
+                ['19:04','A. Ruiz (Operaciones)','Cargó lista SENIAT','6 contenedores para mañana'],
+                ['18:30','R. Díaz (Administración)','Actualizó tarifario','Día extra 40ft: $35 → $40'],
+                ['15:48','A. Ruiz (Operaciones)','Registró pase SIDUNEA','TCLU-905612, salida autorizada'],
+              ].map(([t,u,a,d],i)=>`
+                <div style="padding:10px 0;${i>0?'border-top:1px solid var(--hairline);':''}">
+                  <div class="row-between"><strong style="font-size:12px;">${a}</strong><span class="muted">${t}</span></div>
+                  <div style="font-size:11px;color:var(--t2);margin-top:2px;">${u}</div>
+                  <div class="muted" style="margin-top:2px;">${d}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ---------- USER / AGENT PORTAL (S08) ----------
+    function renderUserPortal() {
+      const sel = state.containers.find(c => c.id === state.selectedAgentCont) || state.containers[0];
+      const pct = Math.min(100, Math.round(sel.days / 21 * 100));
+      const dash = Math.round(283 * (sel.days / 21));
+      return `
+        <div class="topbar">
+          <div class="topbar-left">
+            <div class="logo-box">AG</div>
+            <div><h1>Portal del agente aduanal</h1><p>Aduanas Caribe C.A., Consulta externa y solicitudes de servicio</p></div>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn sm" onclick="setMode('admin')">Sistema interno</button>
+            <button class="btn primary sm" onclick="openModal()">+ Nueva solicitud</button>
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-strip">
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Mis contenedores</span><span class="kpi-badge">2 en patio</span></div><div class="kpi-val">${state.containers.length}</div><div class="kpi-sub">Expedientes activos</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Listos para retiro</span><span class="kpi-badge">Canal verde</span></div><div class="kpi-val">1</div><div class="kpi-sub">Autorización vigente</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Servicios acumulados</span><span class="kpi-badge">2 hojas</span></div><div class="kpi-val">$1,300</div><div class="kpi-sub">Corte por facturar</div></div>
+            <div class="kpi-cell"><div class="kpi-top"><span class="kpi-lbl">Próximos a vencer</span><span class="kpi-badge">21 días</span></div><div class="kpi-val">2</div><div class="kpi-sub">Revisar almacenaje</div></div>
+          </div>
+          <div class="grid-2-list">
+            <div class="card" style="padding:12px;">
+              <div class="card-title" style="margin-bottom:10px;">Mis contenedores</div>
+              ${state.containers.slice(0,5).map(c=>`
+                <div onclick="state.selectedAgentCont='${c.id}';render()" style="padding:11px;cursor:pointer;border-radius:4px;margin-bottom:6px;${c.id===sel.id?'background:var(--sub);border:1px solid var(--t1);':'border-bottom:1px solid var(--hairline);'}">
+                  <div class="row-between"><strong style="font-size:12.5px;">${c.id}</strong><span class="muted">${c.steps}/7</span></div>
+                  <div class="muted" style="margin:3px 0 8px;">${c.buque}, ${c.size}</div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c.steps/7*100)}%"></div></div>
+                </div>`).join('')}
+            </div>
+            <div class="card focus-border stack">
+              <div class="row-between">
+                <strong style="font-size:18px;">${sel.fullId}</strong>
+                <button class="btn sm" onclick="showToast('Descargando expediente PDF de ${sel.id}')">Descargar PDF</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${['Arribo','Acarreo','Portón','Patio','SENIAT','Acta','Retiro'].map((st,i)=>`<span class="tag ${i===sel.steps-1?'strong':''}">${st}</span>`).join('')}
+              </div>
+              <div class="divider" style="margin:2px 0;"></div>
+              <div class="grid-2-list" style="align-items:center;">
+                <div style="text-align:center;">
+                  <svg width="120" height="120" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="var(--sub)" stroke-width="7"/>
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="var(--t1)" stroke-width="7" stroke-dasharray="${dash} 283" transform="rotate(-90 50 50)"/>
+                    <text x="50" y="54" text-anchor="middle" font-size="16" font-weight="600" fill="var(--t1)">${sel.days} / 21</text>
+                  </svg>
+                  <div style="font-size:12px;font-weight:600;margin-top:4px;">Días de almacenaje</div>
+                  <div class="muted">${Math.max(0,21-sel.days)} días libres restantes</div>
+                </div>
+                <div class="stack" style="gap:8px;">
+                  <strong style="font-size:13px;">Servicios registrados</strong>
+                  <div class="row-between" style="font-size:12px;"><span>Almacenaje en patio (${sel.days}d)</span><strong>$250</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span>Acarreo desde puerto</span><strong>$140</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span>Posicionamiento SENIAT</span><strong>$120</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span>Montacargas y cuadrilla</span><strong>$350</strong></div>
+                  <div class="divider" style="margin:2px 0;"></div>
+                  <div class="row-between"><strong style="font-size:13px;">Total estimado</strong><strong style="font-size:18px;">$${sel.amount}</strong></div>
+                </div>
+              </div>
+              <div class="soft-box muted">
+                <strong style="color:var(--t1);display:block;margin-bottom:3px;">Modalidad: Costado de buque, Carga Full, Documentos PDF adjuntos (3)</strong>
+                Estatus actual: ${sel.status}. Pase SIDUNEA: ${sel.sidunea}.
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ---------- TABLET VIEWS (S09..S13) ----------
+    function renderTabletBody() {
+      if (state.tabletScreen === 'S09') {
+        const doneM = state.moves.filter(m=>m.done).length;
+        return `
+          <div class="topbar">
+            <div class="topbar-left"><div class="logo-box">AG</div><div><h1>Inicio del turno</h1><p>Almacén ${state.warehouse}, Turno nocturno, Sincronizado</p></div></div>
+            <div class="topbar-actions">
+              <button class="tab-btn ${state.tabletZoneMode==='Puerto'?'active':''}" onclick="state.tabletZoneMode='Puerto';render()">Puerto</button>
+              <button class="tab-btn ${state.tabletZoneMode==='Patio'?'active':''}" onclick="state.tabletZoneMode='Patio';render()">Patio</button>
+              <span class="card-meta" style="margin-left:6px;">21:40</span>
+            </div>
+          </div>
+          <div class="content">
+            <div class="submenu-strip">
+              <div class="submenu-left">
+                <button class="tab-btn active">Resumen del turno</button>
+                <button class="tab-btn" onclick="goTablet('S10')">En espera portón (3)</button>
+                <button class="tab-btn" onclick="goTablet('S12')">Pendientes SENIAT (${state.moves.length-doneM})</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="grid-2-eq">
+                <div class="card focus-border stack">
+                  <div class="row-between"><span>${ICONS.scan}</span><span class="card-meta">Ahora</span></div>
+                  <div style="font-size:36px;font-weight:600;line-height:1;">3</div>
+                  <div><strong style="font-size:14px;display:block;">Recepción en portón</strong><span class="muted">Gandolas esperando ingreso</span></div>
+                  <button class="btn primary tactile full" onclick="goTablet('S10')">Abrir recepción</button>
+                </div>
+                <div class="card stack">
+                  <div class="row-between"><span>${ICONS.truck}</span><span class="card-meta">En ruta</span></div>
+                  <div style="font-size:36px;font-weight:600;line-height:1;">4</div>
+                  <div><strong style="font-size:14px;display:block;">Acarreos en puerto</strong><span class="muted">31 / 45 viajes completados</span></div>
+                  <button class="btn tactile full" onclick="goTablet('S11')">Ver acarreos</button>
+                </div>
+                <div class="card stack">
+                  <div class="row-between"><span>${ICONS.map}</span><span class="card-meta">SENIAT</span></div>
+                  <div style="font-size:36px;font-weight:600;line-height:1;">${state.moves.length-doneM}</div>
+                  <div><strong style="font-size:14px;display:block;">Posicionamiento hoy</strong><span class="muted">${doneM} / ${state.moves.length} confirmados, 19:04</span></div>
+                  <button class="btn tactile full" onclick="goTablet('S12')">Ver lista</button>
+                </div>
+                <div class="card stack">
+                  <div class="row-between"><span>${ICONS.sheet}</span><span class="card-meta">Firmas</span></div>
+                  <div style="font-size:36px;font-weight:600;line-height:1;">3</div>
+                  <div><strong style="font-size:14px;display:block;">Hojas de servicios</strong><span class="muted">Actas y precintaje activos</span></div>
+                  <button class="btn tactile full" onclick="goTablet('S13')">Abrir hojas</button>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="card">
+                  <div class="card-head"><div class="card-title">Próximos en llegar</div><span class="card-meta">4</span></div>
+                  ${state.trucks.map((tr,i)=>`
+                    <div class="row-between" style="padding:10px;border-radius:4px;margin-bottom:6px;background:var(--sub);${i===0?'border:1px solid var(--t1);':''}">
+                      <div><span class="tag strong">${tr.id}</span> <strong style="font-size:12px;margin-left:6px;">${tr.cid}</strong><div class="muted" style="margin-top:2px;">${tr.ch}, ${tr.type}</div></div>
+                      <span class="tag">${i===0?'En portón':tr.eta}</span>
+                    </div>`).join('')}
+                </div>
+                <div class="card">
+                  <div class="card-head"><div class="card-title">Avance del turno</div><span class="card-meta">68%</span></div>
+                  ${[['Acarreos completados','31 / 45',69],['Posicionamiento SENIAT',`${doneM} / ${state.moves.length}`,Math.round(doneM/state.moves.length*100)],['Hojas firmadas hoy','5 / 8',63]].map(([l,v,p])=>`
+                    <div style="margin-bottom:10px;">
+                      <div class="row-between" style="font-size:11px;margin-bottom:4px;"><span>${l}</span><strong>${v}</strong></div>
+                      <div class="bar-track"><div class="bar-fill" style="width:${p}%"></div></div>
+                    </div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (state.tabletScreen === 'S10') {
+        const queue = [
+          { id:'#01 HLXU-220461, En portón', code:'HLXU-220461-9', ch:'C. Méndez', ag:'Log. Vargas' },
+          { id:'#02 CMAU-510499, 4 min', code:'CMAU-510499-4', ch:'J. Rivas', ag:'Grupo Litoral' },
+          { id:'#03 TCLU-903118, 11 min', code:'TCLU-903118-1', ch:'L. Gómez', ag:'Aduanas Caribe' },
+        ];
+        const q = queue[state.gateTruck];
+        const occ = new Set(['P1','P2','P4']);
+        return `
+          <div class="topbar">
+            <div class="topbar-left"><div class="logo-box">AG</div><div><h1>Recepción en portón</h1><p>Cola de gandolas en espera, validación de cámara y asignación de puesto</p></div></div>
+            <div class="topbar-actions"><span class="card-meta">Paso 1 / 2</span></div>
+          </div>
+          <div class="content">
+            <div class="submenu-strip">
+              <div class="submenu-left">
+                ${queue.map((x,i)=>`<button class="tab-btn ${state.gateTruck===i?'active':''}" onclick="state.gateTruck=${i};render()">${x.id}</button>`).join('')}
+              </div>
+            </div>
+            <div class="grid-2-eq">
+              <div class="card stack">
+                <div class="row-between"><strong style="font-size:13px;">Lectura cámara del portón</strong><span class="tag">Dígito OK</span></div>
+                <div class="cam-box">
+                  <span class="cam-corner tl"></span><span class="cam-corner tr"></span>
+                  <span class="cam-corner bl"></span><span class="cam-corner br"></span>
+                  <div style="font-size:22px;font-weight:600;letter-spacing:0.02em;">${q.code}</div>
+                  <div class="muted" style="margin-top:6px;">Verificado, 99%</div>
+                </div>
+                <div class="grid-3">
+                  <div class="soft-box"><span class="muted">Gandola</span><br><strong style="font-size:12px;">#0${state.gateTruck+1}, Propia</strong></div>
+                  <div class="soft-box"><span class="muted">Chofer</span><br><strong style="font-size:12px;">${q.ch}</strong></div>
+                  <div class="soft-box"><span class="muted">Agente</span><br><strong style="font-size:12px;">${q.ag}</strong></div>
+                </div>
+                <div>
+                  <div class="muted" style="margin-bottom:6px;font-weight:600;">Estado físico del contenedor</div>
+                  <div class="grid-3">
+                    ${['Sin daños','Con obs.','Avería'].map(st=>`<button class="btn tactile ${state.gatePhysical===st?'primary':''}" onclick="state.gatePhysical='${st}';render()">${st}</button>`).join('')}
+                  </div>
+                </div>
+                <div class="row-between" style="border:1px solid var(--border);border-radius:4px;padding:10px 12px;">
+                  <strong style="font-size:16px;">0048901</strong><span class="tag">Coincide</span>
+                </div>
+              </div>
+
+              <div class="card stack">
+                <div class="row-between"><strong style="font-size:13px;">Asignar ubicación en patio</strong><span class="tag">${state.gateZona}, ${state.gateFila}, ${state.gatePuesto}</span></div>
+                <div class="grid-2-eq" style="grid-template-columns:repeat(4,1fr);gap:8px;">
+                  ${[['Zona A','8 / 30 lib.'],['Zona B','4 / 30 lib.'],['Zona C','7 / 30 lib.'],['Zona D','7 / 30 lib.']].map(([z,l])=>`
+                    <button class="btn tactile ${state.gateZona===z?'primary':''}" style="flex-direction:column;gap:2px;height:64px;" onclick="state.gateZona='${z}';render()">
+                      <span>${z}</span><span style="font-size:10px;opacity:0.8;font-weight:400;">${l}</span>
+                    </button>`).join('')}
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                  ${['Fila 1','Fila 2','Fila 3','Fila 4'].map(f=>`<button class="btn tactile ${state.gateFila===f?'primary':''}" onclick="state.gateFila='${f}';render()">${f}</button>`).join('')}
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                  ${['P1','P2','P3','P4','P5','P6','P7','P8'].map(p=> occ.has(p)
+                    ? `<button class="btn tactile" disabled style="opacity:0.45;cursor:not-allowed;">${p} · Ocup.</button>`
+                    : `<button class="btn tactile ${state.gatePuesto===p?'primary':''}" onclick="state.gatePuesto='${p}';render()">${p}</button>`).join('')}
+                </div>
+                <label class="soft-box row-between" style="cursor:pointer;">
+                  <span style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;">
+                    <input type="checkbox" ${state.emitirActa?'checked':''} onchange="state.emitirActa=this.checked" style="width:18px;height:18px;accent-color:var(--t1);" />
+                    Emitir Acta de Recepción (ISO 9001) al confirmar
+                  </span>
+                  <span class="muted">Auto</span>
+                </label>
+                <button class="btn primary tactile full" onclick="showToast('${q.code} ingresado en ${state.gateZona} ${state.gateFila} ${state.gatePuesto}'+(state.emitirActa?' + Acta ISO emitida':''))">Confirmar ingreso al patio</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (state.tabletScreen === 'S11') {
+        const stageNames = ['1. Puerto','2. En vía','3. Portón','4. Descarga'];
+        const ctaLabels = ['Iniciar salida','Marcar en vía','Llegó a portón','Marcar descarga','Completado'];
+        return `
+          <div class="topbar">
+            <div class="topbar-left"><div class="logo-box">AG</div><div><h1>Acarreos en puerto</h1><p>Control por etapas Puerto → Portón, registro en 1 toque</p></div></div>
+            <div class="topbar-actions"><strong style="font-size:13px;">31 / 45 viajes</strong></div>
+          </div>
+          <div class="content">
+            <div class="submenu-strip">
+              <div class="submenu-left"><button class="tab-btn active">Todas (4)</button><button class="tab-btn">Propias (3)</button><button class="tab-btn">Terceros (1)</button></div>
+            </div>
+            ${state.trucks.map((tr,ti)=>`
+              <div class="card" style="display:grid;grid-template-columns:175px 1fr 185px;align-items:center;gap:14px;">
+                <div><span class="tag strong">${tr.id}</span> <strong style="font-size:13px;margin-left:6px;">${tr.cid}</strong><div class="muted" style="margin-top:4px;">${tr.ch}, ${tr.type}</div></div>
+                <div class="stages">
+                  ${stageNames.map((sn,si)=>`
+                    <div class="stage-pill ${si<tr.stage?'done':(si===tr.stage?'curr':'')}">
+                      <strong>${sn}</strong>${tr.times[si]}
+                    </div>`).join('')}
+                </div>
+                <button class="btn tactile ${tr.stage<4 && ti<2?'primary':''}" ${tr.stage>=4?'disabled':''} onclick="advanceTruck(${ti})">${ctaLabels[Math.min(4,tr.stage)]}</button>
+              </div>`).join('')}
+          </div>`;
+      }
+
+      if (state.tabletScreen === 'S12') {
+        const doneCount = state.moves.filter(m=>m.done).length;
+        const rows = state.posFilter==='Pendientes' ? state.moves.filter(m=>!m.done) : state.moves;
+        return `
+          <div class="topbar">
+            <div class="topbar-left"><div class="logo-box">AG</div><div><h1>Posicionamiento del día</h1><p>Lista SENIAT cargada 19:04, movimientos a rampa de reconocimiento</p></div></div>
+            <div class="topbar-actions"><span class="card-meta">${doneCount} / ${state.moves.length} hechos</span></div>
+          </div>
+          <div class="content">
+            <div class="submenu-strip">
+              <div class="submenu-left">
+                <button class="tab-btn ${state.posFilter==='Todos'?'active':''}" onclick="state.posFilter='Todos';render()">Lista SENIAT (${state.moves.length})</button>
+                <button class="tab-btn ${state.posFilter==='Pendientes'?'active':''}" onclick="state.posFilter='Pendientes';render()">Pendientes (${state.moves.length-doneCount})</button>
+              </div>
+            </div>
+            ${rows.map(m=>{
+              const idx = state.moves.indexOf(m);
+              return `
+                <div class="card" style="display:grid;grid-template-columns:180px 1fr 170px;align-items:center;gap:12px;${m.done?'background:var(--sub);':''}">
+                  <div><strong style="font-size:14px;display:block;">${m.cid}</strong><span class="muted">${m.ag}, ${m.sz}</span></div>
+                  <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+                    <span class="tag">${m.from}</span> <span>→</span> <span class="tag strong">${m.to}</span>
+                    <span class="muted" style="margin-left:8px;">Reconocimiento físico SENIAT</span>
+                  </div>
+                  ${m.done
+                    ? `<button class="btn tactile" disabled style="opacity:0.65;">Confirmado</button>`
+                    : `<button class="btn primary tactile" onclick="state.moves[${idx}].done=true;showToast('${m.cid} posicionado en ${m.to}');render()">Confirmar</button>`}
+                </div>`;
+            }).join('')}
+          </div>`;
+      }
+
+      // S13
+      const totalSvc = state.tabletServices.reduce((a,s)=>a+s.qty,0);
+      const signedCount = state.signatures.filter(s=>s.signed).length;
+      return `
+        <div class="topbar">
+          <div class="topbar-left"><div class="logo-box">AG</div><div><h1>Hoja de servicios y precintaje</h1><p>Registro táctil de servicios en patio, acta de precintaje y firmas</p></div></div>
+          <div class="topbar-actions"><span class="card-meta">$860 est. &nbsp;·&nbsp; ${signedCount} / 3 firm.</span></div>
+        </div>
+        <div class="content">
+          <div class="submenu-strip">
+            <div class="submenu-left">
+              ${['MSCU-471203','HLXU-882014','CMAU-310778'].map(id=>`<button class="tab-btn ${state.svcCont===id?'active':''}" onclick="state.svcCont='${id}';render()">${id}</button>`).join('')}
+            </div>
+            <span class="card-meta">Servicios (${totalSvc}), Precinto, Firmas (${signedCount}/3)</span>
+          </div>
+          <div class="grid-2">
+            <div class="grid-2-eq">
+              ${state.tabletServices.map((s,i)=>`
+                <div class="card stack" style="${s.qty>0?'border-color:var(--border);':''}">
+                  <div class="row-between"><div><strong style="font-size:14px;display:block;">${s.name}</strong><span class="muted">${s.sub}</span></div><span class="card-meta">${s.unit}</span></div>
+                  <div class="row-between" style="margin-top:8px;">
+                    <button class="step-btn lg" onclick="state.tabletServices[${i}].qty=Math.max(0,state.tabletServices[${i}].qty-1);render()">-</button>
+                    <strong style="font-size:22px;">${s.qty}</strong>
+                    <button class="step-btn lg plus" onclick="state.tabletServices[${i}].qty++;render()">+</button>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="stack">
+              <div class="card stack">
+                <div class="row-between"><strong style="font-size:13px;">Acta de precintaje</strong><span class="card-meta">SENIAT</span></div>
+                <div class="soft-box row-between"><strong style="font-size:15px;color:var(--t2);">0048790</strong><span class="tag">Retirado</span></div>
+                <div class="row-between" style="border:1px solid var(--border);border-radius:4px;padding:10px 12px;"><strong style="font-size:15px;">0048913</strong><span class="tag">Válido</span></div>
+              </div>
+              <div class="card stack">
+                <div class="row-between"><strong style="font-size:13px;">Firmas en pantalla</strong><span class="card-meta">${signedCount} / 3</span></div>
+                ${state.signatures.map((sg,i)=>`
+                  <div class="row-between" style="padding:10px 12px;border-radius:4px;${sg.signed?'background:var(--sub);':'border:1px solid var(--border);'}">
+                    <div><strong style="font-size:12px;display:block;">${sg.role}</strong><span class="muted">${sg.time}</span></div>
+                    ${sg.signed
+                      ? `<span style="display:inline-flex;align-items:center;gap:12px;"><svg width="56" height="18" viewBox="0 0 64 20" fill="none" stroke="var(--t1)" stroke-width="1.6" stroke-linecap="round"><path d="M2 12 Q12 2 22 10 Q32 18 44 6 Q54 0 62 12"/></svg><span class="tag strong">OK</span></span>`
+                      : `<button class="btn sm" onclick="signRole(${i})">Firmar</button>`}
+                  </div>`).join('')}
+                <div class="row-between" style="padding-top:4px;"><span style="font-size:12px;font-weight:600;">Total servicios cargados</span><strong style="font-size:18px;">${totalSvc}</strong></div>
+                <button class="btn primary tactile full" onclick="showToast('Acta de ${state.svcCont} guardada con ${signedCount}/3 firmas')">Cerrar y guardar acta</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function advanceTruck(idx) {
+      const tr = state.trucks[idx];
+      if (tr.stage < 4) {
+        const now = new Date();
+        tr.times[tr.stage] = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+        tr.stage++;
+        showToast(`Gandola ${tr.id} avanzada a etapa ${tr.stage}`);
+        render();
+      }
+    }
+
+    function signRole(idx) {
+      state.signatures[idx].signed = true;
+      state.signatures[idx].time = 'Firmado ahora';
+      showToast(`Firma registrada: ${state.signatures[idx].role}`);
+      render();
+    }
+
+    function openModal() { document.getElementById('modal-solicitud').classList.add('open'); }
+    function closeModal() { document.getElementById('modal-solicitud').classList.remove('open'); }
+    function submitSolicitud() {
+      const siglas = document.getElementById('m-siglas').value.trim() || 'MSCU-994120-3';
+      const buque = document.getElementById('m-buque').value.trim() || 'MSC Nora';
+      const shortId = siglas.split('-').slice(0,2).join('-');
+      state.containers.unshift({
+        id: shortId, fullId: siglas, size: '40ft HC', buque, agente: 'Aduanas Caribe',
+        status: 'Ingresado', days: 1, slot: 'En puerto', seal: 'Pendiente', sidunea: 'Sin emitir', seniat: 'Pendiente', steps: 1, amount: 250
+      });
+      state.selectedAgentCont = shortId;
+      closeModal();
+      showToast(`Solicitud registrada: ${siglas}`);
+      render();
+    }
+
+    // ---------- MASTER RENDER ----------
+    function render() {
+      const root = document.getElementById('app-frame');
+      if (state.mode === 'user') {
+        root.innerHTML = `<div class="main-col">${renderUserPortal()}</div>`;
+        return;
+      }
+
+      if (state.mode === 'tablet') {
+        const tabs = [
+          { id:'S09', ic:'home', l:'Inicio' },
+          { id:'S10', ic:'scan', l:'Recepción' },
+          { id:'S11', ic:'truck', l:'Acarreos' },
+          { id:'S12', ic:'map', l:'Posicion.' },
+          { id:'S13', ic:'sheet', l:'Servicios' },
+        ];
+        root.innerHTML = `
+          <div class="main-col" style="height:100%;">
+            ${renderTabletBody()}
+            <nav class="tablet-bottom-bar">
+              ${tabs.map(t=>`<button class="tb-tab ${state.tabletScreen===t.id?'active':''}" onclick="state.tabletScreen='${t.id}';render()">${ICONS[t.ic]} ${t.l}</button>`).join('')}
+            </nav>
+          </div>`;
+        return;
+      }
+
+      // Admin / Office mode
+      const screens = { S01: renderS01, S02: renderS02, S03: renderS03, S04: renderS04, S05: renderS05, S06: renderS06, S07: renderS07, S14: renderS14, S15: renderS15 };
+      const navList = state.isAdmin ? ADMIN_NAV : ADMIN_NAV.filter(n => n.id !== 'S14' && n.id !== 'S15');
+      root.innerHTML = `
+        <div class="web-layout">
+          <aside class="sidebar ${state.sidebarCollapsed?'collapsed':''}">
+            <div class="sb-top">
+              <div class="sb-brand">
+                <div class="logo-box">AG</div>
+                <div class="sb-brand-txt"><strong>Almacén LG</strong><span>SENIAT Aux.</span></div>
+              </div>
+              <nav class="sb-nav">
+                ${navList.map(n=>`
+                  <button class="nav-item ${state.adminScreen===n.id?'active':''}" title="${n.label}" onclick="state.adminScreen='${n.id}';render()">
+                    ${ICONS[n.ic]} <span class="nav-label">${n.label}</span>
+                  </button>`).join('')}
+              </nav>
+            </div>
+            <div class="sb-bottom">
+              <button class="sb-toggle" onclick="toggleSidebar()" title="${state.sidebarCollapsed?'Desplegar menú':'Contraer menú'}">
+                ${state.sidebarCollapsed ? ICONS.expand : ICONS.collapse}
+                <span class="toggle-label">Contraer menú</span>
+              </button>
+              <div class="sb-divider"></div>
+              <div class="sb-profile">
+                <div class="avatar">${state.isAdmin ? 'AD' : 'OP'}</div>
+                <div class="profile-txt"><strong>${state.isAdmin ? 'Admin' : 'Operador'}</strong><span>${state.isAdmin ? 'Acceso total' : 'Turno activo'}</span></div>
+              </div>
+            </div>
+          </aside>
+          <div class="main-col">${(screens[state.adminScreen] || renderS01)()}</div>
+        </div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>

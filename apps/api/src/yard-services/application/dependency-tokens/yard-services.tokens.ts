@@ -1,0 +1,3 @@
+export const YARD_SERVICES_TOKENS = {
+  REPOSITORY: Symbol('YARD_SERVICES_REPOSITORY'),
+} as const;

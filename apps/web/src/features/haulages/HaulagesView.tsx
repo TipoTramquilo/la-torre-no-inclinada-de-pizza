@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
+import type {
+  CarrierType,
+  HaulageContract,
+  HaulageMilestone,
+  HaulageStatus,
+} from '@almacen/contracts';
+import { apiClient } from '@/shared/http/http-client';
+import { ApiProblemError } from '@/shared/http/api-problem-error';
+
+const STAGES: ReadonlyArray<{ key: HaulageMilestone; label: string; field: keyof HaulageContract }> =
+  [
+    { key: 'DEPARTED', label: '1. Salida', field: 'departedAt' },
+    { key: 'LOADED', label: '2. Carga', field: 'loadedAt' },
+    { key: 'RETURNING', label: '3. Regreso', field: 'returningAt' },
+    { key: 'ARRIVED_AT_YARD', label: '4. En Patio', field: 'arrivedAtYardAt' },
+  ];
+
+const NEXT_STAGE: Record<HaulageStatus, HaulageMilestone | null> = {
+  SCHEDULED: 'DEPARTED',
+  DEPARTED: 'LOADED',
+  LOADED: 'RETURNING',
+  RETURNING: 'ARRIVED_AT_YARD',
+  ARRIVED_AT_YARD: null,
+};
+
+function formatHour(iso: string | null): string {
+  if (!iso) return 'Pendiente';
+  return new Date(iso).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [carrierFilter, setCarrierFilter] = useState<CarrierType | 'ALL'>('ALL');
+
+  const haulagesQuery = useQuery({
+    queryKey: ['haulages', carrierFilter, search],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (carrierFilter !== 'ALL') params.set('carrierType', carrierFilter);
+      if (search.trim()) params.set('search', search.trim());
+      const qs = params.toString();
+      return apiClient.get<HaulageContract[]>(`/haulages${qs ? `?${qs}` : ''}`, signal);
+    },
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const advanceMutation = useMutation({
+    mutationFn: (payload: { haulageId: string; milestone: HaulageMilestone }) =>
+      apiClient.request<HaulageContract>(`/haulages/${payload.haulageId}/milestone`, {
+        method: 'PATCH',
+        body: { milestone: payload.milestone },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['haulages'] });
+    },
+  });
+
+  const items = haulagesQuery.data ?? [];
+  const activeCount = items.filter((h) => h.status !== 'ARRIVED_AT_YARD').length;
+  const ownCount = items.filter((h) => h.carrierType === 'OWN').length;
+  const thirdPartyCount = items.filter((h) => h.carrierType === 'THIRD_PARTY').length;
+  const thirdPartyUsd = items
+    .filter((h) => h.carrierType === 'THIRD_PARTY')
+    .reduce((acc, h) => acc + h.agreedCostUsd, 0);
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {/* KPI Strip */}
+      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-h-24 flex-col justify-between p-4">
+          <span className="text-[11px] text-muted">Acarreos en Curso</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {activeCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Seguimiento por hitos</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+          <span className="text-[11px] text-muted">Flota Propia</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {ownCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Gandolas internas AGD</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+          <span className="text-[11px] text-muted">Transportistas Terceros</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {thirdPartyCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Viajes registrados</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+          <span className="text-[11px] text-muted">Corte Terceros (USD)</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            ${thirdPartyUsd.toFixed(0)}
+          </strong>
+          <span className="text-[10.5px] text-t3">Corte semanal de transportistas</span>
+        </div>
+      </section>
+
+      {/* Stepper de 4 hitos estilo prototipo-almacen-logistico.html (.truck-row / .stages) */}
+      <section className="rounded-card border border-hairline bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                placeholder="Buscar siglas, placa, chofer o transportista..."
+                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+              />
+            </div>
+
+            {(['ALL', 'OWN', 'THIRD_PARTY'] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => {
+                  setCarrierFilter(type);
+                }}
+                className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
+                  carrierFilter === type
+                    ? 'border-t1 bg-act text-t1'
+                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
+                }`}
+              >
+                {type === 'ALL' ? 'Todos' : type === 'OWN' ? 'Flota Propia' : 'Terceros'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!isAuthenticated ? (
+          <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
+            Inicia sesión en el Panel General para gestionar acarreos y registrar hitos.
+          </div>
+        ) : haulagesQuery.isLoading ? (
+          <p className="py-4 text-xs text-muted">Cargando acarreos...</p>
+        ) : haulagesQuery.isError ? (
+          <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
+            {haulagesQuery.error instanceof ApiProblemError
+              ? haulagesQuery.error.detail
+              : 'No se pudieron cargar los acarreos.'}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
+            No hay acarreos registrados con los filtros actuales.
+          </div>
+        ) : (
+          <div className="flex flex-col divide-y divide-hairline">
+            {items.map((h) => {
+              const nextMilestone = NEXT_STAGE[h.status];
+              return (
+                <div
+                  key={h.id}
+                  className="grid grid-cols-1 items-center gap-3 py-3 first:pt-0 last:pb-0 lg:grid-cols-[190px_1fr_120px]"
+                >
+                  <div>
+                    <strong className="block text-xs font-semibold text-t1">
+                      {h.containerSiglas}
+                    </strong>
+                    <span className="block text-[10.5px] text-muted">
+                      {h.truckPlate} · {h.driverName}
+                    </span>
+                    <span className="mt-1 inline-flex rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                      {h.carrierType === 'OWN' ? 'Propio' : h.carrierName}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {STAGES.map((stage) => {
+                      const timestamp = h[stage.field] as string | null;
+                      const isCurr = h.status === stage.key;
+                      const isDone = Boolean(timestamp) && !isCurr;
+                      return (
+                        <div
+                          key={stage.key}
+                          className={`rounded-ctrl border px-2.5 py-2 text-[10px] ${
+                            isCurr
+                              ? 'border-t1 bg-t1 text-sub'
+                              : isDone
+                                ? 'border-border-strong bg-sub text-t2'
+                                : 'border-hairline bg-canvas text-muted'
+                          }`}
+                        >
+                          <strong
+                            className={`mb-0.5 block text-[10.5px] ${
+                              isCurr ? 'text-card' : isDone ? 'text-t1' : 'text-t2'
+                            }`}
+                          >
+                            {stage.label}
+                          </strong>
+                          <span>{formatHour(timestamp)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex justify-end">
+                    {nextMilestone ? (
+                      <button
+                        type="button"
+                        disabled={advanceMutation.isPending}
+                        onClick={() => {
+                          advanceMutation.mutate({ haulageId: h.id, milestone: nextMilestone });
+                        }}
+                        className="min-h-9 rounded-ctrl border border-t1 bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-50"
+                      >
+                        Avanzar Hito
+                      </button>
+                    ) : (
+                      <span className="inline-flex rounded-chip bg-act px-2.5 py-1 text-[10px] font-semibold text-t1">
+                        Completado
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

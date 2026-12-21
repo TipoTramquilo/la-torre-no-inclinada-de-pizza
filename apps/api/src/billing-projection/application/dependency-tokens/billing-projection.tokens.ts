@@ -1,0 +1,3 @@
+export const BILLING_PROJECTION_TOKENS = {
+  REPOSITORY: Symbol('PRELIQUIDATION_REPOSITORY'),
+} as const;

@@ -1,0 +1,93 @@
+# ==========================================
+# SEMÁFORO ADUANERO Y POSICIONAMIENTO (RF-20, RF-21)
+# ==========================================
+
+/api/customs-channel/containers/{containerId}:
+  patch:
+    summary: Asignar canal del semáforo aduanero SENIAT (Verde/Amarillo/Rojo — RF-20)
+    operationId: assignCustomsChannel
+    tags: [Semáforo y Posicionamiento]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: containerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/AssignCustomsChannelRequest'
+    responses:
+      '200':
+        description: Canal asignado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/AssignCustomsChannelResult'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/customs-channel/positioning:
+  get:
+    summary: Listar lotes diarios de posicionamiento SENIAT
+    operationId: listPositioningBatches
+    tags: [Semáforo y Posicionamiento]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Lotes de posicionamiento
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/PositioningBatch'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Cruzar lista diaria SENIAT contra inventario en patio (RF-21)
+    operationId: createPositioningBatch
+    tags: [Semáforo y Posicionamiento]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreatePositioningBatchRequest'
+    responses:
+      '201':
+        description: Lote de posicionamiento generado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/PositioningBatch'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

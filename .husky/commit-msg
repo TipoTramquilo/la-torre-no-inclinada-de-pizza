@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+
+MESSAGE_FILE="$1"
+
+if pnpm exec commitlint --edit "$MESSAGE_FILE"; then
+  exit 0
+fi
+
+echo ""
+echo "✖ Commit message rejected by commitlint."
+echo "  Required format (Conventional Commits): <type>(<optional scope>): <description>"
+echo ""
+exit 1

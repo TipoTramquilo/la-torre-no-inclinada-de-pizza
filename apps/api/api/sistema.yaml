@@ -1,0 +1,134 @@
+# ==========================================
+# SISTEMA - Salud del servicio e información de versión
+# ==========================================
+
+/api/health/live:
+  get:
+    summary: Liveness del proceso
+    description: Responde mientras el proceso HTTP esté escuchando. No verifica dependencias.
+    operationId: getHealthLive
+    tags: [Sistema]
+    security: []
+    responses:
+      '200':
+        description: Proceso activo
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HealthLiveResponse'
+      '405':
+        $ref: './openapi.yaml#/components/responses/MethodNotAllowed'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/health/ready:
+  get:
+    summary: Readiness del servicio
+    description: Verifica disponibilidad de PostgreSQL. Responde 503 si no está disponible.
+    operationId: getHealthReady
+    tags: [Sistema]
+    security: []
+    responses:
+      '200':
+        description: Dependencias críticas disponibles
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HealthReadyResponse'
+      '405':
+        $ref: './openapi.yaml#/components/responses/MethodNotAllowed'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+      '503':
+        description: PostgreSQL no disponible
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HealthReadyResponse'
+
+/api/health/status:
+  get:
+    summary: Diagnóstico completo de servicios
+    description: Verifica PostgreSQL, latido del worker en PostgreSQL y disponibilidad de DolarApi (tasa BCV). Responde 503 solo si falla PostgreSQL.
+    operationId: getHealthStatus
+    tags: [Sistema]
+    security: []
+    responses:
+      '200':
+        description: Estado de servicios (puede incluir externos o worker no disponibles)
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HealthStatusResponse'
+      '405':
+        $ref: './openapi.yaml#/components/responses/MethodNotAllowed'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+      '503':
+        description: PostgreSQL no disponible
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HealthStatusResponse'
+
+/api/version:
+  get:
+    summary: Información de versión y uptime
+    operationId: getVersion
+    tags: [Sistema]
+    security: []
+    responses:
+      '200':
+        description: Versión desplegada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/VersionResponse'
+      '405':
+        $ref: './openapi.yaml#/components/responses/MethodNotAllowed'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/audit-logs:
+  get:
+    summary: Consultar bitácora inmutable de auditoría ISO 9001 (RNF-05)
+    operationId: listAuditLogs
+    tags: [Sistema]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: resourceType
+        in: query
+        schema: { type: string }
+      - name: action
+        in: query
+        schema: { type: string }
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 200 }
+    responses:
+      '200':
+        description: Registros de auditoría ISO 9001
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+
+/api/events/stream:
+  get:
+    summary: Stream SSE de eventos de dominio en tiempo real (RNF-01)
+    operationId: streamDomainEvents
+    tags: [Sistema]
+    security: []
+    responses:
+      '200':
+        description: Flujo text/event-stream de eventos de invalidación de caché

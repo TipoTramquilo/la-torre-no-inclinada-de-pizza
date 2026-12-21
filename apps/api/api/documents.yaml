@@ -1,0 +1,54 @@
+# ==========================================
+# DOCUMENTOS OFICIALES PDF (RNF-04)
+# ==========================================
+
+/api/documents/{docType}/{referenceId}/pdf:
+  get:
+    summary: Generar y descargar PDF oficial imprimible (Acta de Recepción, Hoja ISO 9001, Pase de Salida, Preliquidación)
+    operationId: downloadOfficialPdf
+    tags: [Documentos Oficiales]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: docType
+        in: path
+        required: true
+        schema: { $ref: './openapi.yaml#/components/schemas/OfficialPdfTypeEnum' }
+      - name: referenceId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 64 }
+    responses:
+      '200':
+        description: Documento PDF generado
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/documents/expedientes/{expedienteId}/attachments:
+  post:
+    summary: Adjuntar archivo (carta/BL/lista SENIAT) con validación por magic bytes (RF-01)
+    operationId: uploadExpedienteAttachment
+    tags: [Documentos Oficiales]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: expedienteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '201':
+        description: Adjunto almacenado y registrado
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'

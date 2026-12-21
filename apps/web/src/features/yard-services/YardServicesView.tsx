@@ -1,0 +1,583 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, CheckCircle2, Plus, Printer, Search } from 'lucide-react';
+import type {
+  ContainerContract,
+  ContainerStatus,
+  ServiceProviderType,
+  ServiceSheetContract,
+  ServiceSheetStatus,
+  SignatureRole,
+} from '@almacen/contracts';
+
+const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
+  ON_VESSEL: 'En Buque',
+  AT_PORT: 'En Puerto',
+  IN_HAULAGE: 'En Acarreo',
+  IN_YARD: 'En Patio',
+  IN_INSPECTION: 'En Reconocimiento',
+  RELEASED: 'Liberado',
+  WITHDRAWN: 'Retirado',
+  LEGAL_ABANDONMENT: 'Abandono Legal',
+};
+import { apiClient } from '@/shared/http/http-client';
+import { openOfficialPdf } from '@/shared/http/open-official-pdf';
+import { ApiProblemError } from '@/shared/http/api-problem-error';
+
+const STATUS_LABELS: Record<ServiceSheetStatus, string> = {
+  OPEN: 'Abierta (0/3)',
+  PARTIALLY_SIGNED: 'Firmas en Curso',
+  SIGNED: 'Firmada (3/3)',
+};
+
+const SIGNATURE_META: ReadonlyArray<{
+  role: SignatureRole;
+  label: string;
+  field: 'signedBySeniatAt' | 'signedByAgentAt' | 'signedByYardAt';
+}> = [
+  { role: 'SENIAT', label: 'SENIAT', field: 'signedBySeniatAt' },
+  { role: 'CUSTOMS_AGENT', label: 'Agente', field: 'signedByAgentAt' },
+  { role: 'YARD_SUPERVISOR', label: 'Patio', field: 'signedByYardAt' },
+];
+
+interface QuickServicePreset {
+  id: string;
+  name: string;
+  providerType: ServiceProviderType;
+  providerName: string;
+  defaultPriceUsd: number;
+}
+
+const QUICK_SERVICES: ReadonlyArray<QuickServicePreset> = [
+  {
+    id: 'posicionamiento',
+    name: 'Posicionamiento para reconocimiento',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 85,
+  },
+  {
+    id: 'apertura',
+    name: 'Apertura y cierre de contenedor',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 45,
+  },
+  {
+    id: 'vaciado',
+    name: 'Vaciado / desconsolidación de carga',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 160,
+  },
+  {
+    id: 'montacargas',
+    name: 'Uso de montacargas',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 65,
+  },
+  {
+    id: 'cuadrilla',
+    name: 'Cuadrilla / caleteros',
+    providerType: 'THIRD_PARTY',
+    providerName: 'Cuadrilla externa',
+    defaultPriceUsd: 90,
+  },
+  {
+    id: 'pesaje',
+    name: 'Pesaje en romana',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 35,
+  },
+  {
+    id: 'precintaje',
+    name: 'Colocación de precinto de seguridad',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 25,
+  },
+  {
+    id: 'reefer',
+    name: 'Conexión eléctrica Reefer (día)',
+    providerType: 'OWN',
+    providerName: 'FNP Patio',
+    defaultPriceUsd: 55,
+  },
+];
+
+export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ServiceSheetStatus | 'ALL'>('ALL');
+  const [showPicker, setShowPicker] = useState(false);
+  const [selectedContainerId, setSelectedContainerId] = useState('');
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [customServiceName, setCustomServiceName] = useState('');
+  const [customPriceUsd, setCustomPriceUsd] = useState('0');
+  const [customProviderType, setCustomProviderType] = useState<ServiceProviderType>('OWN');
+  const [customProviderName, setCustomProviderName] = useState('FNP Patio');
+  const [registerFeedback, setRegisterFeedback] = useState<string | null>(null);
+
+  const containersQuery = useQuery({
+    queryKey: ['containers', 'ALL', ''],
+    queryFn: ({ signal }) => apiClient.get<ContainerContract[]>('/containers', signal),
+    enabled: isAuthenticated && showPicker,
+    retry: false,
+  });
+
+  const sheetsQuery = useQuery({
+    queryKey: ['yard-services', 'sheets', statusFilter, search],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (search.trim()) params.set('search', search.trim());
+      const qs = params.toString();
+      return apiClient.get<ServiceSheetContract[]>(
+        `/yard-services/sheets${qs ? `?${qs}` : ''}`,
+        signal,
+      );
+    },
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: async () => {
+      const payloads: Array<{
+        containerId: string;
+        serviceName: string;
+        providerType: ServiceProviderType;
+        providerName: string;
+        quantity: number;
+        unitPriceUsd: number;
+      }> = [];
+
+      for (const preset of QUICK_SERVICES) {
+        if (selectedServiceIds.includes(preset.id)) {
+          payloads.push({
+            containerId: selectedContainerId,
+            serviceName: preset.name,
+            providerType: preset.providerType,
+            providerName: preset.providerName,
+            quantity: 1,
+            unitPriceUsd: preset.defaultPriceUsd,
+          });
+        }
+      }
+
+      if (customServiceName.trim().length >= 3) {
+        payloads.push({
+          containerId: selectedContainerId,
+          serviceName: customServiceName.trim(),
+          providerType: customProviderType,
+          providerName: customProviderName.trim() || 'FNP Patio',
+          quantity: 1,
+          unitPriceUsd: Number(customPriceUsd) || 0,
+        });
+      }
+
+      await Promise.all(
+        payloads.map((body) =>
+          apiClient.post<ServiceSheetContract>('/yard-services/sheets', body, {
+            idempotencyKey: crypto.randomUUID(),
+          }),
+        ),
+      );
+
+      return payloads.length;
+    },
+    onSuccess: (count) => {
+      setSelectedServiceIds([]);
+      setCustomServiceName('');
+      setCustomPriceUsd('0');
+      setRegisterFeedback(
+        count === 1
+          ? '1 servicio registrado correctamente.'
+          : `${count} servicios registrados correctamente.`,
+      );
+      void qc.invalidateQueries({ queryKey: ['yard-services'] });
+    },
+    onError: (err) => {
+      setRegisterFeedback(
+        err instanceof ApiProblemError ? err.detail : 'No se pudieron registrar los servicios.',
+      );
+    },
+  });
+
+  const togglePreset = (id: string) => {
+    setRegisterFeedback(null);
+    setSelectedServiceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const signMutation = useMutation({
+    mutationFn: (payload: { sheetId: string; signatureRole: SignatureRole }) =>
+      apiClient.request<ServiceSheetContract>(`/yard-services/sheets/${payload.sheetId}/sign`, {
+        method: 'PATCH',
+        body: { signatureRole: payload.signatureRole },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['yard-services'] });
+    },
+  });
+
+  const items = sheetsQuery.data ?? [];
+  const containers = containersQuery.data ?? [];
+  const totalSheets = items.length;
+  const signedSheets = items.filter((s) => s.status === 'SIGNED').length;
+  const pendingSheets = items.filter((s) => s.status !== 'SIGNED').length;
+  const totalUsd = items.reduce((acc, s) => acc + s.quantity * s.unitPriceUsd, 0);
+  const canSubmitServices =
+    Boolean(selectedContainerId) &&
+    (selectedServiceIds.length > 0 || customServiceName.trim().length >= 3) &&
+    !registerMutation.isPending;
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {/* KPI Strip */}
+      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-h-24 flex-col justify-between p-4">
+          <span className="text-[11px] text-muted">Hojas de Servicios</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {totalSheets}
+          </strong>
+          <span className="text-[10.5px] text-t3">Registro digital de patio</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+          <span className="text-[11px] text-muted">Pendientes de Firma</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {pendingSheets}
+          </strong>
+          <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+          <span className="text-[11px] text-muted">Completadas (3/3)</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {signedSheets}
+          </strong>
+          <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+          <span className="text-[11px] text-muted">Servicios Proyectados</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            ${totalUsd.toFixed(0)}
+          </strong>
+          <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>
+        </div>
+      </section>
+
+      {/* Selector rápido de servicios prestados */}
+      {showPicker && (
+        <section className="rounded-card border border-border-strong bg-card p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-t1">Registrar servicios prestados</h2>
+              <p className="text-[11px] text-muted">
+                Selecciona el contenedor y marca con un clic los servicios realizados en patio.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowPicker(false);
+                setRegisterFeedback(null);
+              }}
+              className="rounded-ctrl border border-border-strong bg-sub px-2.5 py-1 text-[11px] font-semibold text-t2 hover:text-t1"
+            >
+              Cerrar
+            </button>
+          </div>
+
+          <div className="mb-3">
+            <label htmlFor="yard-container-select" className="mb-1 block text-[11px] font-medium text-t2">
+              Contenedor
+            </label>
+            <select
+              id="yard-container-select"
+              value={selectedContainerId}
+              onChange={(e) => {
+                setSelectedContainerId(e.target.value);
+                setRegisterFeedback(null);
+              }}
+              className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="">
+                {containersQuery.isLoading
+                  ? 'Cargando contenedores...'
+                  : containers.length === 0
+                    ? 'No hay contenedores registrados todavía'
+                    : 'Selecciona un contenedor...'}
+              </option>
+              {containers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.siglas} · {c.size} ({CONTAINER_STATUS_LABELS[c.status]})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mb-3">
+            <span className="mb-1.5 block text-[11px] font-medium text-t2">
+              Servicios frecuentes (clic para marcar)
+            </span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {QUICK_SERVICES.map((svc) => {
+                const active = selectedServiceIds.includes(svc.id);
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => {
+                      togglePreset(svc.id);
+                    }}
+                    className={`flex items-start justify-between gap-2 rounded-ctrl border p-2.5 text-left transition-colors ${
+                      active
+                        ? 'border-t1 bg-act text-t1'
+                        : 'border-hairline bg-canvas text-t2 hover:border-border-strong hover:bg-sub'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-xs font-semibold leading-snug text-t1">
+                        {svc.name}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-muted">
+                        {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} · ${svc.defaultPriceUsd}
+                      </span>
+                    </div>
+                    <span
+                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
+                        active
+                          ? 'border-t1 bg-t1 text-card'
+                          : 'border-border-strong bg-card text-transparent'
+                      }`}
+                    >
+                      <Check className="h-3 w-3" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mb-3 grid grid-cols-1 gap-2 border-t border-hairline pt-3 sm:grid-cols-4">
+            <input
+              type="text"
+              value={customServiceName}
+              onChange={(e) => {
+                setCustomServiceName(e.target.value);
+              }}
+              placeholder="Otro servicio (opcional)..."
+              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:col-span-2"
+            />
+            <select
+              aria-label="Tipo de proveedor"
+              value={customProviderType}
+              onChange={(e) => {
+                const next = e.target.value as ServiceProviderType;
+                setCustomProviderType(next);
+                setCustomProviderName(next === 'OWN' ? 'FNP Patio' : 'Proveedor externo');
+              }}
+              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
+            >
+              <option value="OWN">Propio</option>
+              <option value="THIRD_PARTY">Tercero</option>
+            </select>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={customPriceUsd}
+              onChange={(e) => {
+                setCustomPriceUsd(e.target.value);
+              }}
+              placeholder="Monto USD"
+              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">
+              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)} servicio(s)
+              seleccionado(s)
+            </span>
+            <button
+              type="button"
+              disabled={!canSubmitServices}
+              onClick={() => {
+                registerMutation.mutate();
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-ctrl bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>
+                {registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}
+              </span>
+            </button>
+          </div>
+
+          {registerFeedback && (
+            <p className="mt-2.5 rounded-ctrl bg-sub px-3 py-2 text-xs text-t1">
+              {registerFeedback}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* Tabla Hojas de Servicios + 3 Firmas */}
+      <section className="rounded-card border border-hairline bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                placeholder="Buscar hoja, siglas o servicio..."
+                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+              />
+            </div>
+
+            {(['ALL', 'OPEN', 'PARTIALLY_SIGNED', 'SIGNED'] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(status);
+                }}
+                className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
+                  statusFilter === status
+                    ? 'border-t1 bg-act text-t1'
+                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
+                }`}
+              >
+                {status === 'ALL' ? 'Todas' : STATUS_LABELS[status]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPicker((prev) => !prev);
+            }}
+            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Registrar servicios</span>
+          </button>
+        </div>
+
+        {!isAuthenticated ? (
+          <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
+            Inicia sesión para gestionar Hojas de Servicios.
+          </div>
+        ) : sheetsQuery.isLoading ? (
+          <p className="py-4 text-xs text-muted">Cargando Hojas de Servicios...</p>
+        ) : sheetsQuery.isError ? (
+          <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
+            {sheetsQuery.error instanceof ApiProblemError
+              ? sheetsQuery.error.detail
+              : 'No se pudieron cargar las Hojas de Servicios.'}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
+            No hay Hojas de Servicios registradas con los filtros actuales.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
+                  <th className="px-2.5 py-2">Hoja / Contenedor</th>
+                  <th className="px-2.5 py-2">Servicio / Proveedor</th>
+                  <th className="px-2.5 py-2 text-right">Monto USD</th>
+                  <th className="px-2.5 py-2">Firmas (3/3)</th>
+                  <th className="px-2.5 py-2">Estatus</th>
+                  <th className="px-2.5 py-2 text-right">PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((sheet) => (
+                  <tr
+                    key={sheet.id}
+                    className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                  >
+                    <td className="px-2.5 py-3">
+                      <span className="block font-semibold text-t1">{sheet.sheetNumber}</span>
+                      <span className="mt-0.5 block text-[10px] text-muted">
+                        {sheet.containerSiglas}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-t2">
+                      <span className="block font-medium text-t1">{sheet.serviceName}</span>
+                      <span className="mt-0.5 block text-[10px] text-muted">
+                        {sheet.providerType === 'OWN' ? 'Propio' : 'Tercero'} · {sheet.providerName}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
+                      ${(sheet.quantity * sheet.unitPriceUsd).toFixed(2)}
+                    </td>
+                    <td className="px-2.5 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {SIGNATURE_META.map((sig) => {
+                          const signed = Boolean(sheet[sig.field]);
+                          return signed ? (
+                            <span
+                              key={sig.role}
+                              className="inline-flex items-center gap-1 rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1"
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              {sig.label}
+                            </span>
+                          ) : (
+                            <button
+                              key={sig.role}
+                              type="button"
+                              disabled={signMutation.isPending}
+                              onClick={() => {
+                                signMutation.mutate({
+                                  sheetId: sheet.id,
+                                  signatureRole: sig.role,
+                                });
+                              }}
+                              className="inline-flex min-h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t2 hover:bg-sub hover:text-t1"
+                            >
+                              Firmar {sig.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="px-2.5 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[10px] font-semibold text-t2">
+                        {STATUS_LABELS[sheet.status]}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
+                        }}
+                        className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
+                      >
+                        <Printer className="h-3 w-3" />
+                        <span>Imprimir</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

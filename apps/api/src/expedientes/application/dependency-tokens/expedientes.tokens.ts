@@ -1,0 +1,3 @@
+export const EXPEDIENTES_TOKENS = {
+  REPOSITORY: Symbol('EXPEDIENTE_REPOSITORY'),
+} as const;

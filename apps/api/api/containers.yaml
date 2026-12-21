@@ -1,0 +1,217 @@
+# ==========================================
+# CONTENEDORES (RF-08 a RF-15)
+# ==========================================
+
+/api/containers:
+  get:
+    summary: Listar contenedores con días en patio y alertas 21d/35d
+    operationId: listContainers
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: expedienteId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: status
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/ContainerStatusEnum' }
+      - name: search
+        in: query
+        schema: { type: string }
+    responses:
+      '200':
+        description: Lista de contenedores
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Registrar contenedor en un expediente
+    operationId: registerContainer
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/RegisterContainerRequest'
+    responses:
+      '201':
+        description: Contenedor registrado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/containers/{containerId}/receive:
+  post:
+    summary: Registrar ingreso físico a patio y verificar siglas/precinto (RF-08, RF-09)
+    operationId: receiveContainerInYard
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: containerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/ReceiveContainerRequest'
+    responses:
+      '200':
+        description: Contenedor ingresado a patio
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/containers/{containerId}/sidunea-relocation:
+  patch:
+    summary: Registrar relocalización en SIDUNEA (RF-11)
+    operationId: registerSiduneaRelocation
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: containerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/SiduneaRelocationRequest'
+    responses:
+      '200':
+        description: Relocalización SIDUNEA registrada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/containers/{containerId}/exit-pass:
+  post:
+    summary: Emitir Pase de Salida tras Planilla 84 y SIDUNEA (RF-14, RF-15)
+    operationId: issueExitPass
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: containerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/IssueExitPassRequest'
+    responses:
+      '200':
+        description: Pase de Salida emitido
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/containers/{containerId}/reassign:
+  patch:
+    summary: Reasignar contenedor a otro expediente (RF-04, auditado ISO 9001)
+    operationId: reassignContainer
+    tags: [Contenedores]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: containerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [targetExpedienteId]
+            properties:
+              targetExpedienteId: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Contenedor reasignado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Container'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'

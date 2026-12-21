@@ -1,0 +1,53 @@
+# ==========================================
+# ALMACENES / SEDES AGD (RNF-07)
+# ==========================================
+
+/api/warehouses:
+  get:
+    summary: Listar almacenes registrados
+    operationId: listWarehouses
+    tags: [Almacenes]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Lista de almacenes
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/Warehouse'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Registrar un nuevo almacén / sede AGD
+    operationId: createWarehouse
+    tags: [Almacenes]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateWarehouseRequest'
+    responses:
+      '201':
+        description: Almacén creado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Warehouse'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

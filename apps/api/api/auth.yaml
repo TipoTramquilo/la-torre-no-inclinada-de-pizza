@@ -1,0 +1,166 @@
+# ==========================================
+# AUTENTICACIÓN Y USUARIOS (RNF-03)
+# ==========================================
+
+/api/auth/login:
+  post:
+    summary: Iniciar sesión con correo y contraseña
+    operationId: login
+    tags: [Autenticación]
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/LoginRequest'
+    responses:
+      '200':
+        description: Sesión iniciada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/LoginResponse'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/auth/oauth/{provider}:
+  get:
+    summary: Iniciar flujo OAuth2/OIDC con Google o Microsoft
+    operationId: oauthStart
+    tags: [Autenticación]
+    security: []
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [google, microsoft]
+    responses:
+      '302':
+        description: Redirección al proveedor OAuth2/OIDC o al frontend con error en fragmento
+
+/api/auth/oauth/{provider}/callback:
+  get:
+    summary: Callback OAuth2/OIDC (auto-registro para agentes aduanales externos, pre-creación obligatoria para dominios AGD)
+    operationId: oauthCallback
+    tags: [Autenticación]
+    security: []
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [google, microsoft]
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        required: false
+        schema:
+          type: string
+    responses:
+      '302':
+        description: Redirección al frontend con #oauth_token o #oauth_error
+
+/api/auth/logout:
+  post:
+    summary: Revocar la sesión actual
+    operationId: logout
+    tags: [Autenticación]
+    security:
+      - BearerAuth: []
+    responses:
+      '204':
+        description: Sesión revocada
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/auth/me:
+  get:
+    summary: Obtener perfil del usuario autenticado
+    operationId: getCurrentUser
+    tags: [Autenticación]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Perfil del actor autenticado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/AuthUser'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/auth/users:
+  get:
+    summary: Listar usuarios del sistema
+    operationId: listUsers
+    tags: [Autenticación]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Lista de usuarios
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/AuthUser'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Crear usuario con rol AGD y sede asignada
+    operationId: createUser
+    tags: [Autenticación]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateUserRequest'
+    responses:
+      '201':
+        description: Usuario creado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/AuthUser'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

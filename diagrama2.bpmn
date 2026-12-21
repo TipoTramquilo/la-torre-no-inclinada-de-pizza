@@ -1,0 +1,741 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_AGD_V2" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.54.0">
+  <bpmn:collaboration id="Collaboration_AGD_V2">
+    <bpmn:participant id="Participant_Agente" name="Agente Aduanal / Consignatario (Cliente)" processRef="Process_Agente" />
+    <bpmn:participant id="Participant_AGD" name="Almacén General de Depósito – Negro Primero (AGD)" processRef="Process_AGD" />
+    <bpmn:participant id="Participant_Entes" name="SENIAT / Bolipuertos" processRef="Process_Entes" />
+    <bpmn:messageFlow id="Msg_Solicitud" name="Carta + BL (MBL/HBL) por Email" sourceRef="Task_EnviarSolicitud" targetRef="StartEvent_AGD" />
+    <bpmn:messageFlow id="Msg_ConsolidadoSENIAT" name="Solicitud consolidada / Transferencia (físico)" sourceRef="Task_ArmarConsolidado" targetRef="Task_AprobarControlCarga" />
+    <bpmn:messageFlow id="Msg_AprobacionSENIAT" name="Correlativo + Aprobación Control de Carga" sourceRef="Task_AprobarControlCarga" targetRef="Task_ArmarConsolidado" />
+    <bpmn:messageFlow id="Msg_ActaRecepcion" name="Acta de Recepción (Negro Primero)" sourceRef="Task_ActaRelocalizar" targetRef="Event_RecibeActa" />
+    <bpmn:messageFlow id="Msg_Relocalizacion" name="Relocalización en SIDUNEA" sourceRef="Task_ActaRelocalizar" targetRef="Task_EvaluarSemaforo" />
+    <bpmn:messageFlow id="Msg_TramiteSENIAT" name="Declaración + BL + Factura Comercial + Impuestos" sourceRef="Task_PresentarTramite" targetRef="Task_EvaluarSemaforo" />
+    <bpmn:messageFlow id="Msg_ListaWhatsApp" name="Lista diaria posicionamiento Rojo (WhatsApp ~7pm)" sourceRef="Task_EnviarLista" targetRef="Event_RecibeLista" />
+    <bpmn:messageFlow id="Msg_DocsSellados" name="Hoja de Servicios firmada + RIF (Agente o Consignatario)" sourceRef="Task_EntregarSellados" targetRef="Task_Preliquidar" />
+    <bpmn:messageFlow id="Msg_Preliquidacion" name="Preliquidación / Factura (Bs y USD)" sourceRef="Task_GenerarFactura" targetRef="Task_PagarAGD" />
+    <bpmn:messageFlow id="Msg_PagoAGD" name="Comprobante de pago + Retenciones" sourceRef="Task_PagarAGD" targetRef="Task_RegistrarPago" />
+    <bpmn:messageFlow id="Msg_EmitePlanilla84" name="Liberación + Planilla 84 (impuestos liquidados)" sourceRef="Task_LiberarSIDUNEA" targetRef="Task_EntregarPlanilla84" />
+    <bpmn:messageFlow id="Msg_Planilla84" name="Expediente + Planilla 84 (liquidación impuestos)" sourceRef="Task_EntregarPlanilla84" targetRef="Task_PaseSalida" />
+    <bpmn:messageFlow id="Msg_PaseSalida" name="Pase de Salida SIDUNEA + Pase interno AGD" sourceRef="Task_PaseSalida" targetRef="Task_RetirarCarga" />
+    <bpmn:textAnnotation id="Note_BL">
+      <bpmn:text>BL Y CARGA CONSOLIDADA
+- BL (Bill of Lading): "Partida de nacimiento" de la carga (buque, siglas, mercancía y peso).
+- Carga Consolidada: Varios dueños o vehículos en 1 contenedor (1 Master BL + varios House BL).
+- Desconsolidación: Se vacía, reconoce, factura y libera cada carga por separado.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Actas">
+      <bpmn:text>DOS ACTAS DE RECEPCIÓN
+- Acta de Bolipuertos: Confirma qué contenedores descargó realmente el buque en el puerto.
+- Acta de Negro Primero (Quevedo): Confirma la entrada al almacén para que el agente inicie la nacionalización.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Relocalizacion">
+      <bpmn:text>RELOCALIZACIÓN (SIDUNEA – AL INGRESO)
+- Ocurre justo después del Acta de Recepción, ANTES de los servicios de patio.
+- Administración cambia en SIDUNEA la ubicación de Bolipuertos a Negro Primero.
+- Sin este registro el SENIAT no puede reconocer ni liberar la carga.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Servicios">
+      <bpmn:text>HOJA DE SERVICIOS Y ACTA DE PRECINTAJE
+- Aplica en Canal Rojo (inspección física) o cuando se piden servicios extra.
+- Hoja de Servicios (ISO 9001): Formato físico con 3 firmas (SENIAT, agente aduanal y patio).
+- Acta de Precintaje: Registra el código del precinto nuevo traído por el agente.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Planilla84">
+      <bpmn:text>PLANILLA 84 Y PASE DE SALIDA (AL DESPACHO)
+- Ocurre al final del proceso, TRAS pagar la factura del almacén.
+- Planilla 84: Liquidación oficial de impuestos aduaneros emitida por el SENIAT.
+- Administración la vacía en SIDUNEA (Pase oficial) y emite el Pase interno en Quevedo.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Modalidades">
+      <bpmn:text>MODALIDADES DE INGRESO Y ACARREO
+- Costado de Buque: Jerga portuaria para retirar el contenedor directo al atracar el buque en Bolipuertos (se solicita ~1 semana antes).
+- Transferencia: Cuando otro almacén (ej. Gonavi / Ocean Caribbean) ya recibió la carga y el cliente pide moverla a Negro Primero vía aduana.
+- Acarreo: Traslado físico del contenedor en gandola (propia o de terceros, mayormente nocturno) desde el puerto u otro almacén hasta Negro Primero.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_CierreChoferes">
+      <bpmn:text>CIERRE SEMANAL Y PAGO A CHOFERES (NO SIEMPRE ESPERA EL RETIRO)
+- Choferes propios (4 gandolas): Cobran por acarreo realizado, sin depender necesariamente de que el cliente ya haya retirado el contenedor.
+- Transportistas terceros: Se liquidan en el corte semanal tras cruzar las facturas (Quevedo) contra el Excel diario de acarreos.
+- Se ubica al final del diagrama por ser la conciliación periódica semanal de Gerencia (utilidades + pagos).</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Agente" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_Agente" name="Requiere servicio de almacén">
+      <bpmn:outgoing>Flow_A1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="Task_EnviarSolicitud" name="Enviar carta de solicitud y BL (MBL / HBL)">
+      <bpmn:incoming>Flow_A1</bpmn:incoming>
+      <bpmn:outgoing>Flow_A2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="Event_RecibeActa" name="Recibe Acta de Recepción">
+      <bpmn:incoming>Flow_A2</bpmn:incoming>
+      <bpmn:outgoing>Flow_A3</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_RecibeActa" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Task_PresentarTramite" name="Nacionalizar en SENIAT (BL, Factura Comercial, impuestos; máx. 35d)">
+      <bpmn:incoming>Flow_A3</bpmn:incoming>
+      <bpmn:outgoing>Flow_A4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="Task_EntregarSellados" name="Firmar Hoja de Servicios (si Rojo) y entregar datos fiscales / RIF">
+      <bpmn:incoming>Flow_A4</bpmn:incoming>
+      <bpmn:outgoing>Flow_A5</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="Task_PagarAGD" name="Pagar servicios al AGD (Agente o Consignatario) y entregar retenciones">
+      <bpmn:incoming>Flow_A5</bpmn:incoming>
+      <bpmn:outgoing>Flow_A6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="Task_EntregarPlanilla84" name="Entregar expediente con Planilla 84 (liquidación de impuestos) en administración">
+      <bpmn:incoming>Flow_A6</bpmn:incoming>
+      <bpmn:outgoing>Flow_A7</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:manualTask id="Task_RetirarCarga" name="Retirar carga con Pase SIDUNEA y Pase AGD (sin firma)">
+      <bpmn:incoming>Flow_A7</bpmn:incoming>
+      <bpmn:outgoing>Flow_A8</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="EndEvent_Agente" name="Carga retirada">
+      <bpmn:incoming>Flow_A8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_A1" sourceRef="StartEvent_Agente" targetRef="Task_EnviarSolicitud" />
+    <bpmn:sequenceFlow id="Flow_A2" sourceRef="Task_EnviarSolicitud" targetRef="Event_RecibeActa" />
+    <bpmn:sequenceFlow id="Flow_A3" sourceRef="Event_RecibeActa" targetRef="Task_PresentarTramite" />
+    <bpmn:sequenceFlow id="Flow_A4" sourceRef="Task_PresentarTramite" targetRef="Task_EntregarSellados" />
+    <bpmn:sequenceFlow id="Flow_A5" sourceRef="Task_EntregarSellados" targetRef="Task_PagarAGD" />
+    <bpmn:sequenceFlow id="Flow_A6" sourceRef="Task_PagarAGD" targetRef="Task_EntregarPlanilla84" />
+    <bpmn:sequenceFlow id="Flow_A7" sourceRef="Task_EntregarPlanilla84" targetRef="Task_RetirarCarga" />
+    <bpmn:sequenceFlow id="Flow_A8" sourceRef="Task_RetirarCarga" targetRef="EndEvent_Agente" />
+  </bpmn:process>
+  <bpmn:process id="Process_AGD" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_AGD">
+      <bpmn:lane id="Lane_Operaciones" name="Operaciones (Oficina)">
+        <bpmn:flowNodeRef>StartEvent_AGD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ArchivarPorBuque</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ArmarConsolidado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Modalidad</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_RecibeLista</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FiltrarLista</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Transporte" name="Transportistas (Propios y Terceros)">
+        <bpmn:flowNodeRef>Task_CostadoBuque</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Transferencia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_JoinDescarga</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistroExcelAcarreo</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Patio" name="Personal de Patio">
+        <bpmn:flowNodeRef>Task_RecibirVerificar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Posicionar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ServiciosPatio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_HojaServicios</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Admin" name="Administración y Gerencia (Quevedo / SIDUNEA)">
+        <bpmn:flowNodeRef>Task_ActaRelocalizar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_SemaforoAGD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Preliquidar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GenerarFactura</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegistrarPago</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PaseSalida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CotejoGerencia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_AGD</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="StartEvent_AGD" name="Solicitud recibida">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_StartAGD" />
+    </bpmn:startEvent>
+    <bpmn:manualTask id="Task_ArchivarPorBuque" name="Archivar cartas y BLs en carpeta por buque">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="Task_ArmarConsolidado" name="Armar solicitud consolidada por buque (firma M. Indira) y tramitar ante SENIAT">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_Modalidad" name="¿Modalidad?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_Costado</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Transf</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:manualTask id="Task_CostadoBuque" name="Retirar de Bolipuertos (Acta + Factura Bolipuertos) y acarreo nocturno">
+      <bpmn:incoming>Flow_Costado</bpmn:incoming>
+      <bpmn:outgoing>Flow_J1</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_Transferencia" name="Traslado por Transferencia desde otro AGD (ej. Gonavi / Ocean Caribbean)">
+      <bpmn:incoming>Flow_Transf</bpmn:incoming>
+      <bpmn:outgoing>Flow_J2</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="Gateway_JoinDescarga">
+      <bpmn:incoming>Flow_J1</bpmn:incoming>
+      <bpmn:incoming>Flow_J2</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:manualTask id="Task_RegistroExcelAcarreo" name="Registrar acarreo diario en Excel">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_RecibirVerificar" name="Recibir en patio, ubicar y verificar siglas y código de precinto vs BL">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="Task_ActaRelocalizar" name="Volcar expediente en Quevedo (x2), emitir Acta de Recepción y Relocalizar en SIDUNEA">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_SemaforoAGD" name="¿Canal del Semáforo?">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_RojoAGD</bpmn:outgoing>
+      <bpmn:outgoing>Flow_SinRevisionAGD</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="Event_RecibeLista" name="Recibe lista WhatsApp SENIAT">
+      <bpmn:incoming>Flow_RojoAGD</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_RecibeLista" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:manualTask id="Task_FiltrarLista" name="Imprimir y filtrar contenedores de Negro Primero">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_Posicionar" name="Posicionar contenedor para reconocimiento SENIAT">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_ServiciosPatio" name="Ejecutar servicios (vaciado, montacargas, caleteros) y Acta de Precintaje">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_HojaServicios" name="Llenar Hoja de Servicios física y recabar 3 firmas (ISO 9001)">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="Task_Preliquidar" name="Transcribir servicios + gastos Bolipuertos y emitir Preliquidación (Bs/USD)">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:incoming>Flow_SinRevisionAGD</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_GenerarFactura" name="Emitir Factura única (Agente o Consignatario) + mora (&#62;21 días)">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_RegistrarPago" name="Conciliar pago y retenciones en Caja Quevedo («rebajar» factura)">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_PaseSalida" name="Vaciar Planilla 84 (impuestos) en SIDUNEA y emitir Pase Salida + Pase interno Quevedo">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="Task_CotejoGerencia" name="Comparar facturas vs Excel, calcular utilidad semanal y pagar choferes">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="EndEvent_AGD" name="Operación cerrada y conciliada">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_AGD" targetRef="Task_ArchivarPorBuque" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_ArchivarPorBuque" targetRef="Task_ArmarConsolidado" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ArmarConsolidado" targetRef="Gateway_Modalidad" />
+    <bpmn:sequenceFlow id="Flow_Costado" name="Costado de buque" sourceRef="Gateway_Modalidad" targetRef="Task_CostadoBuque" />
+    <bpmn:sequenceFlow id="Flow_Transf" name="Transferencia" sourceRef="Gateway_Modalidad" targetRef="Task_Transferencia" />
+    <bpmn:sequenceFlow id="Flow_J1" sourceRef="Task_CostadoBuque" targetRef="Gateway_JoinDescarga" />
+    <bpmn:sequenceFlow id="Flow_J2" sourceRef="Task_Transferencia" targetRef="Gateway_JoinDescarga" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Gateway_JoinDescarga" targetRef="Task_RegistroExcelAcarreo" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_RegistroExcelAcarreo" targetRef="Task_RecibirVerificar" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_RecibirVerificar" targetRef="Task_ActaRelocalizar" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_ActaRelocalizar" targetRef="Gateway_SemaforoAGD" />
+    <bpmn:sequenceFlow id="Flow_RojoAGD" name="Rojo (Inspección)" sourceRef="Gateway_SemaforoAGD" targetRef="Event_RecibeLista" />
+    <bpmn:sequenceFlow id="Flow_SinRevisionAGD" name="Verde / Amarillo / Azul" sourceRef="Gateway_SemaforoAGD" targetRef="Task_Preliquidar" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Event_RecibeLista" targetRef="Task_FiltrarLista" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_FiltrarLista" targetRef="Task_Posicionar" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Task_Posicionar" targetRef="Task_ServiciosPatio" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Task_ServiciosPatio" targetRef="Task_HojaServicios" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Task_HojaServicios" targetRef="Task_Preliquidar" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Task_Preliquidar" targetRef="Task_GenerarFactura" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Task_GenerarFactura" targetRef="Task_RegistrarPago" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Task_RegistrarPago" targetRef="Task_PaseSalida" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="Task_PaseSalida" targetRef="Task_CotejoGerencia" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="Task_CotejoGerencia" targetRef="EndEvent_AGD" />
+  </bpmn:process>
+  <bpmn:process id="Process_Entes" isExecutable="false">
+    <bpmn:userTask id="Task_AprobarControlCarga" name="Sellar correlativo y aprobar / ajustar lista (Control de Carga)">
+      <bpmn:outgoing>Flow_E0</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_EvaluarSemaforo" name="Recibir Relocalización y emitir Semáforo (SIDUNEA)">
+      <bpmn:incoming>Flow_E0</bpmn:incoming>
+      <bpmn:outgoing>Flow_E1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_Semaforo" name="Canal del Semáforo">
+      <bpmn:incoming>Flow_E1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Verde</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rojo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="Task_EnviarLista" name="Enviar lista diaria de posicionamiento (WhatsApp ~7pm)">
+      <bpmn:incoming>Flow_Rojo</bpmn:incoming>
+      <bpmn:outgoing>Flow_E2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="Task_LiberarSIDUNEA" name="Emitir Planilla 84 / Autorizar liberación (o Abandono Legal &#62;35d)">
+      <bpmn:incoming>Flow_Verde</bpmn:incoming>
+      <bpmn:incoming>Flow_E2</bpmn:incoming>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_E0" sourceRef="Task_AprobarControlCarga" targetRef="Task_EvaluarSemaforo" />
+    <bpmn:sequenceFlow id="Flow_E1" sourceRef="Task_EvaluarSemaforo" targetRef="Gateway_Semaforo" />
+    <bpmn:sequenceFlow id="Flow_Verde" name="Verde / Amarillo / Azul (Sin revisión)" sourceRef="Gateway_Semaforo" targetRef="Task_LiberarSIDUNEA" />
+    <bpmn:sequenceFlow id="Flow_Rojo" name="Rojo (Inspección física)" sourceRef="Gateway_Semaforo" targetRef="Task_EnviarLista" />
+    <bpmn:sequenceFlow id="Flow_E2" sourceRef="Task_EnviarLista" targetRef="Task_LiberarSIDUNEA" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_AGD_V2">
+    <bpmndi:BPMNPlane id="BPMNPlane_AGD_V2" bpmnElement="Collaboration_AGD_V2">
+      <bpmndi:BPMNShape id="Shape_Participant_Agente" bpmnElement="Participant_Agente" isHorizontal="true" bioc:stroke="#0d4372" bioc:fill="#f5faff" color:background-color="#f5faff" color:border-color="#0d4372">
+        <dc:Bounds x="160" y="80" width="3600" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_StartEvent_Agente" bpmnElement="StartEvent_Agente" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="232" y="157" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="205" y="200" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_EnviarSolicitud" bpmnElement="Task_EnviarSolicitud" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="330" y="127" width="150" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Event_RecibeActa" bpmnElement="Event_RecibeActa" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="1602" y="157" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1575" y="117" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PresentarTramite" bpmnElement="Task_PresentarTramite" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="1700" y="127" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_EntregarSellados" bpmnElement="Task_EntregarSellados" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="2550" y="127" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PagarAGD" bpmnElement="Task_PagarAGD" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="2780" y="127" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_EntregarPlanilla84" bpmnElement="Task_EntregarPlanilla84" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="3010" y="127" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RetirarCarga" bpmnElement="Task_RetirarCarga" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="3240" y="127" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_Agente" bpmnElement="EndEvent_Agente" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="3482" y="157" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3462" y="200" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_A1" bpmnElement="Flow_A1">
+        <di:waypoint x="268" y="175" />
+        <di:waypoint x="330" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A2" bpmnElement="Flow_A2">
+        <di:waypoint x="480" y="175" />
+        <di:waypoint x="1602" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A3" bpmnElement="Flow_A3">
+        <di:waypoint x="1638" y="175" />
+        <di:waypoint x="1700" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A4" bpmnElement="Flow_A4">
+        <di:waypoint x="1860" y="175" />
+        <di:waypoint x="2550" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A5" bpmnElement="Flow_A5">
+        <di:waypoint x="2710" y="175" />
+        <di:waypoint x="2780" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A6" bpmnElement="Flow_A6">
+        <di:waypoint x="2940" y="175" />
+        <di:waypoint x="3010" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A7" bpmnElement="Flow_A7">
+        <di:waypoint x="3170" y="175" />
+        <di:waypoint x="3240" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_A8" bpmnElement="Flow_A8">
+        <di:waypoint x="3400" y="175" />
+        <di:waypoint x="3482" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_Participant_AGD" bpmnElement="Participant_AGD" isHorizontal="true" bioc:stroke="#37474f" bioc:fill="#fafafa" color:background-color="#fafafa" color:border-color="#37474f">
+        <dc:Bounds x="160" y="270" width="3600" height="770" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Admin" bpmnElement="Lane_Admin" isHorizontal="true">
+        <dc:Bounds x="190" y="840" width="3570" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Patio" bpmnElement="Lane_Patio" isHorizontal="true">
+        <dc:Bounds x="190" y="670" width="3570" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Transporte" bpmnElement="Lane_Transporte" isHorizontal="true">
+        <dc:Bounds x="190" y="440" width="3570" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Operaciones" bpmnElement="Lane_Operaciones" isHorizontal="true">
+        <dc:Bounds x="190" y="270" width="3570" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_StartEvent_AGD" bpmnElement="StartEvent_AGD" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="387" y="337" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="362" y="380" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ArchivarPorBuque" bpmnElement="Task_ArchivarPorBuque" bioc:stroke="#00695c" bioc:fill="#b2dfdb" color:background-color="#b2dfdb" color:border-color="#00695c">
+        <dc:Bounds x="480" y="307" width="150" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ArmarConsolidado" bpmnElement="Task_ArmarConsolidado" bioc:stroke="#00695c" bioc:fill="#b2dfdb" color:background-color="#b2dfdb" color:border-color="#00695c">
+        <dc:Bounds x="680" y="307" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_Modalidad" bpmnElement="Gateway_Modalidad" isMarkerVisible="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="900" y="330" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="892" y="306" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CostadoBuque" bpmnElement="Task_CostadoBuque" bioc:stroke="#e65100" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#e65100">
+        <dc:Bounds x="980" y="455" width="160" height="92" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Transferencia" bpmnElement="Task_Transferencia" bioc:stroke="#e65100" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#e65100">
+        <dc:Bounds x="980" y="562" width="160" height="92" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_JoinDescarga" bpmnElement="Gateway_JoinDescarga" isMarkerVisible="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1195" y="530" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RegistroExcelAcarreo" bpmnElement="Task_RegistroExcelAcarreo" bioc:stroke="#e65100" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#e65100">
+        <dc:Bounds x="1290" y="507" width="150" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RecibirVerificar" bpmnElement="Task_RecibirVerificar" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="1420" y="707" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ActaRelocalizar" bpmnElement="Task_ActaRelocalizar" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="1540" y="892" width="165" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_SemaforoAGD" bpmnElement="Gateway_SemaforoAGD" isMarkerVisible="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1765" y="915" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1755" y="972" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Event_RecibeLista" bpmnElement="Event_RecibeLista" bioc:stroke="#00695c" bioc:fill="#b2dfdb" color:background-color="#b2dfdb" color:border-color="#00695c">
+        <dc:Bounds x="1842" y="337" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1815" y="297" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_FiltrarLista" bpmnElement="Task_FiltrarLista" bioc:stroke="#00695c" bioc:fill="#b2dfdb" color:background-color="#b2dfdb" color:border-color="#00695c">
+        <dc:Bounds x="1930" y="307" width="150" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Posicionar" bpmnElement="Task_Posicionar" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2060" y="707" width="150" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ServiciosPatio" bpmnElement="Task_ServiciosPatio" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2260" y="707" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_HojaServicios" bpmnElement="Task_HojaServicios" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2470" y="707" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Preliquidar" bpmnElement="Task_Preliquidar" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="2550" y="892" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_GenerarFactura" bpmnElement="Task_GenerarFactura" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="2760" y="892" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RegistrarPago" bpmnElement="Task_RegistrarPago" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="2970" y="892" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PaseSalida" bpmnElement="Task_PaseSalida" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="3180" y="892" width="165" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CotejoGerencia" bpmnElement="Task_CotejoGerencia" bioc:stroke="#37474f" bioc:fill="#cfd8dc" color:background-color="#cfd8dc" color:border-color="#37474f">
+        <dc:Bounds x="3400" y="892" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_AGD" bpmnElement="EndEvent_AGD" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="3622" y="922" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3595" y="965" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
+        <di:waypoint x="423" y="355" />
+        <di:waypoint x="480" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
+        <di:waypoint x="630" y="355" />
+        <di:waypoint x="680" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
+        <di:waypoint x="840" y="355" />
+        <di:waypoint x="900" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Costado" bpmnElement="Flow_Costado">
+        <di:waypoint x="950" y="355" />
+        <di:waypoint x="1060" y="355" />
+        <di:waypoint x="1060" y="455" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="965" y="335" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Transf" bpmnElement="Flow_Transf">
+        <di:waypoint x="925" y="380" />
+        <di:waypoint x="925" y="608" />
+        <di:waypoint x="980" y="608" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="850" y="510" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_J1" bpmnElement="Flow_J1">
+        <di:waypoint x="1140" y="501" />
+        <di:waypoint x="1220" y="501" />
+        <di:waypoint x="1220" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_J2" bpmnElement="Flow_J2">
+        <di:waypoint x="1140" y="608" />
+        <di:waypoint x="1220" y="608" />
+        <di:waypoint x="1220" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4">
+        <di:waypoint x="1245" y="555" />
+        <di:waypoint x="1290" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5">
+        <di:waypoint x="1440" y="555" />
+        <di:waypoint x="1500" y="555" />
+        <di:waypoint x="1500" y="707" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6" bpmnElement="Flow_6">
+        <di:waypoint x="1500" y="803" />
+        <di:waypoint x="1500" y="940" />
+        <di:waypoint x="1540" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7" bpmnElement="Flow_7">
+        <di:waypoint x="1705" y="940" />
+        <di:waypoint x="1765" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_RojoAGD" bpmnElement="Flow_RojoAGD">
+        <di:waypoint x="1790" y="915" />
+        <di:waypoint x="1790" y="355" />
+        <di:waypoint x="1842" y="355" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1700" y="600" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_SinRevisionAGD" bpmnElement="Flow_SinRevisionAGD">
+        <di:waypoint x="1815" y="940" />
+        <di:waypoint x="2550" y="940" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2050" y="920" width="120" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8">
+        <di:waypoint x="1878" y="355" />
+        <di:waypoint x="1930" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">
+        <di:waypoint x="2080" y="355" />
+        <di:waypoint x="2135" y="355" />
+        <di:waypoint x="2135" y="707" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="2210" y="755" />
+        <di:waypoint x="2260" y="755" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
+        <di:waypoint x="2420" y="755" />
+        <di:waypoint x="2470" y="755" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
+        <di:waypoint x="2550" y="803" />
+        <di:waypoint x="2550" y="850" />
+        <di:waypoint x="2630" y="850" />
+        <di:waypoint x="2630" y="892" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_13" bpmnElement="Flow_13">
+        <di:waypoint x="2710" y="940" />
+        <di:waypoint x="2760" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_14" bpmnElement="Flow_14">
+        <di:waypoint x="2920" y="940" />
+        <di:waypoint x="2970" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_15" bpmnElement="Flow_15">
+        <di:waypoint x="3130" y="940" />
+        <di:waypoint x="3180" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_16" bpmnElement="Flow_16">
+        <di:waypoint x="3345" y="940" />
+        <di:waypoint x="3400" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_17" bpmnElement="Flow_17">
+        <di:waypoint x="3560" y="940" />
+        <di:waypoint x="3622" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_Participant_Entes" bpmnElement="Participant_Entes" isHorizontal="true" bioc:stroke="#880e4f" bioc:fill="#fff5f8" color:background-color="#fff5f8" color:border-color="#880e4f">
+        <dc:Bounds x="160" y="1040" width="3600" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AprobarControlCarga" bpmnElement="Task_AprobarControlCarga" bioc:stroke="#880e4f" bioc:fill="#f8bbd0" color:background-color="#f8bbd0" color:border-color="#880e4f">
+        <dc:Bounds x="680" y="1107" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_EvaluarSemaforo" bpmnElement="Task_EvaluarSemaforo" bioc:stroke="#880e4f" bioc:fill="#f8bbd0" color:background-color="#f8bbd0" color:border-color="#880e4f">
+        <dc:Bounds x="1680" y="1107" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_Semaforo" bpmnElement="Gateway_Semaforo" isMarkerVisible="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1905" y="1130" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1852" y="1111" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_EnviarLista" bpmnElement="Task_EnviarLista" bioc:stroke="#880e4f" bioc:fill="#f8bbd0" color:background-color="#f8bbd0" color:border-color="#880e4f">
+        <dc:Bounds x="2040" y="1060" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_LiberarSIDUNEA" bpmnElement="Task_LiberarSIDUNEA" bioc:stroke="#880e4f" bioc:fill="#f8bbd0" color:background-color="#f8bbd0" color:border-color="#880e4f">
+        <dc:Bounds x="2300" y="1107" width="160" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_E0" bpmnElement="Flow_E0">
+        <di:waypoint x="840" y="1155" />
+        <di:waypoint x="1680" y="1155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_E1" bpmnElement="Flow_E1">
+        <di:waypoint x="1840" y="1155" />
+        <di:waypoint x="1905" y="1155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Verde" bpmnElement="Flow_Verde">
+        <di:waypoint x="1930" y="1180" />
+        <di:waypoint x="1930" y="1235" />
+        <di:waypoint x="2380" y="1235" />
+        <di:waypoint x="2380" y="1203" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2070" y="1215" width="180" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rojo" bpmnElement="Flow_Rojo">
+        <di:waypoint x="1930" y="1130" />
+        <di:waypoint x="1930" y="1108" />
+        <di:waypoint x="2040" y="1108" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1940" y="1075" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_E2" bpmnElement="Flow_E2">
+        <di:waypoint x="2200" y="1108" />
+        <di:waypoint x="2250" y="1108" />
+        <di:waypoint x="2250" y="1155" />
+        <di:waypoint x="2300" y="1155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_Solicitud" bpmnElement="Msg_Solicitud">
+        <di:waypoint x="405" y="223" />
+        <di:waypoint x="405" y="337" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="415" y="235" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_ConsolidadoSENIAT" bpmnElement="Msg_ConsolidadoSENIAT">
+        <di:waypoint x="760" y="403" />
+        <di:waypoint x="760" y="1107" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="635" y="980" width="120" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_AprobacionSENIAT" bpmnElement="Msg_AprobacionSENIAT">
+        <di:waypoint x="810" y="1107" />
+        <di:waypoint x="810" y="403" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="815" y="980" width="115" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_ActaRecepcion" bpmnElement="Msg_ActaRecepcion">
+        <di:waypoint x="1620" y="892" />
+        <di:waypoint x="1620" y="193" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1520" y="225" width="95" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_Relocalizacion" bpmnElement="Msg_Relocalizacion">
+        <di:waypoint x="1620" y="988" />
+        <di:waypoint x="1620" y="1130" />
+        <di:waypoint x="1680" y="1130" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1510" y="1005" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_TramiteSENIAT" bpmnElement="Msg_TramiteSENIAT">
+        <di:waypoint x="1735" y="223" />
+        <di:waypoint x="1735" y="1107" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1745" y="1055" width="135" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_ListaWhatsApp" bpmnElement="Msg_ListaWhatsApp">
+        <di:waypoint x="2120" y="1060" />
+        <di:waypoint x="2120" y="1020" />
+        <di:waypoint x="1860" y="1020" />
+        <di:waypoint x="1860" y="373" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1930" y="980" width="150" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_DocsSellados" bpmnElement="Msg_DocsSellados">
+        <di:waypoint x="2670" y="223" />
+        <di:waypoint x="2670" y="892" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2535" y="295" width="130" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_Preliquidacion" bpmnElement="Msg_Preliquidacion">
+        <di:waypoint x="2840" y="892" />
+        <di:waypoint x="2840" y="223" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2735" y="295" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_PagoAGD" bpmnElement="Msg_PagoAGD">
+        <di:waypoint x="2900" y="223" />
+        <di:waypoint x="2900" y="255" />
+        <di:waypoint x="3030" y="255" />
+        <di:waypoint x="3030" y="892" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3038" y="295" width="105" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_EmitePlanilla84" bpmnElement="Msg_EmitePlanilla84">
+        <di:waypoint x="2380" y="1107" />
+        <di:waypoint x="2380" y="1025" />
+        <di:waypoint x="3150" y="1025" />
+        <di:waypoint x="3150" y="223" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3015" y="995" width="125" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_Planilla84" bpmnElement="Msg_Planilla84">
+        <di:waypoint x="3168" y="223" />
+        <di:waypoint x="3168" y="250" />
+        <di:waypoint x="3220" y="250" />
+        <di:waypoint x="3220" y="892" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3226" y="295" width="104" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Msg_PaseSalida" bpmnElement="Msg_PaseSalida">
+        <di:waypoint x="3335" y="892" />
+        <di:waypoint x="3335" y="223" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3343" y="295" width="130" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_Note_BL" bpmnElement="Note_BL" bioc:stroke="#5d4037" bioc:fill="#fff8e1" color:background-color="#fff8e1" color:border-color="#5d4037">
+        <dc:Bounds x="160" y="1300" width="680" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Actas" bpmnElement="Note_Actas" bioc:stroke="#5d4037" bioc:fill="#fff8e1" color:background-color="#fff8e1" color:border-color="#5d4037">
+        <dc:Bounds x="870" y="1300" width="680" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Relocalizacion" bpmnElement="Note_Relocalizacion" bioc:stroke="#1565c0" bioc:fill="#e3f2fd" color:background-color="#e3f2fd" color:border-color="#1565c0">
+        <dc:Bounds x="1580" y="1300" width="680" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Servicios" bpmnElement="Note_Servicios" bioc:stroke="#5b176d" bioc:fill="#f3e5f5" color:background-color="#f3e5f5" color:border-color="#5b176d">
+        <dc:Bounds x="2290" y="1300" width="680" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Planilla84" bpmnElement="Note_Planilla84" bioc:stroke="#2e7d32" bioc:fill="#e8f5e9" color:background-color="#e8f5e9" color:border-color="#2e7d32">
+        <dc:Bounds x="3000" y="1300" width="760" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Modalidades" bpmnElement="Note_Modalidades" bioc:stroke="#e65100" bioc:fill="#fff3e0" color:background-color="#fff3e0" color:border-color="#e65100">
+        <dc:Bounds x="160" y="1465" width="1390" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_CierreChoferes" bpmnElement="Note_CierreChoferes" bioc:stroke="#37474f" bioc:fill="#eceff1" color:background-color="#eceff1" color:border-color="#37474f">
+        <dc:Bounds x="1580" y="1465" width="1390" height="130" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

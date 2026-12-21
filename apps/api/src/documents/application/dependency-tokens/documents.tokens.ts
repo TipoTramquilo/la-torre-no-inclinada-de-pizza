@@ -1,0 +1,4 @@
+export const DOCUMENTS_TOKENS = {
+  STORAGE: Symbol('DOCUMENT_STORAGE'),
+  PDF_GENERATOR: Symbol('PDF_DOCUMENT_GENERATOR'),
+} as const;

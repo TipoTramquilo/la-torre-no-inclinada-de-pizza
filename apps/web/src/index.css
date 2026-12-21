@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens alineados a prototipo-almacen-logistico.html */
+:root {
+  --bg-stage: #e5e0d6;
+  --bg-canvas: #f1eee7;
+  --card: #fbf9f5;
+  --sub: #e9e4db;
+  --act: #dbd5ca;
+  --hairline: #d8d2c7;
+  --border: #b5ada0;
+  --t1: #25221e;
+  --t2: #585249;
+  --t3: #8b8377;
+  --t4: #beb6aa;
+  --muted: #716a60;
+  --r-shell: 10px;
+  --r-card: 6px;
+  --r-ctrl: 4px;
+  --r-chip: 3px;
+  --gap: 10px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Modo patio nocturno (RNF-02) preservando la paleta cálida del prototipo */
+.dark {
+  --bg-stage: #171512;
+  --bg-canvas: #1e1b17;
+  --card: #27231e;
+  --sub: #322d27;
+  --act: #3f3931;
+  --hairline: #3b352e;
+  --border: #5a5248;
+  --t1: #fbf9f5;
+  --t2: #d8d2c7;
+  --t3: #a79e90;
+  --t4: #716a60;
+  --muted: #a79e90;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-stage: var(--bg-stage);
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--card);
+  --color-sub: var(--sub);
+  --color-act: var(--act);
+  --color-hairline: var(--hairline);
+  --color-border-strong: var(--border);
+  --color-t1: var(--t1);
+  --color-t2: var(--t2);
+  --color-t3: var(--t3);
+  --color-t4: var(--t4);
+  --color-muted: var(--muted);
+  --radius-shell: var(--r-shell);
+  --radius-card: var(--r-card);
+  --radius-ctrl: var(--r-ctrl);
+  --radius-chip: var(--r-chip);
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--t1);
+  min-height: 100vh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}

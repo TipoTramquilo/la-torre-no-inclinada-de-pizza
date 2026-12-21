@@ -1,0 +1,761 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Eye, FileText, Plus, Search, Upload, X } from 'lucide-react';
+import {
+  CARGO_TYPES,
+  ENTRY_MODALITIES,
+  type ContainerContract,
+  type ContainerStatus,
+  type ExpedienteContract,
+  type ExpedienteDetailContract,
+  type ExpedienteStatus,
+} from '@almacen/contracts';
+
+const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
+  ON_VESSEL: 'En Buque',
+  AT_PORT: 'En Puerto',
+  IN_HAULAGE: 'En Acarreo',
+  IN_YARD: 'En Patio',
+  IN_INSPECTION: 'En Reconocimiento',
+  RELEASED: 'Liberado',
+  WITHDRAWN: 'Retirado',
+  LEGAL_ABANDONMENT: 'Abandono Legal',
+};
+import { apiClient } from '@/shared/http/http-client';
+import { ApiProblemError } from '@/shared/http/api-problem-error';
+
+const STATUS_LABELS: Record<ExpedienteStatus, string> = {
+  OPEN: 'Abierto',
+  CONSOLIDATED: 'Consolidado',
+  SENIAT_SUBMITTED: 'Trámite SENIAT',
+  IN_OPERATION: 'En Operación',
+  CLOSED: 'Cerrado',
+  CANCELLED: 'Anulado',
+};
+
+const MODALITY_LABELS = {
+  VESSEL_SIDE: 'Costado de Buque',
+  AGD_TRANSFER: 'Transferencia',
+} as const;
+
+const CARGO_LABELS = {
+  FULL: 'Full',
+  CONSOLIDATED: 'Consolidada',
+} as const;
+
+type DocumentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'SENIAT_LIST' | 'OTHER';
+
+const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
+  LETTER: 'Carta de Solicitud',
+  MASTER_BL: 'BL',
+  HOUSE_BL: 'House BL',
+  SENIAT_LIST: 'Listado SENIAT',
+  OTHER: 'Otro documento',
+};
+
+interface ExpedienteAttachment {
+  id: string;
+  expedienteId: string;
+  documentKind: DocumentKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+const createExpedienteSchema = z.object({
+  masterBl: z.string().trim().min(3, 'El número de BL es obligatorio.'),
+  vesselName: z.string().trim().min(2, 'El buque es obligatorio.'),
+  voyageNumber: z.string().trim().min(1, 'El viaje es obligatorio.'),
+  shippingLine: z.string().trim().min(2, 'La naviera es obligatoria.'),
+  entryModality: z.enum(ENTRY_MODALITIES),
+  cargoType: z.enum(CARGO_TYPES),
+  consigneeName: z.string().trim().min(2, 'El consignatario es obligatorio.'),
+});
+
+type CreateExpedienteForm = z.infer<typeof createExpedienteSchema>;
+
+export function ExpedientesView({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ExpedienteStatus | 'ALL'>('ALL');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedExpedienteId, setSelectedExpedienteId] = useState<string | null>(null);
+  const [docKind, setDocKind] = useState<DocumentKind>('LETTER');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const detailQuery = useQuery({
+    queryKey: ['expedientes', 'detail', selectedExpedienteId],
+    queryFn: ({ signal }) =>
+      apiClient.get<ExpedienteDetailContract>(`/expedientes/${selectedExpedienteId ?? ''}`, signal),
+    enabled: isAuthenticated && Boolean(selectedExpedienteId),
+    retry: false,
+  });
+
+  const detailContainersQuery = useQuery({
+    queryKey: ['containers', 'by-expediente', selectedExpedienteId],
+    queryFn: ({ signal }) =>
+      apiClient.get<ContainerContract[]>(
+        `/containers?expedienteId=${encodeURIComponent(selectedExpedienteId ?? '')}`,
+        signal,
+      ),
+    enabled: isAuthenticated && Boolean(selectedExpedienteId),
+    retry: false,
+  });
+
+  const attachmentsQuery = useQuery({
+    queryKey: ['expedientes', 'attachments', selectedExpedienteId],
+    queryFn: ({ signal }) =>
+      apiClient.get<ExpedienteAttachment[]>(
+        `/documents/expedientes/${selectedExpedienteId ?? ''}/attachments`,
+        signal,
+      ),
+    enabled: isAuthenticated && Boolean(selectedExpedienteId),
+    retry: false,
+  });
+
+  const uploadAttachmentMutation = useMutation({
+    mutationFn: async (payload: { expedienteId: string; documentKind: DocumentKind; file: File }) => {
+      const contentBase64 = await fileToBase64(payload.file);
+      return apiClient.post<ExpedienteAttachment>(
+        `/documents/expedientes/${payload.expedienteId}/attachments`,
+        {
+          documentKind: payload.documentKind,
+          fileName: payload.file.name,
+          contentBase64,
+        },
+      );
+    },
+    onSuccess: () => {
+      setUploadError(null);
+      void qc.invalidateQueries({ queryKey: ['expedientes', 'attachments', selectedExpedienteId] });
+    },
+    onError: (err) => {
+      setUploadError(
+        err instanceof ApiProblemError
+          ? err.detail
+          : 'No se pudo subir el documento. Verifica que sea PDF, PNG, JPG o XLSX.',
+      );
+    },
+  });
+
+  const expedientesQuery = useQuery({
+    queryKey: ['expedientes', statusFilter, search],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (search.trim()) params.set('search', search.trim());
+      const qs = params.toString();
+      return apiClient.get<ExpedienteContract[]>(`/expedientes${qs ? `?${qs}` : ''}`, signal);
+    },
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<CreateExpedienteForm>({
+    resolver: zodResolver(createExpedienteSchema),
+    defaultValues: {
+      masterBl: '',
+      vesselName: '',
+      voyageNumber: '',
+      shippingLine: '',
+      entryModality: 'VESSEL_SIDE',
+      cargoType: 'FULL',
+      consigneeName: '',
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (values: CreateExpedienteForm) =>
+      apiClient.post<ExpedienteContract>('/expedientes', values),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['expedientes'] });
+      reset();
+      setModalOpen(false);
+    },
+    onError: (error) => {
+      if (error instanceof ApiProblemError && error.status === 422) {
+        for (const param of error.invalidParams) {
+          if (param.name in createExpedienteSchema.shape) {
+            setError(param.name as keyof CreateExpedienteForm, { message: param.reason });
+          }
+        }
+      }
+    },
+  });
+
+  const items = expedientesQuery.data ?? [];
+  const totalCount = items.length;
+  const openCount = items.filter((e) => e.status === 'OPEN').length;
+  const seniatCount = items.filter((e) => e.status === 'SENIAT_SUBMITTED').length;
+  const consolidatedCount = items.filter((e) => e.cargoType === 'CONSOLIDATED').length;
+
+  const onSubmit = handleSubmit((values) => {
+    createMutation.mutate(values);
+  });
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {/* KPI Strip estilo prototipo-almacen-logistico.html */}
+      <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-h-24 flex-col justify-between p-4">
+          <span className="text-[11px] text-muted">Total Expedientes</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {totalCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Sede activa</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+          <span className="text-[11px] text-muted">Abiertos</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {openCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Pendientes de trámite SENIAT</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+          <span className="text-[11px] text-muted">Trámite SENIAT</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {seniatCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Con correlativo sellado</span>
+        </div>
+        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+          <span className="text-[11px] text-muted">Carga Consolidada</span>
+          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+            {consolidatedCount}
+          </strong>
+          <span className="text-[10.5px] text-t3">Múltiples consignatarios</span>
+        </div>
+      </section>
+
+      {/* Tabla principal de Expedientes */}
+      <section className="rounded-card border border-hairline bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                placeholder="Buscar correlativo, BL, buque o consignatario..."
+                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+              />
+            </div>
+
+            {(['ALL', 'OPEN', 'SENIAT_SUBMITTED', 'IN_OPERATION'] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(status);
+                }}
+                className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
+                  statusFilter === status
+                    ? 'border-t1 bg-act text-t1'
+                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
+                }`}
+              >
+                {status === 'ALL' ? 'Todos' : STATUS_LABELS[status]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={!isAuthenticated}
+            onClick={() => {
+              setModalOpen(true);
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Nuevo Expediente</span>
+          </button>
+        </div>
+
+        {!isAuthenticated ? (
+          <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
+            Inicia sesión en el Panel General para consultar y registrar expedientes del almacén.
+          </div>
+        ) : expedientesQuery.isLoading ? (
+          <p className="py-4 text-xs text-muted">Cargando expedientes...</p>
+        ) : expedientesQuery.isError ? (
+          <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
+            {expedientesQuery.error instanceof ApiProblemError
+              ? expedientesQuery.error.detail
+              : 'No se pudieron cargar los expedientes.'}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
+            No hay expedientes registrados con los filtros actuales.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
+                  <th className="px-2.5 py-2">Correlativo / BL</th>
+                  <th className="px-2.5 py-2">Buque / Viaje</th>
+                  <th className="px-2.5 py-2">Consignatario</th>
+                  <th className="px-2.5 py-2">Modalidad / Carga</th>
+                  <th className="px-2.5 py-2">Trámite SENIAT</th>
+                  <th className="px-2.5 py-2">Estatus</th>
+                  <th className="px-2.5 py-2 text-right">Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((exp) => (
+                  <tr
+                    key={exp.id}
+                    onClick={() => {
+                      setSelectedExpedienteId(exp.id);
+                    }}
+                    className="cursor-pointer border-b border-hairline last:border-b-0 hover:bg-sub/40"
+                  >
+                    <td className="px-2.5 py-3">
+                      <span className="block font-semibold text-t1">{exp.correlative}</span>
+                      <span className="mt-0.5 block text-[10px] text-muted">{exp.masterBl}</span>
+                    </td>
+                    <td className="px-2.5 py-3 text-t2">
+                      <span className="block font-medium text-t1">{exp.vesselName}</span>
+                      <span className="mt-0.5 block text-[10px] text-muted">
+                        Viaje {exp.voyageNumber} · {exp.shippingLine}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-t2">{exp.consigneeName}</td>
+                    <td className="px-2.5 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[10px] font-semibold text-t2">
+                        {MODALITY_LABELS[exp.entryModality]} · {CARGO_LABELS[exp.cargoType]}
+                        {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-t2">
+                      {exp.seniatRequestNumber ?? <span className="text-t3">Pendiente</span>}
+                    </td>
+                    <td className="px-2.5 py-3">
+                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1">
+                        {STATUS_LABELS[exp.status]}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedExpedienteId(exp.id);
+                        }}
+                        className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[10px] font-semibold text-t1 hover:bg-sub"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>Ver</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Modal Nuevo Expediente estilo prototipo */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-t1">Abrir Nuevo Expediente</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                void onSubmit(e);
+              }}
+              className="flex flex-col gap-2.5"
+              noValidate
+            >
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-t2">Número de BL</label>
+                <input
+                  {...register('masterBl')}
+                  placeholder="MSCU12345678"
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+                {errors.masterBl && (
+                  <p className="mt-0.5 text-[11px] text-red-700">{errors.masterBl.message}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-t2">Buque</label>
+                  <input
+                    {...register('vesselName')}
+                    placeholder="MSC ANNA"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  />
+                  {errors.vesselName && (
+                    <p className="mt-0.5 text-[11px] text-red-700">{errors.vesselName.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-t2">Viaje</label>
+                  <input
+                    {...register('voyageNumber')}
+                    placeholder="V420"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  />
+                  {errors.voyageNumber && (
+                    <p className="mt-0.5 text-[11px] text-red-700">{errors.voyageNumber.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-t2">Naviera</label>
+                <input
+                  {...register('shippingLine')}
+                  placeholder="MSC Venezuela"
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+                {errors.shippingLine && (
+                  <p className="mt-0.5 text-[11px] text-red-700">{errors.shippingLine.message}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                    Modalidad de ingreso
+                  </label>
+                  <select
+                    {...register('entryModality')}
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
+                  >
+                    <option value="VESSEL_SIDE">Costado de Buque</option>
+                    <option value="AGD_TRANSFER">Transferencia</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-t2">
+                    Tipo de carga
+                  </label>
+                  <select
+                    {...register('cargoType')}
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
+                  >
+                    <option value="FULL">Full</option>
+                    <option value="CONSOLIDATED">Consolidada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-t2">
+                  Consignatario principal
+                </label>
+                <input
+                  {...register('consigneeName')}
+                  placeholder="Importadora Caracas C.A."
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+                {errors.consigneeName && (
+                  <p className="mt-0.5 text-[11px] text-red-700">{errors.consigneeName.message}</p>
+                )}
+              </div>
+
+              {createMutation.isError && (
+                <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+                  {createMutation.error instanceof ApiProblemError
+                    ? createMutation.error.detail
+                    : 'No fue posible crear el expediente.'}
+                </div>
+              )}
+
+              <div className="mt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalOpen(false);
+                  }}
+                  className="h-9 rounded-ctrl border border-border-strong bg-card px-3.5 text-xs font-semibold text-t1 hover:bg-sub"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={createMutation.isPending}
+                  className="h-9 rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-60"
+                >
+                  {createMutation.isPending ? 'Guardando...' : 'Crear Expediente'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Detalle de Expediente */}
+      {selectedExpedienteId && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4"
+          onClick={() => {
+            setSelectedExpedienteId(null);
+          }}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-160 flex-col gap-4 overflow-y-auto rounded-card border border-t1 bg-card p-5"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  {detailQuery.data?.correlative ?? 'Cargando expediente...'}
+                </h3>
+                {detailQuery.data && (
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    BL: {detailQuery.data.masterBl} · {MODALITY_LABELS[detailQuery.data.entryModality]}{' '}
+                    · {CARGO_LABELS[detailQuery.data.cargoType]}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedExpedienteId(null);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {detailQuery.isLoading ? (
+              <p className="py-4 text-xs text-muted">Cargando detalle...</p>
+            ) : detailQuery.isError || !detailQuery.data ? (
+              <div className="rounded-ctrl bg-sub px-3 py-2 text-xs text-t1">
+                {detailQuery.error instanceof ApiProblemError
+                  ? detailQuery.error.detail
+                  : 'No se pudo cargar el detalle del expediente.'}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 rounded-ctrl border border-hairline bg-canvas p-3 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="block text-[10px] text-muted">Consignatario</span>
+                    <strong className="font-semibold text-t1">{detailQuery.data.consigneeName}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Buque / Viaje</span>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.vesselName} ({detailQuery.data.voyageNumber})
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Naviera</span>
+                    <strong className="font-semibold text-t1">{detailQuery.data.shippingLine}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Estatus</span>
+                    <span className="mt-0.5 inline-flex rounded-chip bg-act px-2 py-0.5 text-[10px] font-semibold text-t1">
+                      {STATUS_LABELS[detailQuery.data.status]}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Trámite SENIAT</span>
+                    <strong className="font-semibold text-t1">
+                      {detailQuery.data.seniatRequestNumber ?? 'Pendiente'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Creado</span>
+                    <strong className="font-semibold text-t1">
+                      {new Date(detailQuery.data.createdAt).toLocaleDateString('es-VE')}
+                    </strong>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="mb-2 text-xs font-semibold text-t1">
+                    Contenedores asociados ({(detailContainersQuery.data ?? []).length})
+                  </h4>
+                  {detailContainersQuery.isLoading ? (
+                    <p className="text-xs text-muted">Cargando contenedores...</p>
+                  ) : (detailContainersQuery.data ?? []).length === 0 ? (
+                    <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
+                      Aún no hay contenedores asociados a este expediente.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      {(detailContainersQuery.data ?? []).map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between rounded-ctrl border border-hairline bg-canvas px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <strong className="font-semibold text-t1">{c.siglas}</strong>
+                            <span className="ml-2 text-[11px] text-muted">
+                              {c.size} · Precinto: {c.expectedSealCode}
+                            </span>
+                          </div>
+                          <span className="rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                            {c.yardSlot ? `Slot ${c.yardSlot}` : CONTAINER_STATUS_LABELS[c.status]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Documentos adjuntos */}
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold text-t1">
+                      Documentos adjuntos ({(attachmentsQuery.data ?? []).length})
+                    </h4>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <select
+                        aria-label="Tipo de documento"
+                        value={docKind}
+                        onChange={(e) => {
+                          setDocKind(e.target.value as DocumentKind);
+                        }}
+                        className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2 text-[11px] text-t1"
+                      >
+                        {(Object.keys(DOCUMENT_KIND_LABELS) as DocumentKind[]).map((kind) => (
+                          <option key={kind} value={kind}>
+                            {DOCUMENT_KIND_LABELS[kind]}
+                          </option>
+                        ))}
+                      </select>
+
+                      <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploadAttachmentMutation.isPending ? 'Subiendo...' : 'Subir archivo'}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.xlsx"
+                          disabled={uploadAttachmentMutation.isPending}
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file && selectedExpedienteId) {
+                              uploadAttachmentMutation.mutate({
+                                expedienteId: selectedExpedienteId,
+                                documentKind: docKind,
+                                file,
+                              });
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {uploadError && (
+                    <p className="mb-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+                      {uploadError}
+                    </p>
+                  )}
+
+                  {attachmentsQuery.isLoading ? (
+                    <p className="text-xs text-muted">Cargando documentos...</p>
+                  ) : (attachmentsQuery.data ?? []).length === 0 ? (
+                    <p className="rounded-ctrl bg-sub px-3 py-3 text-xs text-t2">
+                      Aún no hay documentos cargados (Carta de solicitud, BL, House BL o listado
+                      SENIAT).
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      {(attachmentsQuery.data ?? []).map((att) => (
+                        <div
+                          key={att.id}
+                          className="flex items-center justify-between rounded-ctrl border border-hairline bg-canvas px-3 py-2 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-muted" />
+                            <div className="min-w-0">
+                              <strong className="block truncate font-semibold text-t1">
+                                {att.fileName}
+                              </strong>
+                              <span className="block text-[10px] text-muted">
+                                {DOCUMENT_KIND_LABELS[att.documentKind] ?? att.documentKind} ·{' '}
+                                {Math.max(1, Math.round(att.sizeBytes / 1024))} KB
+                              </span>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[10px] text-muted">
+                            {new Date(att.createdAt).toLocaleDateString('es-VE')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {detailQuery.data.houseBls.length > 0 && (
+                  <div>
+                    <h4 className="mb-2 text-xs font-semibold text-t1">
+                      House BL ({detailQuery.data.houseBls.length})
+                    </h4>
+                    <div className="flex flex-col gap-1.5">
+                      {detailQuery.data.houseBls.map((hbl) => (
+                        <div
+                          key={hbl.id}
+                          className="flex items-center justify-between rounded-ctrl border border-hairline bg-canvas px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <strong className="font-semibold text-t1">{hbl.houseBlNumber}</strong>
+                            <span className="ml-2 text-[11px] text-muted">{hbl.consigneeName}</span>
+                          </div>
+                          {hbl.description && (
+                            <span className="text-[11px] text-t2">{hbl.description}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

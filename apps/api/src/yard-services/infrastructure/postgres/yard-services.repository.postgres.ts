@@ -1,0 +1,184 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Either } from '@core/types';
+import { DatabaseType, ERROR_TOKENS } from '@core/errors';
+import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
+import type {
+  ServiceProviderType,
+  ServiceSheetStatus,
+  SignatureRole,
+} from '@almacen/contracts';
+import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
+import type {
+  CreateSealingActRecord,
+  CreateServiceSheetRecord,
+  IYardServicesRepository,
+  ListServiceSheetsFilter,
+  SealingActRecord,
+  ServiceSheetRecord,
+} from '../../application/ports/i-yard-services-repository.interface';
+import { YARD_SERVICES_SQL } from './constants/yard-services.postgres-constants';
+
+interface ServiceSheetRow {
+  id: string;
+  warehouse_id: string;
+  container_id: string;
+  container_siglas: string;
+  sheet_number: string;
+  service_name: string;
+  provider_type: ServiceProviderType;
+  provider_name: string;
+  quantity: number;
+  unit_price_usd: number;
+  status: ServiceSheetStatus;
+  signed_by_seniat_at: Date | null;
+  signed_by_agent_at: Date | null;
+  signed_by_yard_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+interface SealingActRow {
+  id: string;
+  warehouse_id: string;
+  container_id: string;
+  previous_seal_code: string;
+  new_seal_code: string;
+  reason: string;
+  issued_at: Date;
+}
+
+function mapSheetRow(row: ServiceSheetRow): ServiceSheetRecord {
+  return {
+    id: row.id,
+    warehouseId: row.warehouse_id,
+    containerId: row.container_id,
+    containerSiglas: row.container_siglas,
+    sheetNumber: row.sheet_number,
+    serviceName: row.service_name,
+    providerType: row.provider_type,
+    providerName: row.provider_name,
+    quantity: row.quantity,
+    unitPriceUsd: row.unit_price_usd,
+    status: row.status,
+    signedBySeniatAt: row.signed_by_seniat_at ? new Date(row.signed_by_seniat_at) : null,
+    signedByAgentAt: row.signed_by_agent_at ? new Date(row.signed_by_agent_at) : null,
+    signedByYardAt: row.signed_by_yard_at ? new Date(row.signed_by_yard_at) : null,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+@Injectable()
+export class PostgresYardServicesRepository implements IYardServicesRepository {
+  public constructor(
+    private readonly db: PostgresClient,
+    @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
+    private readonly pgErrorMapper: IInfrastructureErrorMapper<unknown, IDatabaseErrorContext>,
+  ) {}
+
+  public createServiceSheet(
+    record: CreateServiceSheetRecord,
+  ): Promise<Either<ErrorData, ServiceSheetRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.INSERT_SHEET, [
+          record.id,
+          record.warehouseId,
+          record.containerId,
+          record.serviceName,
+          record.providerType,
+          record.providerName,
+          record.quantity,
+          record.unitPriceUsd,
+        ]);
+        return mapSheetRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createServiceSheet')),
+    );
+  }
+
+  public findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [id]);
+        return res.rows[0] ? mapSheetRow(res.rows[0]) : undefined;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findServiceSheetById')),
+    );
+  }
+
+  public findAllServiceSheets(
+    filter: ListServiceSheetsFilter,
+  ): Promise<Either<ErrorData, ServiceSheetRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_ALL_SHEETS, [
+          filter.warehouseId ?? null,
+          filter.status ?? null,
+          filter.search ?? null,
+        ]);
+        return res.rows.map(mapSheetRow);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAllServiceSheets')),
+    );
+  }
+
+  public signServiceSheet(
+    sheetId: string,
+    role: SignatureRole,
+  ): Promise<Either<ErrorData, ServiceSheetRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.SIGN_SHEET, [
+          sheetId,
+          role,
+        ]);
+        return mapSheetRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('signServiceSheet')),
+    );
+  }
+
+  public createSealingAct(
+    record: CreateSealingActRecord,
+  ): Promise<Either<ErrorData, SealingActRecord>> {
+    return Either.tryCatchAsync(
+      () =>
+        this.db.transaction(async (client) => {
+          const res = await client.query<SealingActRow>(YARD_SERVICES_SQL.INSERT_SEALING_ACT, [
+            record.id,
+            record.warehouseId,
+            record.containerId,
+            record.previousSealCode,
+            record.newSealCode,
+            record.reason,
+          ]);
+          await client.query(YARD_SERVICES_SQL.UPDATE_CONTAINER_SEAL, [
+            record.containerId,
+            record.newSealCode,
+          ]);
+          const row = res.rows[0];
+          return {
+            id: row.id,
+            warehouseId: row.warehouse_id,
+            containerId: row.container_id,
+            previousSealCode: row.previous_seal_code,
+            newSealCode: row.new_seal_code,
+            reason: row.reason,
+            issuedAt: new Date(row.issued_at),
+          };
+        }),
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createSealingAct')),
+    );
+  }
+
+  private ctx(operation: string): IDatabaseErrorContext {
+    return {
+      databaseType: DatabaseType.POSTGRES,
+      adapterName: PostgresYardServicesRepository.name,
+      portName: 'IYardServicesRepository',
+      operation,
+      module: 'yard-services',
+    };
+  }
+}

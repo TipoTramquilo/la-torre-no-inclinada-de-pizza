@@ -1,0 +1,47 @@
+name: CI — Almacén Logístico AGD
+
+on:
+  push:
+    branches: [main, develop, staging]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint (oxlint --type-aware --max-warnings=0)
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: E2E HTTP contract tests
+        run: pnpm --filter @almacen/api test:e2e
+
+      - name: Merge OpenAPI 3.2.0
+        run: pnpm --filter @almacen/api merge:openapi
+
+      - name: Documentation sync harness
+        run: pnpm doc-sync

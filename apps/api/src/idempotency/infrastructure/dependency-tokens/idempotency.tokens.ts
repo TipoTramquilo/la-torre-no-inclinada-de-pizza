@@ -1,0 +1,3 @@
+export const IDEMPOTENCY_TOKENS = {
+  REPOSITORY: Symbol('IDEMPOTENCY_REPOSITORY'),
+} as const;

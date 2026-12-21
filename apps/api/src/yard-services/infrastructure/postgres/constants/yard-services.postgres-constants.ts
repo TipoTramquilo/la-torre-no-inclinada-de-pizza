@@ -1,0 +1,146 @@
+export const YARD_SERVICES_SQL = {
+  INSERT_SHEET: `
+    INSERT INTO service_sheets (
+      id,
+      warehouse_id,
+      container_id,
+      sheet_number,
+      service_name,
+      provider_type,
+      provider_name,
+      quantity,
+      unit_price_usd
+    )
+    VALUES (
+      $1,
+      $2,
+      $3,
+      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0'),
+      $4,
+      $5,
+      $6,
+      $7,
+      $8
+    )
+    RETURNING
+      id,
+      warehouse_id,
+      container_id,
+      (SELECT siglas FROM containers WHERE id = $3) AS container_siglas,
+      sheet_number,
+      service_name,
+      provider_type,
+      provider_name,
+      quantity,
+      unit_price_usd::float8 AS unit_price_usd,
+      status,
+      signed_by_seniat_at,
+      signed_by_agent_at,
+      signed_by_yard_at,
+      created_at,
+      updated_at
+  `,
+  FIND_SHEET_BY_ID: `
+    SELECT
+      s.id,
+      s.warehouse_id,
+      s.container_id,
+      c.siglas AS container_siglas,
+      s.sheet_number,
+      s.service_name,
+      s.provider_type,
+      s.provider_name,
+      s.quantity,
+      s.unit_price_usd::float8 AS unit_price_usd,
+      s.status,
+      s.signed_by_seniat_at,
+      s.signed_by_agent_at,
+      s.signed_by_yard_at,
+      s.created_at,
+      s.updated_at
+    FROM service_sheets s
+    INNER JOIN containers c ON c.id = s.container_id
+    WHERE s.id = $1
+  `,
+  FIND_ALL_SHEETS: `
+    SELECT
+      s.id,
+      s.warehouse_id,
+      s.container_id,
+      c.siglas AS container_siglas,
+      s.sheet_number,
+      s.service_name,
+      s.provider_type,
+      s.provider_name,
+      s.quantity,
+      s.unit_price_usd::float8 AS unit_price_usd,
+      s.status,
+      s.signed_by_seniat_at,
+      s.signed_by_agent_at,
+      s.signed_by_yard_at,
+      s.created_at,
+      s.updated_at
+    FROM service_sheets s
+    INNER JOIN containers c ON c.id = s.container_id
+    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
+      AND ($2::text IS NULL OR s.status = $2)
+      AND (
+        $3::text IS NULL
+        OR s.sheet_number ILIKE '%' || $3 || '%'
+        OR c.siglas ILIKE '%' || $3 || '%'
+        OR s.service_name ILIKE '%' || $3 || '%'
+      )
+    ORDER BY s.created_at DESC
+  `,
+  SIGN_SHEET: `
+    UPDATE service_sheets
+    SET
+      signed_by_seniat_at = CASE WHEN $2 = 'SENIAT' THEN COALESCE(signed_by_seniat_at, NOW()) ELSE signed_by_seniat_at END,
+      signed_by_agent_at  = CASE WHEN $2 = 'CUSTOMS_AGENT' THEN COALESCE(signed_by_agent_at, NOW()) ELSE signed_by_agent_at END,
+      signed_by_yard_at   = CASE WHEN $2 = 'YARD_SUPERVISOR' THEN COALESCE(signed_by_yard_at, NOW()) ELSE signed_by_yard_at END,
+      status = CASE
+        WHEN (CASE WHEN $2 = 'SENIAT' THEN NOW() ELSE signed_by_seniat_at END) IS NOT NULL
+         AND (CASE WHEN $2 = 'CUSTOMS_AGENT' THEN NOW() ELSE signed_by_agent_at END) IS NOT NULL
+         AND (CASE WHEN $2 = 'YARD_SUPERVISOR' THEN NOW() ELSE signed_by_yard_at END) IS NOT NULL
+        THEN 'SIGNED'
+        ELSE 'PARTIALLY_SIGNED'
+      END,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      warehouse_id,
+      container_id,
+      (SELECT siglas FROM containers WHERE id = service_sheets.container_id) AS container_siglas,
+      sheet_number,
+      service_name,
+      provider_type,
+      provider_name,
+      quantity,
+      unit_price_usd::float8 AS unit_price_usd,
+      status,
+      signed_by_seniat_at,
+      signed_by_agent_at,
+      signed_by_yard_at,
+      created_at,
+      updated_at
+  `,
+  INSERT_SEALING_ACT: `
+    INSERT INTO sealing_acts (
+      id,
+      warehouse_id,
+      container_id,
+      previous_seal_code,
+      new_seal_code,
+      reason
+    )
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING id, warehouse_id, container_id, previous_seal_code, new_seal_code, reason, issued_at
+  `,
+  UPDATE_CONTAINER_SEAL: `
+    UPDATE containers
+    SET physical_seal_code = $2,
+        updated_at = NOW()
+    WHERE id = $1
+  `,
+} as const;

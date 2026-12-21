@@ -1,0 +1,174 @@
+# ============================================================
+#  ALMACEN AGD - Compose parametrizado por APP_ENV (sin Redis)
+# ============================================================
+
+name: almacen-${APP_ENV:-production}
+
+x-podman:
+  in_pod: false
+
+services:
+  api:
+    image: ${REGISTRY_URL:-local}/almacen-api:${ALMACEN_TAG:-latest}
+    container_name: almacen-${APP_ENV:-production}-api
+    security_opt:
+      - 'no-new-privileges:true'
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=${PORT:-3000}
+      - ALMACEN_TAG=${ALMACEN_TAG:-}
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_NAME=${POSTGRES_DB}
+      - DOCUMENTS_STORAGE_PATH=/app/storage
+      - DOLARAPI_BASE_URL=${DOLARAPI_BASE_URL:-https://ve.dolarapi.com/v1/dolares/oficial}
+      - DOLARAPI_TIMEOUT_MS=${DOLARAPI_TIMEOUT_MS:-5000}
+      - SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+    volumes:
+      - documents_data:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: always
+    stop_grace_period: 30s
+    ports:
+      - '0.0.0.0:${APP_PORT:-3000}:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  worker:
+    image: ${REGISTRY_URL:-local}/almacen-api:${ALMACEN_TAG:-latest}
+    container_name: almacen-${APP_ENV:-production}-worker
+    security_opt:
+      - 'no-new-privileges:true'
+    command: ['node', 'dist/worker.js']
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - ALMACEN_TAG=${ALMACEN_TAG:-}
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_NAME=${POSTGRES_DB}
+      - DOCUMENTS_STORAGE_PATH=/app/storage
+      - DOLARAPI_BASE_URL=${DOLARAPI_BASE_URL:-https://ve.dolarapi.com/v1/dolares/oficial}
+      - DOLARAPI_TIMEOUT_MS=${DOLARAPI_TIMEOUT_MS:-5000}
+    volumes:
+      - documents_data:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: always
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "import('pg').then(async({Client})=>{const c=new Client({host:process.env.DATABASE_HOST,port:Number(process.env.DATABASE_PORT||5432),user:process.env.DATABASE_USER,password:process.env.DATABASE_PASSWORD,database:process.env.DATABASE_NAME});await c.connect();const r=await c.query(\"SELECT (NOW()-last_seen_at)<=INTERVAL '120 seconds' AS alive FROM worker_heartbeats WHERE worker_name='almacen-worker'\");await c.end();process.exit(r.rows[0]?.alive?0:1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  web:
+    image: ${REGISTRY_URL:-local}/almacen-web:${ALMACEN_TAG:-latest}
+    container_name: almacen-${APP_ENV:-production}-web
+    security_opt:
+      - 'no-new-privileges:true'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: always
+    ports:
+      - '0.0.0.0:${WEB_PORT:-8080}:8080'
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  migrate:
+    container_name: almacen-${APP_ENV:-production}-migrate
+    security_opt:
+      - 'no-new-privileges:true'
+    image: ${REGISTRY_URL:-local}/almacen-api:${ALMACEN_TAG:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - PGHOST=postgres
+      - PGPORT=5432
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - WAIT_LOCK_SEC=${WAIT_LOCK_SEC:-900}
+      - WAIT_QUERY_SEC=${WAIT_QUERY_SEC:-30}
+      - WAIT_MIGRATION_SEC=${WAIT_MIGRATION_SEC:-900}
+    entrypoint: ['sh', '/migrate/run.sh']
+    restart: 'no'
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  postgres:
+    image: docker.io/library/postgres:19-alpine
+    shm_size: '128mb'
+    container_name: almacen-${APP_ENV:-production}-postgres
+    security_opt:
+      - 'no-new-privileges:true'
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    restart: always
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  postgres_data:
+  documents_data:

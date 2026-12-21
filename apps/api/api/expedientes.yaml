@@ -1,0 +1,186 @@
+# ==========================================
+# EXPEDIENTES (RF-01 a RF-07)
+# ==========================================
+
+/api/expedientes:
+  get:
+    summary: Listar expedientes filtrados por almacén, estatus y búsqueda
+    operationId: listExpedientes
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: status
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/ExpedienteStatusEnum' }
+      - name: search
+        in: query
+        schema: { type: string }
+    responses:
+      '200':
+        description: Lista de expedientes
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/Expediente'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Abrir nuevo expediente con correlativo automático (RF-01)
+    operationId: createExpediente
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateExpedienteRequest'
+    responses:
+      '201':
+        description: Expediente creado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Expediente'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/expedientes/consolidated-requests:
+  get:
+    summary: Agrupar expedientes por buque, viaje y naviera para Solicitud Consolidada SENIAT (RF-02)
+    operationId: listConsolidatedRequests
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Grupos consolidados por buque/viaje
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+
+/api/expedientes/{expedienteId}:
+  get:
+    summary: Obtener detalle de un expediente con sus House BLs
+    operationId: getExpedienteById
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: expedienteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Detalle del expediente
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/ExpedienteDetail'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/expedientes/{expedienteId}/house-bls:
+  post:
+    summary: Adjuntar House BL a un expediente de carga consolidada (RF-05)
+    operationId: attachHouseBl
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: expedienteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/AttachHouseBlRequest'
+    responses:
+      '201':
+        description: House BL adjuntado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/HouseBl'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/expedientes/{expedienteId}/seniat-request:
+  patch:
+    summary: Registrar número de trámite SENIAT en el expediente (RF-03)
+    operationId: registerSeniatRequest
+    tags: [Expedientes]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: expedienteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/RegisterSeniatRequest'
+    responses:
+      '200':
+        description: Trámite SENIAT registrado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Expediente'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

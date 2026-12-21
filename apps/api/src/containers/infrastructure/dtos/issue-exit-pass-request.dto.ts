@@ -1,0 +1,8 @@
+import { z } from 'zod';
+
+export const IssueExitPassRequestSchema = z.strictObject({
+  planilla84Number: z.string().trim().min(3, 'El número de Planilla 84 es obligatorio.').max(64),
+  exitPassNumber: z.string().trim().min(3, 'El número de Pase de Salida es obligatorio.').max(64),
+});
+
+export type IssueExitPassRequestDTO = z.infer<typeof IssueExitPassRequestSchema>;

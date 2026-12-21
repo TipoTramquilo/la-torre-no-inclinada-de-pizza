@@ -1,0 +1,73 @@
+# ============================================================
+#  ALMACEN AGD API - Multi-stage Dockerfile (production / staging)
+#  Monorepo pnpm: @almacen/contracts + @almacen/api (rspack -> dist/)
+# ============================================================
+
+FROM docker.io/library/node:26-alpine AS base
+RUN npm install -g --allow-scripts=pnpm pnpm@12.3.4 \
+    && apk add --no-cache libc6-compat
+
+# ---------- Dependencies + Build ----------
+FROM base AS builder
+WORKDIR /workspace
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY apps/api/package.json ./apps/api/
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store/v3 \
+    pnpm install --frozen-lockfile --filter @almacen/api...
+
+COPY packages/contracts ./packages/contracts
+COPY apps/api ./apps/api
+
+ARG ALMACEN_COMMIT=unknown
+ARG ALMACEN_BUILT_AT=unknown
+RUN pnpm --filter @almacen/contracts build \
+    && ALMACEN_COMMIT="$ALMACEN_COMMIT" ALMACEN_BUILT_AT="$ALMACEN_BUILT_AT" \
+       node apps/api/scripts/generate-version.mjs \
+    && pnpm --filter @almacen/api exec nest build
+
+# ---------- Production dependencies ----------
+FROM base AS prod-deps
+WORKDIR /workspace
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY apps/api/package.json ./apps/api/
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store/v3 \
+    pnpm deploy --filter @almacen/api --prod --legacy /app \
+    && find /app/node_modules -type f \( \
+        -name '*.map' -o -name '*.d.ts' -o -name '*.ts' -o -name '*.md' \
+        -o -name 'CHANGELOG*' -o -name 'README*' -o -name 'LICENSE*' \
+    \) -delete \
+    && find /app/node_modules -type d \( \
+        -name test -o -name tests -o -name __tests__ \
+        -o -name docs -o -name example -o -name examples \
+    \) -prune -exec rm -rf {} +
+
+# ---------- Runner (alpine puro + node binario copiado) ----------
+FROM docker.io/library/alpine:3.24 AS runner
+RUN apk add --no-cache tini libstdc++ libgcc libatomic tzdata postgresql-client \
+    && (getent group node || addgroup -g 1000 node) \
+    && (id -u node || adduser -u 1000 -G node -s /bin/sh -D node)
+WORKDIR /app
+
+COPY --from=builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /workspace/apps/api/dist ./dist
+COPY --from=builder --chown=node:node /workspace/apps/api/package.json ./package.json
+
+# Migraciones empaquetadas en la misma imagen (código y esquema = mismo artefacto)
+COPY --chown=node:node docker/migrate /migrate
+
+RUN mkdir -p /app/storage && touch /app/storage/.keep \
+    && chown -R node:node /app/storage
+
+USER node
+
+ENV TZ=America/Caracas
+ENV SWAGGER_ENABLED=false
+EXPOSE 3000
+
+ENTRYPOINT ["tini", "--"]
+CMD ["node", "dist/main.js"]

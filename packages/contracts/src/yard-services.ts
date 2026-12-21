@@ -1,0 +1,37 @@
+export const SERVICE_PROVIDER_TYPES = ['OWN', 'THIRD_PARTY'] as const;
+export type ServiceProviderType = (typeof SERVICE_PROVIDER_TYPES)[number];
+
+export const SERVICE_SHEET_STATUSES = ['OPEN', 'PARTIALLY_SIGNED', 'SIGNED'] as const;
+export type ServiceSheetStatus = (typeof SERVICE_SHEET_STATUSES)[number];
+
+export const SIGNATURE_ROLES = ['SENIAT', 'CUSTOMS_AGENT', 'YARD_SUPERVISOR'] as const;
+export type SignatureRole = (typeof SIGNATURE_ROLES)[number];
+
+export interface ServiceSheetContract {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  containerSiglas: string;
+  sheetNumber: string;
+  serviceName: string;
+  providerType: ServiceProviderType;
+  providerName: string;
+  quantity: number;
+  unitPriceUsd: number;
+  status: ServiceSheetStatus;
+  signedBySeniatAt: string | null;
+  signedByAgentAt: string | null;
+  signedByYardAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SealingActContract {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  previousSealCode: string;
+  newSealCode: string;
+  reason: string;
+  issuedAt: string;
+}

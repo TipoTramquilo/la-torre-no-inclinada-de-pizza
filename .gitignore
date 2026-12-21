@@ -1,0 +1,46 @@
+# Compiled outputs
+dist/
+build/
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tests
+coverage/
+.nyc_output/
+
+# IDEs
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Environment files
+.env
+.env.bak
+.env.*.local
+.env.local
+!.env.template
+
+# Temp
+.temp/
+.tmp/
+
+# Generated artifacts
+apps/api/src/version.json
+apps/api/api/openapi-merged.yaml
+
+# Local AI tools
+.claude/
+.opencode/

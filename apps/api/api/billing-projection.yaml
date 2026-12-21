@@ -1,0 +1,132 @@
+# ==========================================
+# PRELIQUIDACIONES Y PROYECCIÓN Bs/USD (RF-26)
+# ==========================================
+
+/api/preliquidations:
+  get:
+    summary: Listar preliquidaciones operativas (Bs/USD)
+    operationId: listPreliquidations
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: status
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/PreliquidationStatusEnum' }
+      - name: search
+        in: query
+        schema: { type: string }
+    responses:
+      '200':
+        description: Lista de preliquidaciones
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/Preliquidation'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Generar preliquidación operativa usando la tasa oficial BCV (RF-26)
+    operationId: generatePreliquidation
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/GeneratePreliquidationRequest'
+    responses:
+      '201':
+        description: Preliquidación generada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Preliquidation'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/preliquidations/tariffs:
+  get:
+    summary: Listar tarifas vigentes por almacén (RF-26)
+    operationId: listTariffRates
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Tarifario vigente
+  post:
+    summary: Registrar tarifa operativa USD en el tarifario (RF-26)
+    operationId: createTariffRate
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    responses:
+      '201':
+        description: Tarifa creada
+
+/api/preliquidations/projected-balance:
+  get:
+    summary: Obtener balance operativo proyectado Bs/USD (no contable — RF-26)
+    operationId: getProjectedBalance
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Balance proyectado operativo Bs/USD
+
+/api/preliquidations/{preliquidationId}/settle:
+  post:
+    summary: Registrar pago y saldar una preliquidación operativa
+    operationId: settlePreliquidation
+    tags: [Preliquidaciones]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: preliquidationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/SettlePreliquidationRequest'
+    responses:
+      '200':
+        description: Preliquidación saldada
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Preliquidation'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

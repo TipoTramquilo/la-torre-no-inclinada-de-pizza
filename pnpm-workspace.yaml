@@ -1,0 +1,13 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Nest solo necesita peers que ya son deps directas. Sin esto pnpm instala
+# @nestjs/platform-express (peer opcional de core) y arrastra express + body-parser
+# a la imagen de produccion sin que nadie los importe
+autoInstallPeers: false
+
+allowBuilds:
+  esbuild: true
+  '@swc/core': true
+  '@scarf/scarf': false

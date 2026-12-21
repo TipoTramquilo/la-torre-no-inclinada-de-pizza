@@ -1,0 +1,666 @@
+openapi: 3.2.0
+info:
+  title: Sistema Almacén Logístico (AGD) — API
+  version: 0.1.0
+  license:
+    name: Propietario
+    identifier: UNLICENSED
+  description: |
+    API HTTP del Sistema de Gestión de Almacén General de Depósito (**AGD — Fondo Negro Primero**, proyecto **BYFNP-PRY-01**).
+
+    - **CQRS estricto:** `GET`/`HEAD` son Queries puras sin efectos secundarios; `POST`/`PUT`/`PATCH`/`DELETE` son Commands únicos.
+    - **Semántica HTTP:** RFC 9110 (`WWW-Authenticate`, `Retry-After`, `404`/`405`).
+    - **Manejo de errores:** RFC 9457 (`application/problem+json`) con catálogo cerrado por condición.
+    - **Multi-almacén:** Operaciones segmentadas por `warehouse_id`.
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+tags:
+  - name: Sistema
+    description: Salud del servicio (PostgreSQL, Worker, tasa BCV) e información de versión
+  - name: Autenticación
+    description: Inicio/cierre de sesión, perfil actual y gestión de usuarios/roles (RNF-03)
+  - name: Almacenes
+    description: Catálogo multi-almacén / sedes AGD (RNF-07)
+  - name: Expedientes
+    description: Gestión de expedientes, MBL/HBL y trámite SENIAT (RF-01 a RF-07)
+  - name: Contenedores
+    description: Ingreso a patio, precintos, SIDUNEA, permanencia 21d/35d y Pase de Salida (RF-08 a RF-15)
+  - name: Acarreos
+    description: Traslados en gandola propia o tercera con 4 hitos y liquidación semanal (RF-16 a RF-19)
+  - name: Servicios de Patio
+    description: Hoja de Servicios ISO 9001 con 3 firmas y Acta de Precintaje (RF-22 a RF-25)
+  - name: Preliquidaciones
+    description: Preliquidaciones operativas Bs/USD con tasa BCV y registro de pagos (RF-26 — no fiscal)
+  - name: Semáforo y Posicionamiento
+    description: Semáforo aduanero SENIAT (Verde/Amarillo/Rojo) y cruce diario de posicionamiento (RF-20, RF-21)
+  - name: Documentos Oficiales
+    description: Generación de formatos imprimibles PDF (Acta de Recepción, Hoja ISO 9001, Pase de Salida, Preliquidación — RNF-04)
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Token opaco de sesión emitido por `POST /api/auth/login`
+  schemas:
+    InvalidParam:
+      type: object
+      required: [name, reason]
+      properties:
+        name:
+          type: string
+        reason:
+          type: string
+    ProblemDetails:
+      type: object
+      description: Respuesta de error estándar RFC 9457 (`application/problem+json`)
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          format: uri
+          examples:
+            - https://agd.negroprimero.local/errors/validation-error
+        title:
+          type: string
+          examples:
+            - Unprocessable Entity
+        status:
+          type: integer
+          examples:
+            - 422
+        detail:
+          type: string
+          examples:
+            - Los datos enviados no son válidos.
+        instance:
+          type: string
+          examples:
+            - /api/expedientes
+        invalid-params:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvalidParam'
+    UserRoleEnum:
+      type: string
+      enum:
+        - CUSTOMS_AGENT
+        - YARD_STAFF
+        - OPERATIONS
+        - ADMINISTRATION
+        - MANAGEMENT
+        - EXECUTIVE
+    AuthUser:
+      type: object
+      required: [id, email, fullName, role, warehouseId, isActive, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/UserRoleEnum' }
+        warehouseId: { type: [string, 'null'], format: uuid }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresAt, user]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/AuthUser' }
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required: [email, fullName, password, role]
+      properties:
+        email: { type: string, format: email }
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+        role: { $ref: '#/components/schemas/UserRoleEnum' }
+        warehouseId: { type: [string, 'null'], format: uuid }
+    Warehouse:
+      type: object
+      required: [id, code, name, isActive, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    CreateWarehouseRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: { type: string, minLength: 2, maxLength: 24 }
+        name: { type: string, minLength: 3, maxLength: 120 }
+    EntryModalityEnum:
+      type: string
+      enum: [VESSEL_SIDE, AGD_TRANSFER]
+    CargoTypeEnum:
+      type: string
+      enum: [FULL, CONSOLIDATED]
+    ExpedienteStatusEnum:
+      type: string
+      enum: [OPEN, CONSOLIDATED, SENIAT_SUBMITTED, IN_OPERATION, CLOSED, CANCELLED]
+    HouseBl:
+      type: object
+      required: [id, expedienteId, houseBlNumber, consigneeName, description, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        expedienteId: { type: string, format: uuid }
+        houseBlNumber: { type: string }
+        consigneeName: { type: string }
+        description: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    Expediente:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - correlative
+        - masterBl
+        - vesselName
+        - voyageNumber
+        - shippingLine
+        - entryModality
+        - cargoType
+        - customsAgentId
+        - consigneeName
+        - seniatRequestNumber
+        - status
+        - houseBlsCount
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        correlative: { type: string, examples: ['EXP-2026-0001'] }
+        masterBl: { type: string }
+        vesselName: { type: string }
+        voyageNumber: { type: string }
+        shippingLine: { type: string }
+        entryModality: { $ref: '#/components/schemas/EntryModalityEnum' }
+        cargoType: { $ref: '#/components/schemas/CargoTypeEnum' }
+        customsAgentId: { type: [string, 'null'], format: uuid }
+        consigneeName: { type: string }
+        seniatRequestNumber: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/ExpedienteStatusEnum' }
+        houseBlsCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ExpedienteDetail:
+      allOf:
+        - $ref: '#/components/schemas/Expediente'
+        - type: object
+          required: [houseBls]
+          properties:
+            houseBls:
+              type: array
+              items:
+                $ref: '#/components/schemas/HouseBl'
+    CreateExpedienteRequest:
+      type: object
+      additionalProperties: false
+      required: [masterBl, vesselName, voyageNumber, shippingLine, entryModality, cargoType, consigneeName]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        masterBl: { type: string, minLength: 3, maxLength: 64 }
+        vesselName: { type: string, minLength: 2, maxLength: 120 }
+        voyageNumber: { type: string, minLength: 1, maxLength: 40 }
+        shippingLine: { type: string, minLength: 2, maxLength: 120 }
+        entryModality: { $ref: '#/components/schemas/EntryModalityEnum' }
+        cargoType: { $ref: '#/components/schemas/CargoTypeEnum' }
+        consigneeName: { type: string, minLength: 2, maxLength: 160 }
+    AttachHouseBlRequest:
+      type: object
+      additionalProperties: false
+      required: [houseBlNumber, consigneeName]
+      properties:
+        houseBlNumber: { type: string, minLength: 3, maxLength: 64 }
+        consigneeName: { type: string, minLength: 2, maxLength: 160 }
+        description: { type: [string, 'null'], maxLength: 240 }
+    RegisterSeniatRequest:
+      type: object
+      additionalProperties: false
+      required: [seniatRequestNumber]
+      properties:
+        seniatRequestNumber: { type: string, minLength: 3, maxLength: 64 }
+    ContainerSizeEnum:
+      type: string
+      enum: [20FT, 40FT, 40HC, REEFER_40]
+    ContainerStatusEnum:
+      type: string
+      enum: [ON_VESSEL, AT_PORT, IN_HAULAGE, IN_YARD, IN_INSPECTION, RELEASED, WITHDRAWN, LEGAL_ABANDONMENT]
+    CustomsChannelEnum:
+      type: string
+      enum: [GREEN, YELLOW, RED]
+    Container:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - expedienteId
+        - siglas
+        - size
+        - expectedSealCode
+        - physicalSealCode
+        - yardSlot
+        - status
+        - customsChannel
+        - receivedAt
+        - siduneaRelocatedAt
+        - siduneaReference
+        - planilla84Number
+        - exitPassNumber
+        - withdrawnAt
+        - daysInYard
+        - isOverFreeDays
+        - hasDiscrepancy
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        expedienteId: { type: string, format: uuid }
+        siglas: { type: string, examples: ['MSKU1234567'] }
+        size: { $ref: '#/components/schemas/ContainerSizeEnum' }
+        expectedSealCode: { type: string }
+        physicalSealCode: { type: [string, 'null'] }
+        yardSlot: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/ContainerStatusEnum' }
+        customsChannel: { oneOf: [{ $ref: '#/components/schemas/CustomsChannelEnum' }, { type: 'null' }] }
+        receivedAt: { type: [string, 'null'], format: date-time }
+        siduneaRelocatedAt: { type: [string, 'null'], format: date-time }
+        siduneaReference: { type: [string, 'null'] }
+        planilla84Number: { type: [string, 'null'] }
+        exitPassNumber: { type: [string, 'null'] }
+        withdrawnAt: { type: [string, 'null'], format: date-time }
+        daysInYard: { type: integer }
+        isOverFreeDays: { type: boolean }
+        hasDiscrepancy: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RegisterContainerRequest:
+      type: object
+      additionalProperties: false
+      required: [expedienteId, siglas, size, expectedSealCode]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        expedienteId: { type: string, format: uuid }
+        siglas: { type: string, pattern: '^[A-Za-z]{4}\d{7}$' }
+        size: { $ref: '#/components/schemas/ContainerSizeEnum' }
+        expectedSealCode: { type: string, minLength: 3, maxLength: 64 }
+    ReceiveContainerRequest:
+      type: object
+      additionalProperties: false
+      required: [observedSiglas, observedSealCode, yardSlot]
+      properties:
+        observedSiglas: { type: string, minLength: 4, maxLength: 20 }
+        observedSealCode: { type: string, minLength: 3, maxLength: 64 }
+        yardSlot: { type: string, minLength: 2, maxLength: 32 }
+        notes: { type: [string, 'null'], maxLength: 300 }
+    SiduneaRelocationRequest:
+      type: object
+      additionalProperties: false
+      required: [siduneaReference]
+      properties:
+        siduneaReference: { type: string, minLength: 3, maxLength: 64 }
+    IssueExitPassRequest:
+      type: object
+      additionalProperties: false
+      required: [planilla84Number, exitPassNumber]
+      properties:
+        planilla84Number: { type: string, minLength: 3, maxLength: 64 }
+        exitPassNumber: { type: string, minLength: 3, maxLength: 64 }
+    CarrierTypeEnum:
+      type: string
+      enum: [OWN, THIRD_PARTY]
+    HaulageStatusEnum:
+      type: string
+      enum: [SCHEDULED, DEPARTED, LOADED, RETURNING, ARRIVED_AT_YARD]
+    HaulageMilestoneEnum:
+      type: string
+      enum: [DEPARTED, LOADED, RETURNING, ARRIVED_AT_YARD]
+    Haulage:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - containerId
+        - containerSiglas
+        - carrierType
+        - carrierName
+        - truckPlate
+        - driverName
+        - agreedCostUsd
+        - status
+        - departedAt
+        - loadedAt
+        - returningAt
+        - arrivedAtYardAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        containerSiglas: { type: string }
+        carrierType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        carrierName: { type: string }
+        truckPlate: { type: string }
+        driverName: { type: string }
+        agreedCostUsd: { type: number }
+        status: { $ref: '#/components/schemas/HaulageStatusEnum' }
+        departedAt: { type: [string, 'null'], format: date-time }
+        loadedAt: { type: [string, 'null'], format: date-time }
+        returningAt: { type: [string, 'null'], format: date-time }
+        arrivedAtYardAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateHaulageRequest:
+      type: object
+      additionalProperties: false
+      required: [containerId, carrierType, carrierName, truckPlate, driverName]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        carrierType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        carrierName: { type: string, minLength: 2, maxLength: 140 }
+        truckPlate: { type: string, minLength: 4, maxLength: 20 }
+        driverName: { type: string, minLength: 2, maxLength: 120 }
+        agreedCostUsd: { type: number, minimum: 0 }
+    AdvanceHaulageMilestoneRequest:
+      type: object
+      additionalProperties: false
+      required: [milestone]
+      properties:
+        milestone: { $ref: '#/components/schemas/HaulageMilestoneEnum' }
+    ServiceSheetStatusEnum:
+      type: string
+      enum: [OPEN, PARTIALLY_SIGNED, SIGNED]
+    SignatureRoleEnum:
+      type: string
+      enum: [SENIAT, CUSTOMS_AGENT, YARD_SUPERVISOR]
+    ServiceSheet:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - containerId
+        - containerSiglas
+        - sheetNumber
+        - serviceName
+        - providerType
+        - providerName
+        - quantity
+        - unitPriceUsd
+        - status
+        - signedBySeniatAt
+        - signedByAgentAt
+        - signedByYardAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        containerSiglas: { type: string }
+        sheetNumber: { type: string, examples: ['HS-2026-0001'] }
+        serviceName: { type: string }
+        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        providerName: { type: string }
+        quantity: { type: integer }
+        unitPriceUsd: { type: number }
+        status: { $ref: '#/components/schemas/ServiceSheetStatusEnum' }
+        signedBySeniatAt: { type: [string, 'null'], format: date-time }
+        signedByAgentAt: { type: [string, 'null'], format: date-time }
+        signedByYardAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateServiceSheetRequest:
+      type: object
+      additionalProperties: false
+      required: [containerId, serviceName, providerType, providerName]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        serviceName: { type: string, minLength: 3, maxLength: 140 }
+        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        providerName: { type: string, minLength: 2, maxLength: 140 }
+        quantity: { type: integer, minimum: 1 }
+        unitPriceUsd: { type: number, minimum: 0 }
+    SignServiceSheetRequest:
+      type: object
+      additionalProperties: false
+      required: [signatureRole]
+      properties:
+        signatureRole: { $ref: '#/components/schemas/SignatureRoleEnum' }
+    SealingAct:
+      type: object
+      required: [id, warehouseId, containerId, previousSealCode, newSealCode, reason, issuedAt]
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        previousSealCode: { type: string }
+        newSealCode: { type: string }
+        reason: { type: string }
+        issuedAt: { type: string, format: date-time }
+    CreateSealingActRequest:
+      type: object
+      additionalProperties: false
+      required: [containerId, previousSealCode, newSealCode, reason]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        previousSealCode: { type: string, minLength: 3, maxLength: 64 }
+        newSealCode: { type: string, minLength: 3, maxLength: 64 }
+        reason: { type: string, minLength: 4, maxLength: 240 }
+    PreliquidationStatusEnum:
+      type: string
+      enum: [DRAFT, ISSUED, SETTLED, CANCELLED]
+    Preliquidation:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - containerId
+        - containerSiglas
+        - correlative
+        - storageUsd
+        - extraStorageUsd
+        - servicesUsd
+        - bolipuertosUsd
+        - discountUsd
+        - totalUsd
+        - exchangeRateBcv
+        - exchangeRateDate
+        - totalVes
+        - status
+        - paymentReference
+        - settledAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        containerSiglas: { type: string }
+        correlative: { type: string, examples: ['PRE-2026-0001'] }
+        storageUsd: { type: number }
+        extraStorageUsd: { type: number }
+        servicesUsd: { type: number }
+        bolipuertosUsd: { type: number }
+        discountUsd: { type: number }
+        totalUsd: { type: number }
+        exchangeRateBcv: { type: number }
+        exchangeRateDate: { type: string, format: date }
+        totalVes: { type: number }
+        status: { $ref: '#/components/schemas/PreliquidationStatusEnum' }
+        paymentReference: { type: [string, 'null'] }
+        settledAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    GeneratePreliquidationRequest:
+      type: object
+      additionalProperties: false
+      required: [containerId]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        containerId: { type: string, format: uuid }
+        storageUsd: { type: number, minimum: 0 }
+        extraStorageUsd: { type: number, minimum: 0 }
+        servicesUsd: { type: number, minimum: 0 }
+        bolipuertosUsd: { type: number, minimum: 0 }
+        discountUsd: { type: number, minimum: 0 }
+    SettlePreliquidationRequest:
+      type: object
+      additionalProperties: false
+      required: [paymentReference]
+      properties:
+        paymentReference: { type: string, minLength: 3, maxLength: 64 }
+    AssignCustomsChannelRequest:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel: { $ref: '#/components/schemas/CustomsChannelEnum' }
+    AssignCustomsChannelResult:
+      type: object
+      required: [containerId, siglas, customsChannel, status, updatedAt]
+      properties:
+        containerId: { type: string, format: uuid }
+        siglas: { type: string }
+        customsChannel: { $ref: '#/components/schemas/CustomsChannelEnum' }
+        status: { $ref: '#/components/schemas/ContainerStatusEnum' }
+        updatedAt: { type: string, format: date-time }
+    PositioningBatch:
+      type: object
+      required: [id, warehouseId, scheduledFor, sourceFileName, totalRequested, matchedInYard, notInYard, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        scheduledFor: { type: string, format: date }
+        sourceFileName: { type: [string, 'null'] }
+        totalRequested: { type: integer }
+        matchedInYard: { type: integer }
+        notInYard: { type: integer }
+        createdAt: { type: string, format: date-time }
+    CreatePositioningBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [scheduledFor, siglasList]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        scheduledFor: { type: string, format: date }
+        sourceFileName: { type: [string, 'null'] }
+        siglasList:
+          type: array
+          minItems: 1
+          items: { type: string }
+    OfficialPdfTypeEnum:
+      type: string
+      enum: [RECEIPT_ACT, SERVICE_SHEET, SEALING_ACT, EXIT_PASS, PRELIQUIDATION]
+    HealthServiceStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        latency_ms:
+          type: integer
+    HealthLiveResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    HealthReadyResponse:
+      type: object
+      required: [postgres]
+      properties:
+        postgres:
+          $ref: '#/components/schemas/HealthServiceStatus'
+    HealthStatusResponse:
+      type: object
+      required: [postgres, worker, exchange_rate]
+      properties:
+        postgres:
+          $ref: '#/components/schemas/HealthServiceStatus'
+        worker:
+          $ref: '#/components/schemas/HealthServiceStatus'
+        exchange_rate:
+          $ref: '#/components/schemas/HealthServiceStatus'
+    VersionResponse:
+      type: object
+      required: [version, branch, environment, commit, builtAt, startedAt, uptime]
+      properties:
+        version:
+          type: string
+        branch:
+          type: string
+        environment:
+          type: string
+        commit:
+          type: string
+        builtAt:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        uptime:
+          type: string
+  responses:
+    Unauthorized:
+      description: 'No autenticado o credenciales inválidas (RFC 9110 `WWW-Authenticate: Bearer`)'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: Sin permisos suficientes para esta operación
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Recurso no encontrado o sin acceso por ownership
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: Conflicto de negocio o recurso duplicado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ValidationError:
+      description: Error de validación de entrada (`invalid-params`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    MethodNotAllowed:
+      description: Método HTTP no permitido para este recurso (RFC 9110)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    InternalServerError:
+      description: Error interno genérico sin fuga de detalles técnicos (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'

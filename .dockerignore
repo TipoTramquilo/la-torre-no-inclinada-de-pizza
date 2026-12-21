@@ -1,0 +1,15 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/api/
+!apps/web/
+!packages/contracts/
+!docker/migrate/
+!docker/nginx.conf
+apps/*/dist/
+apps/*/node_modules/
+packages/*/dist/
+packages/*/node_modules/
+apps/api/api/openapi-merged.yaml
+apps/api/src/version.json

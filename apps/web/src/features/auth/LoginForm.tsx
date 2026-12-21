@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import type { LoginResponseContract } from '@almacen/contracts';
+import { apiClient, setStoredAccessToken } from '@/shared/http/http-client';
+import { ApiProblemError } from '@/shared/http/api-problem-error';
+
+const loginFormSchema = z.object({
+  email: z.email('Ingresa un correo electrónico válido.'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+});
+
+type LoginFormValues = z.infer<typeof loginFormSchema>;
+
+interface LoginFormProps {
+  onSuccess: (response: LoginResponseContract) => void;
+}
+
+export function LoginForm({ onSuccess }: LoginFormProps) {
+  const [showPassword, setShowPassword] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginFormSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const loginMutation = useMutation({
+    mutationFn: (values: LoginFormValues) =>
+      apiClient.post<LoginResponseContract>('/auth/login', values),
+    onSuccess: (data) => {
+      setStoredAccessToken(data.accessToken);
+      onSuccess(data);
+    },
+    onError: (error) => {
+      if (error instanceof ApiProblemError && error.status === 422) {
+        for (const param of error.invalidParams) {
+          if (param.name === 'email' || param.name === 'password') {
+            setError(param.name, { message: param.reason });
+          }
+        }
+      }
+    },
+  });
+
+  const onSubmit = handleSubmit((values) => {
+    loginMutation.mutate(values);
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        void onSubmit(event);
+      }}
+      className="flex flex-col gap-3.5"
+      noValidate
+    >
+      <div>
+        <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-semibold text-t2">
+          Correo electrónico
+        </label>
+        <div className="relative">
+          <Mail className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-t3" />
+          <input
+            id="login-email"
+            type="email"
+            autoComplete="username"
+            placeholder="nombre@empresa.com"
+            {...register('email')}
+            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
+          />
+        </div>
+        {errors.email && <p className="mt-1 text-[11px] text-red-700">{errors.email.message}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="login-password" className="mb-1.5 block text-[11px] font-semibold text-t2">
+          Contraseña
+        </label>
+        <div className="relative">
+          <Lock className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-t3" />
+          <input
+            id="login-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            placeholder="••••••••"
+            {...register('password')}
+            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-10 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
+          />
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => {
+              setShowPassword((prev) => !prev);
+            }}
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            className="absolute top-2.5 right-2.5 rounded-ctrl p-1 text-t3 hover:bg-sub hover:text-t1"
+          >
+            {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+        {errors.password && (
+          <p className="mt-1 text-[11px] text-red-700">{errors.password.message}</p>
+        )}
+      </div>
+
+      {loginMutation.isError && (
+        <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[11px] text-t1">
+          {loginMutation.error instanceof ApiProblemError
+            ? loginMutation.error.detail
+            : 'No fue posible conectar con el servidor.'}
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={loginMutation.isPending}
+        className="mt-1 inline-flex h-10 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {loginMutation.isPending ? 'Verificando...' : 'Iniciar sesión'}
+      </button>
+    </form>
+  );
+}

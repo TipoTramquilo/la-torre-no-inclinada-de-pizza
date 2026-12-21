@@ -1,0 +1,50 @@
+import type { Either } from '@core/types';
+import type { ErrorData } from '@core/errors';
+import type { CarrierType, HaulageMilestone, HaulageStatus } from '@almacen/contracts';
+
+export interface HaulageRecord {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  containerSiglas: string;
+  carrierType: CarrierType;
+  carrierName: string;
+  truckPlate: string;
+  driverName: string;
+  agreedCostUsd: number;
+  status: HaulageStatus;
+  departedAt: Date | null;
+  loadedAt: Date | null;
+  returningAt: Date | null;
+  arrivedAtYardAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateHaulageRecord {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  carrierType: CarrierType;
+  carrierName: string;
+  truckPlate: string;
+  driverName: string;
+  agreedCostUsd: number;
+}
+
+export interface ListHaulagesFilter {
+  warehouseId?: string;
+  carrierType?: CarrierType;
+  status?: HaulageStatus;
+  search?: string;
+}
+
+export interface IHaulageRepository {
+  create(record: CreateHaulageRecord): Promise<Either<ErrorData, HaulageRecord>>;
+  findById(id: string): Promise<Either<ErrorData, HaulageRecord | undefined>>;
+  findAll(filter: ListHaulagesFilter): Promise<Either<ErrorData, HaulageRecord[]>>;
+  advanceMilestone(
+    haulageId: string,
+    milestone: HaulageMilestone,
+  ): Promise<Either<ErrorData, HaulageRecord>>;
+}

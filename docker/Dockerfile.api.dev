@@ -1,0 +1,26 @@
+# ============================================================
+#  ALMACEN AGD API - Dev Dockerfile (Hot reload + Swagger + Debug)
+# ============================================================
+
+FROM docker.io/library/node:26-alpine
+RUN npm install -g --allow-scripts=pnpm pnpm@12.3.4 \
+    && apk add --no-cache git libc6-compat tzdata
+WORKDIR /workspace
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY apps/api/package.json ./apps/api/
+RUN pnpm install --filter @almacen/api...
+
+COPY packages/contracts ./packages/contracts
+COPY apps/api ./apps/api
+RUN pnpm --filter @almacen/contracts build
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+ENV TZ=America/Caracas
+ENV SWAGGER_ENABLED=true
+
+EXPOSE 3000 9229
+CMD ["pnpm", "--filter", "@almacen/api", "start:dev"]

@@ -1,0 +1,3 @@
+export const CUSTOMS_CHANNEL_TOKENS = {
+  REPOSITORY: Symbol('CUSTOMS_CHANNEL_REPOSITORY'),
+} as const;

@@ -1,0 +1,104 @@
+# ==========================================
+# ACARREOS (RF-16 a RF-19)
+# ==========================================
+
+/api/haulages:
+  get:
+    summary: Listar acarreos con sus 4 hitos de traslado
+    operationId: listHaulages
+    tags: [Acarreos]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: carrierType
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/CarrierTypeEnum' }
+      - name: status
+        in: query
+        schema: { $ref: './openapi.yaml#/components/schemas/HaulageStatusEnum' }
+      - name: search
+        in: query
+        schema: { type: string }
+    responses:
+      '200':
+        description: Lista de acarreos
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/Haulage'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Programar acarreo en gandola propia o tercera (RF-16)
+    operationId: createHaulage
+    tags: [Acarreos]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateHaulageRequest'
+    responses:
+      '201':
+        description: Acarreo programado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Haulage'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/haulages/{haulageId}/milestone:
+  patch:
+    summary: Avanzar hito del acarreo (Salida, Carga, Regreso, Entrada a Patio — RF-17)
+    operationId: advanceHaulageMilestone
+    tags: [Acarreos]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: haulageId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/AdvanceHaulageMilestoneRequest'
+    responses:
+      '200':
+        description: Hito actualizado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/Haulage'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'

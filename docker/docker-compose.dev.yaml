@@ -1,0 +1,84 @@
+# ============================================================
+#  ALMACEN AGD - Compose de desarrollo (sin Redis)
+# ============================================================
+
+name: almacen-dev
+
+services:
+  api: &devapi
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api.dev
+    env_file: ../.env
+    container_name: almacen-dev-api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DOCUMENTS_STORAGE_PATH: /app/storage
+      DOLARAPI_BASE_URL: ${DOLARAPI_BASE_URL:-https://ve.dolarapi.com/v1/dolares/oficial}
+      DOLARAPI_TIMEOUT_MS: ${DOLARAPI_TIMEOUT_MS:-5000}
+    ports:
+      - '${APP_PORT:-3000}:3000'
+      - '9229:9229'
+    volumes:
+      - ..:/workspace:z
+      - /workspace/node_modules
+      - /workspace/apps/api/node_modules
+      - /workspace/packages/contracts/node_modules
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  worker:
+    <<: *devapi
+    container_name: almacen-dev-worker
+    command:
+      [
+        'sh',
+        '-c',
+        'until [ -f apps/api/dist/worker.js ]; do sleep 2; done && node apps/api/dist/worker.js',
+      ]
+    ports: []
+    healthcheck:
+      disable: true
+
+  postgres:
+    image: docker.io/library/postgres:19-alpine
+    shm_size: '128mb'
+    env_file: ../.env
+    container_name: almacen-dev-postgres
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  migrate:
+    container_name: almacen-dev-migrate
+    image: docker.io/library/postgres:19-alpine
+    env_file: ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+    volumes:
+      - ./migrate:/migrate:ro,z
+    entrypoint: ['sh', '/migrate/run.sh']
+    restart: 'no'
+
+volumes:
+  postgres_data:
