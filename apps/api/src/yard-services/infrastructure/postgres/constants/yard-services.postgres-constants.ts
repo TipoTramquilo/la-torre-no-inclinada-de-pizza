@@ -75,107 +75,6 @@ export const YARD_SERVICES_SQL = {
     ) signed_att ON TRUE
     WHERE s.id = $1
   `,
-  FIND_ALL_SHEETS_DESC: `
-    SELECT
-      s.id,
-      s.warehouse_id,
-      s.container_id,
-      c.siglas AS container_siglas,
-      s.catalog_service_id,
-      s.sheet_number,
-      s.service_name,
-      s.provider_type,
-      s.provider_name,
-      s.quantity,
-      s.unit_price_usd::float8 AS unit_price_usd,
-      s.status,
-      s.signed_by_seniat_at,
-      s.signed_by_agent_at,
-      s.signed_by_yard_at,
-      signed_att.id AS signed_attachment_id,
-      s.created_at,
-      s.updated_at
-    FROM service_sheets s
-    INNER JOIN containers c ON c.id = s.container_id
-    LEFT JOIN LATERAL (
-      SELECT a.id
-      FROM expediente_attachments a
-      WHERE a.expediente_id = c.expediente_id
-        AND a.file_name LIKE ('HojaFirmada-' || s.sheet_number || '-%')
-      ORDER BY a.created_at DESC
-      LIMIT 1
-    ) signed_att ON TRUE
-    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
-      AND ($2::text IS NULL OR s.status = $2)
-      AND (
-        $3::text IS NULL
-        OR s.sheet_number ILIKE '%' || $3 || '%'
-        OR c.siglas ILIKE '%' || $3 || '%'
-        OR s.service_name ILIKE '%' || $3 || '%'
-      )
-      AND ($4::uuid IS NULL OR s.id < $4)
-    ORDER BY s.id DESC
-    LIMIT $5
-  `,
-  FIND_ALL_SHEETS_ASC: `
-    SELECT
-      s.id,
-      s.warehouse_id,
-      s.container_id,
-      c.siglas AS container_siglas,
-      s.catalog_service_id,
-      s.sheet_number,
-      s.service_name,
-      s.provider_type,
-      s.provider_name,
-      s.quantity,
-      s.unit_price_usd::float8 AS unit_price_usd,
-      s.status,
-      s.signed_by_seniat_at,
-      s.signed_by_agent_at,
-      s.signed_by_yard_at,
-      signed_att.id AS signed_attachment_id,
-      s.created_at,
-      s.updated_at
-    FROM service_sheets s
-    INNER JOIN containers c ON c.id = s.container_id
-    LEFT JOIN LATERAL (
-      SELECT a.id
-      FROM expediente_attachments a
-      WHERE a.expediente_id = c.expediente_id
-        AND a.file_name LIKE ('HojaFirmada-' || s.sheet_number || '-%')
-      ORDER BY a.created_at DESC
-      LIMIT 1
-    ) signed_att ON TRUE
-    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
-      AND ($2::text IS NULL OR s.status = $2)
-      AND (
-        $3::text IS NULL
-        OR s.sheet_number ILIKE '%' || $3 || '%'
-        OR c.siglas ILIKE '%' || $3 || '%'
-        OR s.service_name ILIKE '%' || $3 || '%'
-      )
-      AND ($4::uuid IS NULL OR s.id > $4)
-    ORDER BY s.id ASC
-    LIMIT $5
-  `,
-  COUNT_SUMMARY: `
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE s.status <> 'SIGNED')::int AS pending,
-      COUNT(*) FILTER (WHERE s.status = 'SIGNED')::int AS signed,
-      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS total_usd
-    FROM service_sheets s
-    INNER JOIN containers c ON c.id = s.container_id
-    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
-      AND ($2::text IS NULL OR s.status = $2)
-      AND (
-        $3::text IS NULL
-        OR s.sheet_number ILIKE '%' || $3 || '%'
-        OR c.siglas ILIKE '%' || $3 || '%'
-        OR s.service_name ILIKE '%' || $3 || '%'
-      )
-  `,
   SIGN_SHEET: `
     UPDATE service_sheets
     SET
@@ -322,3 +221,136 @@ export const YARD_SERVICES_SQL = {
     ORDER BY provider_type ASC, name ASC
   `,
 } as const;
+
+export interface ServiceSheetsSqlFilter {
+  warehouseId?: string;
+  status?: string;
+  search?: string;
+  cursor?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+}
+
+function buildServiceSheetsWhere(
+  filter: ServiceSheetsSqlFilter,
+  includeCursor: boolean,
+): { whereClause: string; params: unknown[]; needsContainerJoin: boolean } {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  const needsContainerJoin = Boolean(filter.search);
+
+  if (filter.warehouseId) {
+    params.push(filter.warehouseId);
+    conditions.push(`s.warehouse_id = $${params.length}::uuid`);
+  }
+  if (filter.status) {
+    params.push(filter.status);
+    conditions.push(`s.status = $${params.length}`);
+  }
+  if (filter.search) {
+    params.push(`%${filter.search}%`);
+    const p = `$${params.length}`;
+    conditions.push(
+      `((s.sheet_number || ' ' || s.service_name) ILIKE ${p} OR c.siglas ILIKE ${p})`,
+    );
+  }
+  if (includeCursor && filter.cursor) {
+    params.push(filter.cursor);
+    const op = filter.sortOrder === 'asc' ? '>' : '<';
+    conditions.push(`s.id ${op} $${params.length}::uuid`);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+    needsContainerJoin,
+  };
+}
+
+export function buildFindAllServiceSheetsQuery(
+  filter: ServiceSheetsSqlFilter & { limit: number },
+): { sql: string; params: unknown[] } {
+  const dir = filter.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const { whereClause, params, needsContainerJoin } = buildServiceSheetsWhere(filter, true);
+  params.push(filter.limit);
+  const limitParam = `$${params.length}`;
+  const pageJoin = needsContainerJoin ? 'INNER JOIN containers c ON c.id = s.container_id' : '';
+
+  const sql = `
+    WITH page AS (
+      SELECT
+        s.id,
+        s.warehouse_id,
+        s.container_id,
+        s.catalog_service_id,
+        s.sheet_number,
+        s.service_name,
+        s.provider_type,
+        s.provider_name,
+        s.quantity,
+        s.unit_price_usd,
+        s.status,
+        s.signed_by_seniat_at,
+        s.signed_by_agent_at,
+        s.signed_by_yard_at,
+        s.created_at,
+        s.updated_at
+      FROM service_sheets s
+      ${pageJoin}
+      ${whereClause}
+      ORDER BY s.id ${dir}
+      LIMIT ${limitParam}
+    )
+    SELECT
+      p.id,
+      p.warehouse_id,
+      p.container_id,
+      c.siglas AS container_siglas,
+      p.catalog_service_id,
+      p.sheet_number,
+      p.service_name,
+      p.provider_type,
+      p.provider_name,
+      p.quantity,
+      p.unit_price_usd::float8 AS unit_price_usd,
+      p.status,
+      p.signed_by_seniat_at,
+      p.signed_by_agent_at,
+      p.signed_by_yard_at,
+      signed_att.id AS signed_attachment_id,
+      p.created_at,
+      p.updated_at
+    FROM page p
+    INNER JOIN containers c ON c.id = p.container_id
+    LEFT JOIN LATERAL (
+      SELECT a.id
+      FROM expediente_attachments a
+      WHERE a.expediente_id = c.expediente_id
+        AND a.file_name LIKE ('HojaFirmada-' || p.sheet_number || '-%')
+      ORDER BY a.created_at DESC
+      LIMIT 1
+    ) signed_att ON TRUE
+    ORDER BY p.id ${dir}
+  `;
+
+  return { sql, params };
+}
+
+export function buildCountServiceSheetsSummaryQuery(filter: ServiceSheetsSqlFilter): {
+  sql: string;
+  params: unknown[];
+} {
+  const { whereClause, params, needsContainerJoin } = buildServiceSheetsWhere(filter, false);
+  const joinClause = needsContainerJoin ? 'INNER JOIN containers c ON c.id = s.container_id' : '';
+  const sql = `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE s.status <> 'SIGNED')::int AS pending,
+      COUNT(*) FILTER (WHERE s.status = 'SIGNED')::int AS signed,
+      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS total_usd
+    FROM service_sheets s
+    ${joinClause}
+    ${whereClause}
+  `;
+  return { sql, params };
+}

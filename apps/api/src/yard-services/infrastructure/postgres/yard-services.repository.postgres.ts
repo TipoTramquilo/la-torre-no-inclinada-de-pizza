@@ -4,6 +4,7 @@ import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
 import type { ServiceProviderType, ServiceSheetStatus, SignatureRole } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
+import { ShortTtlCache } from '@core/infrastructure/cache/short-ttl-cache';
 import type {
   CreateSealingActRecord,
   CreateServiceSheetRecord,
@@ -16,7 +17,11 @@ import type {
   UpdateYardServiceCatalogRecord,
   YardServiceCatalogRecord,
 } from '../../application/ports/i-yard-services-repository.interface';
-import { YARD_SERVICES_SQL } from './constants/yard-services.postgres-constants';
+import {
+  buildCountServiceSheetsSummaryQuery,
+  buildFindAllServiceSheetsQuery,
+  YARD_SERVICES_SQL,
+} from './constants/yard-services.postgres-constants';
 
 interface ServiceSheetRow {
   id: string;
@@ -74,6 +79,13 @@ function mapSheetRow(row: ServiceSheetRow): ServiceSheetRecord {
 
 @Injectable()
 export class PostgresYardServicesRepository implements IYardServicesRepository {
+  private readonly summaryCache = new ShortTtlCache<{
+    total: number;
+    pending: number;
+    signed: number;
+    totalUsd: number;
+  }>();
+
   public constructor(
     private readonly db: PostgresClient,
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
@@ -96,6 +108,7 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           record.quantity,
           record.unitPriceUsd,
         ]);
+        this.summaryCache.clear();
         return mapSheetRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createServiceSheet')),
@@ -121,29 +134,24 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
       async () => {
         const limit = Math.min(Math.max(filter.limit ?? 20, 1), 100);
         const includeSummary = !filter.cursor;
-        const baseParams = [
-          filter.warehouseId ?? null,
-          filter.status ?? null,
-          filter.search ?? null,
-        ];
+        const summaryCacheKey =
+          includeSummary && !filter.status && !filter.search ? (filter.warehouseId ?? '') : null;
+        const cachedSummary =
+          summaryCacheKey !== null ? this.summaryCache.get(summaryCacheKey) : undefined;
 
-        const querySql =
-          filter.sortOrder === 'asc'
-            ? YARD_SERVICES_SQL.FIND_ALL_SHEETS_ASC
-            : YARD_SERVICES_SQL.FIND_ALL_SHEETS_DESC;
+        const rowsQuery = buildFindAllServiceSheetsQuery({ ...filter, limit: limit + 1 });
+        const summaryQuery =
+          includeSummary && !cachedSummary ? buildCountServiceSheetsSummaryQuery(filter) : null;
+
         const [pageRes, summaryRes] = await Promise.all([
-          this.db.query<ServiceSheetRow>(querySql, [
-            ...baseParams,
-            filter.cursor ?? null,
-            limit + 1,
-          ]),
-          includeSummary
+          this.db.query<ServiceSheetRow>(rowsQuery.sql, rowsQuery.params),
+          summaryQuery
             ? this.db.query<{
                 total: number;
                 pending: number;
                 signed: number;
                 total_usd: number;
-              }>(YARD_SERVICES_SQL.COUNT_SUMMARY, baseParams)
+              }>(summaryQuery.sql, summaryQuery.params)
             : Promise.resolve(null),
         ]);
 
@@ -152,22 +160,27 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
         const items = pageRows.map(mapSheetRow);
         const nextCursor = hasMore ? (items.at(-1)?.id ?? null) : null;
         const s = summaryRes?.rows[0];
+        const summary =
+          cachedSummary ??
+          (includeSummary
+            ? {
+                total: s?.total ?? 0,
+                pending: s?.pending ?? 0,
+                signed: s?.signed ?? 0,
+                totalUsd: s?.total_usd ?? 0,
+              }
+            : undefined);
+
+        if (summaryCacheKey !== null && summary && !cachedSummary) {
+          this.summaryCache.set(summaryCacheKey, summary);
+        }
 
         return {
           items,
           nextCursor,
           hasMore,
           limit,
-          ...(includeSummary
-            ? {
-                summary: {
-                  total: s?.total ?? 0,
-                  pending: s?.pending ?? 0,
-                  signed: s?.signed ?? 0,
-                  totalUsd: s?.total_usd ?? 0,
-                },
-              }
-            : {}),
+          ...(summary ? { summary } : {}),
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAllServiceSheets')),
@@ -184,6 +197,7 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           sheetId,
           role,
         ]);
+        this.summaryCache.clear();
         return mapSheetRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('signServiceSheet')),
