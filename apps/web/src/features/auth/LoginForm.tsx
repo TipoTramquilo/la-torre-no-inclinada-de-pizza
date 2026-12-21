@@ -100,7 +100,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           Correo electrónico
         </label>
         <div className="relative">
-          <Mail className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-t3" />
+          <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-t3" />
           <input
             id="login-email"
             type="email"
@@ -111,7 +111,9 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           />
         </div>
         {errors.email && (
-          <p className="mt-1 text-[0.6875rem] text-red-700">{errors.email.message}</p>
+          <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
+            {errors.email.message}
+          </p>
         )}
       </div>
 
@@ -123,7 +125,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           Contraseña
         </label>
         <div className="relative">
-          <Lock className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-t3" />
+          <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-t3" />
           <input
             id="login-password"
             type={showPassword ? 'text' : 'password'}
@@ -139,13 +141,15 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               setShowPassword((prev) => !prev);
             }}
             aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            className="absolute top-2.5 right-2.5 rounded-ctrl p-1 text-t3 hover:bg-sub hover:text-t1"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-ctrl p-1 text-t3 transition-colors hover:bg-sub hover:text-t1"
           >
             {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
         </div>
         {errors.password && (
-          <p className="mt-1 text-[0.6875rem] text-red-700">{errors.password.message}</p>
+          <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
+            {errors.password.message}
+          </p>
         )}
       </div>
 

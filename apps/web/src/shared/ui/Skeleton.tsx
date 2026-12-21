@@ -19,15 +19,15 @@ const COLUMN_WIDTHS = ['w-28', 'w-32', 'w-36', 'w-24', 'w-20', 'w-16', 'w-14'];
 
 export function TableSkeleton({ rows = 6, columns = 6 }: TableSkeletonProps) {
   return (
-    <div role="status" aria-label="Cargando datos" className="overflow-x-auto">
+    <div role="status" aria-label="Cargando datos" className="-mx-5 overflow-x-auto">
       <div className="flex flex-col divide-y divide-hairline">
-        <div className="flex items-center gap-4 px-2.5 py-2.5">
+        <div className="flex items-center gap-4 px-5 py-2.5">
           {Array.from({ length: columns }, (_, colIdx) => (
-            <Skeleton key={colIdx} className="h-3 flex-1 max-w-28" />
+            <Skeleton key={colIdx} className="h-3 max-w-28 flex-1" />
           ))}
         </div>
         {Array.from({ length: rows }, (_row, rowIdx) => (
-          <div key={rowIdx} className="flex items-center gap-4 px-2.5 py-3.5">
+          <div key={rowIdx} className="flex items-center gap-4 px-5 py-3.5">
             {Array.from({ length: columns }, (_col, colIdx) => (
               <div key={colIdx} className="flex flex-1 flex-col gap-1.5">
                 <Skeleton

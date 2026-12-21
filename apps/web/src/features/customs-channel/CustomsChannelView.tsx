@@ -380,7 +380,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                             setItemFilter('MATCHED_IN_YARD');
                             setSelectedBatchId(b.id);
                           }}
-                          className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[10.5px] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.65625rem] font-semibold text-t1 hover:bg-sub"
                         >
                           <ListChecks className="h-3 w-3" />
                           <span>Ver lista</span>
@@ -438,15 +438,15 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
         >
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
                   Lista de Trabajo · Posicionamiento {detail?.scheduledFor ?? ''}
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-[0.6875rem] text-muted">
                   Origen: {detail?.sourceFileName ?? 'Carga directa'} ·{' '}
                   {detail
                     ? `${formatInt(detail.matchedInYard)} en patio / ${formatInt(detail.notInYard)} no ubicados`
@@ -480,7 +480,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                     onClick={() => {
                       setItemFilter(key);
                     }}
-                    className={`rounded-chip border px-2.5 py-1 text-[11px] font-semibold ${
+                    className={`rounded-chip border px-2.5 py-1 text-[0.6875rem] font-semibold ${
                       itemFilter === key
                         ? 'border-t1 bg-act text-t1'
                         : 'border-border-strong bg-card text-t2 hover:bg-sub'
@@ -496,7 +496,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                   type="button"
                   disabled={!detail || filteredDetailItems.length === 0}
                   onClick={handleExportWorkListCsv}
-                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-3 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-3 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>CSV</span>
@@ -505,7 +505,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                   type="button"
                   disabled={!detail || filteredDetailItems.length === 0}
                   onClick={handlePrintWorkList}
-                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-40"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Imprimir Lista</span>
@@ -535,7 +535,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               ) : (
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] font-semibold text-muted">
                       <th className="px-3 py-2">#</th>
                       <th className="px-3 py-2">Siglas</th>
                       <th className="px-3 py-2">Resultado</th>
@@ -551,7 +551,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                         <td className="px-3 py-2 font-semibold text-t1">{item.siglas}</td>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded-chip px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`inline-flex rounded-chip px-2 py-0.5 text-[0.625rem] font-semibold ${
                               item.matchStatus === 'MATCHED_IN_YARD'
                                 ? 'bg-act text-t1'
                                 : 'bg-sub text-t2'

@@ -270,8 +270,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       <section className="rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -279,7 +279,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar siglas, placa, chofer o transportista..."
-                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -549,15 +549,15 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
         >
-          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
                   Reporte Diario de Acarreos (RF-18)
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-[0.6875rem] text-muted">
                   Traslados ejecutados en la jornada seleccionada (hora Venezuela).
                 </p>
               </div>
@@ -575,7 +575,10 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <label className="text-[11px] font-semibold text-t2" htmlFor="haulage-report-date">
+                <label
+                  className="text-[0.6875rem] font-semibold text-t2"
+                  htmlFor="haulage-report-date"
+                >
                   Fecha de jornada:
                 </label>
                 <input
@@ -617,7 +620,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                       ]),
                     );
                   }}
-                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-3 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-3 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>CSV</span>
@@ -661,7 +664,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                       ]),
                     });
                   }}
-                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-3 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-40"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Imprimir Reporte</span>
@@ -672,25 +675,25 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             {dailyReportQuery.data?.summary && (
               <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-2.5 text-xs sm:grid-cols-4">
                 <div>
-                  <span className="block text-[10px] text-muted">Total jornada</span>
+                  <span className="block text-[0.625rem] text-muted">Total jornada</span>
                   <strong className="text-t1 tabular-nums">
                     {formatInt(dailyReportQuery.data.summary.total)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-muted">Flota Propia</span>
+                  <span className="block text-[0.625rem] text-muted">Flota Propia</span>
                   <strong className="text-t1 tabular-nums">
                     {formatInt(dailyReportQuery.data.summary.own)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-muted">Terceros</span>
+                  <span className="block text-[0.625rem] text-muted">Terceros</span>
                   <strong className="text-t1 tabular-nums">
                     {formatInt(dailyReportQuery.data.summary.thirdParty)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-muted">Monto Terceros</span>
+                  <span className="block text-[0.625rem] text-muted">Monto Terceros</span>
                   <strong className="text-t1 tabular-nums">
                     {formatMoney(dailyReportQuery.data.summary.thirdPartyUsd, 'USD')}
                   </strong>
@@ -720,7 +723,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               ) : (
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] font-semibold text-muted">
                       <th className="px-3 py-2">Contenedor</th>
                       <th className="px-3 py-2">Flota / Transportista</th>
                       <th className="px-3 py-2">Placa / Chofer</th>
@@ -745,7 +748,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                           {formatMoney(h.agreedCostUsd, 'USD')}
                         </td>
                         <td className="px-3 py-2">
-                          <span className="inline-flex rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
+                          <span className="inline-flex rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
                             {HAULAGE_STATUS_LABELS[h.status]}
                           </span>
                         </td>
@@ -967,7 +970,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
 
             <div className="mb-3 flex flex-wrap items-end gap-2">
               <div>
-                <label className="mb-1 block text-[10px] font-semibold text-muted">Desde</label>
+                <label className="mb-1 block text-[0.625rem] font-semibold text-muted">Desde</label>
                 <input
                   type="date"
                   value={settlementFrom}
@@ -978,7 +981,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold text-muted">Hasta</label>
+                <label className="mb-1 block text-[0.625rem] font-semibold text-muted">Hasta</label>
                 <input
                   type="date"
                   value={settlementTo}
@@ -1006,25 +1009,25 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">
                   <div>
-                    <span className="block text-[10px] text-muted">Viajes Propios</span>
+                    <span className="block text-[0.625rem] text-muted">Viajes Propios</span>
                     <strong className="text-t1 tabular-nums">
                       {formatInt(settlementQuery.data.ownTotalTrips)}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Pago Choferes Propios</span>
+                    <span className="block text-[0.625rem] text-muted">Pago Choferes Propios</span>
                     <strong className="text-t1 tabular-nums">
                       {formatMoney(settlementQuery.data.ownTotalUsd, 'USD')}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Viajes Terceros</span>
+                    <span className="block text-[0.625rem] text-muted">Viajes Terceros</span>
                     <strong className="text-t1 tabular-nums">
                       {formatInt(settlementQuery.data.thirdPartyTotalTrips)}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Corte Semanal Terceros</span>
+                    <span className="block text-[0.625rem] text-muted">Corte Semanal Terceros</span>
                     <strong className="text-t1 tabular-nums">
                       {formatMoney(settlementQuery.data.thirdPartyTotalUsd, 'USD')}
                     </strong>
@@ -1038,7 +1041,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   <div className="overflow-x-auto rounded-ctrl border border-hairline">
                     <table className="w-full border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] text-muted">
                           <th className="px-3 py-2">Chofer</th>
                           <th className="px-3 py-2">Flota</th>
                           <th className="px-3 py-2 text-right">Acarreos</th>
@@ -1083,7 +1086,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   <div className="overflow-x-auto rounded-ctrl border border-hairline">
                     <table className="w-full border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] text-muted">
                           <th className="px-3 py-2">Transportista</th>
                           <th className="px-3 py-2 text-right">Acarreos</th>
                           <th className="px-3 py-2 text-right">Corte Semanal (USD)</th>

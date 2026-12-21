@@ -434,8 +434,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
       <section className="rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -444,7 +444,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   setCursorStack([]);
                 }}
                 placeholder="Buscar siglas, precinto o ubicación en patio..."
-                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -734,8 +734,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
       {/* Modal de Registro de Contenedor */}
       {showRegisterModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Registrar Contenedor</h3>
               <button
@@ -778,7 +778,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   ))}
                 </select>
                 {registerForm.formState.errors.expedienteId && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {registerForm.formState.errors.expedienteId.message}
                   </p>
                 )}
@@ -794,7 +794,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
                 />
                 {registerForm.formState.errors.siglas && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {registerForm.formState.errors.siglas.message}
                   </p>
                 )}
@@ -810,7 +810,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
                 />
                 {registerForm.formState.errors.merchandiseType && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {registerForm.formState.errors.merchandiseType.message}
                   </p>
                 )}
@@ -826,7 +826,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {registerForm.formState.errors.expectedSealCode && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {registerForm.formState.errors.expectedSealCode.message}
                   </p>
                 )}
@@ -865,8 +865,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
       {/* Modal táctil de Recepción en Patio */}
       {receivingContainer && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -903,7 +903,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-11 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {errors.observedSiglas && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {errors.observedSiglas.message}
                   </p>
                 )}
@@ -918,7 +918,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   className="h-11 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {errors.observedSealCode && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {errors.observedSealCode.message}
                   </p>
                 )}
@@ -971,9 +971,9 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
           role="dialog"
           aria-modal="true"
           aria-labelledby="channel-block-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
         >
-          <div className="flex w-full max-w-105 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+          <div className="flex w-full max-w-105 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-4.5 w-4.5 shrink-0 text-amber-700" />
@@ -1025,8 +1025,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
       {/* Modal de Cargos Acumulados previo al retiro (RF-07) */}
       {chargesContainer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -1123,8 +1123,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
       {/* Modal de Gestión integral del Contenedor (RF-04, RF-10, RF-11, RF-14, RF-15) */}
       {manageContainer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex max-h-[88vh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex max-h-[88vh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">

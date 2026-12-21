@@ -72,7 +72,7 @@ export function printListDocument(options: {
   <title>${escapeHtml(options.title)}</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #1c1917; margin: 28px; font-size: 12px; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #25221e; margin: 28px; font-size: 12px; }
     .bar { height: 4px; background: #1c1917; margin-bottom: 16px; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #d6d3d1; padding-bottom: 10px; margin-bottom: 14px; }
     .brand { font-size: 10px; font-weight: 700; color: #78716c; letter-spacing: 0.08em; }

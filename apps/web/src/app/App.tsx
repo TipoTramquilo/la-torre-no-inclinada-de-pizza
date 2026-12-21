@@ -399,7 +399,7 @@ export function App() {
                 onChange={(e) => {
                   setSelectedWarehouseId(e.target.value);
                 }}
-                className="h-9.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs font-semibold text-t1"
+                className="h-9.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
               >
                 <option value="">Todas las sedes</option>
                 {warehousesQuery.data.map((wh) => (
@@ -420,7 +420,7 @@ export function App() {
                     void navigate({ to: '/contenedores' });
                   }
                 }}
-                className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
+                className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
               >
                 {tabletMode ? (
                   <Monitor className="h-3.5 w-3.5" />
@@ -446,7 +446,7 @@ export function App() {
                 onClick={() => {
                   logoutMutation.mutate();
                 }}
-                className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
+                className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Salir</span>
@@ -455,7 +455,9 @@ export function App() {
           </div>
         </header>
 
-        <main className="flex flex-1 flex-col gap-2.5 p-2.5 px-4 pb-20">
+        <main
+          className={`flex flex-1 flex-col gap-2.5 p-2.5 px-4 ${tabletMode ? 'pb-20' : 'pb-6'}`}
+        >
           <AppShellContext.Provider value={shellContextValue}>
             <Suspense
               fallback={

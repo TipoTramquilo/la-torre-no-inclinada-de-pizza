@@ -168,7 +168,7 @@ export function TodayPositioningsPanel({
           <button
             type="button"
             onClick={onOpenPositioning}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
           >
             <TrafficCone className="h-3.5 w-3.5 text-t2" aria-hidden="true" />
             <span>Ir a Posicionamiento</span>
@@ -216,7 +216,7 @@ export function TodayPositioningsPanel({
           <button
             type="button"
             onClick={onOpenPositioning}
-            className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3.5 text-xs font-semibold text-card transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3.5 text-xs font-semibold text-card transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
           >
             <span>Cargar lista SENIAT</span>
           </button>
@@ -225,7 +225,7 @@ export function TodayPositioningsPanel({
         <div className="-mx-5 overflow-x-auto">
           <table className="table-bleed w-full text-xs">
             <thead>
-              <tr className="text-left text-[0.6875rem] font-medium text-muted">
+              <tr className="text-left text-[0.625rem] font-semibold text-muted">
                 <th className="py-2.5 pr-3 pl-5">Origen</th>
                 <th className="px-3 py-2.5 text-right">Solicitados</th>
                 <th className="px-3 py-2.5 text-right">En patio</th>

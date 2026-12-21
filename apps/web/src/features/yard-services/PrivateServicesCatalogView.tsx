@@ -289,8 +289,8 @@ export function PrivateServicesCatalogView({
             role={feedback.kind === 'error' ? 'alert' : 'status'}
             className={`mb-3 flex items-center justify-between gap-2 rounded-ctrl border px-3 py-2 text-xs font-medium ${
               feedback.kind === 'error'
-                ? 'border-red-300 bg-red-50 text-red-800'
-                : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'
             }`}
           >
             <span>{feedback.message}</span>
@@ -308,8 +308,8 @@ export function PrivateServicesCatalogView({
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -317,7 +317,7 @@ export function PrivateServicesCatalogView({
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar código, nombre o proveedor..."
-                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -355,7 +355,7 @@ export function PrivateServicesCatalogView({
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Nuevo servicio</span>
@@ -458,8 +458,8 @@ export function PrivateServicesCatalogView({
 
       {/* Modal Crear / Editar Servicio Privado */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="w-full max-w-lg rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="w-full max-w-lg rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-t1">
@@ -513,7 +513,7 @@ export function PrivateServicesCatalogView({
                     ))}
                   </select>
                   {form.formState.errors.warehouseId && (
-                    <p className="mt-1 text-[0.6875rem] text-red-700">
+                    <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.warehouseId.message}
                     </p>
                   )}
@@ -536,7 +536,7 @@ export function PrivateServicesCatalogView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 font-mono text-xs uppercase text-t1 focus:border-t1 focus:outline-none"
                   />
                   {form.formState.errors.code && (
-                    <p className="mt-1 text-[0.6875rem] text-red-700">
+                    <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.code.message}
                     </p>
                   )}
@@ -557,7 +557,7 @@ export function PrivateServicesCatalogView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
                   />
                   {form.formState.errors.name && (
-                    <p className="mt-1 text-[0.6875rem] text-red-700">
+                    <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.name.message}
                     </p>
                   )}
@@ -613,7 +613,7 @@ export function PrivateServicesCatalogView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
                   />
                   {form.formState.errors.defaultProviderName && (
-                    <p className="mt-1 text-[0.6875rem] text-red-700">
+                    <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.defaultProviderName.message}
                     </p>
                   )}
@@ -635,7 +635,7 @@ export function PrivateServicesCatalogView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs tabular-nums text-t1 focus:border-t1 focus:outline-none"
                   />
                   {form.formState.errors.priceUsd && (
-                    <p className="mt-1 text-[0.6875rem] text-red-700">
+                    <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {form.formState.errors.priceUsd.message}
                     </p>
                   )}
@@ -654,7 +654,10 @@ export function PrivateServicesCatalogView({
               )}
 
               {saveMutation.isError && (
-                <p role="alert" className="rounded-ctrl bg-red-50 px-3 py-2 text-xs text-red-800">
+                <p
+                  role="alert"
+                  className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                >
                   {saveMutation.error instanceof ApiProblemError
                     ? saveMutation.error.detail
                     : 'No se pudo guardar el servicio.'}

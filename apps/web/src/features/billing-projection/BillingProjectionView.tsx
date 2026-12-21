@@ -298,8 +298,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
       <section className="rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -308,7 +308,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, siglas o referencia de pago..."
-                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -350,7 +350,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               onClick={() => {
                 setTariffsOpen(true);
               }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
             >
               <Tags className="h-3.5 w-3.5" />
               <span>Tarifario (Bs/USD)</span>
@@ -360,7 +360,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               onClick={() => {
                 setBalanceOpen(true);
               }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
             >
               <BarChart3 className="h-3.5 w-3.5" />
               <span>Balance Proyectado</span>
@@ -370,7 +370,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               onClick={() => {
                 setGenerateOpen(true);
               }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Generar Preliquidación</span>
@@ -561,8 +561,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Generar Preliquidación */}
       {generateOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">Generar Preliquidación</h3>
@@ -741,8 +741,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Registrar Pago */}
       {settling && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -813,8 +813,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Anular Preliquidación (RF-26) */}
       {cancelling && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">
                 Anular Preliquidación · {cancelling.correlative}
@@ -871,8 +871,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Tarifario Bs / USD (RF-26) */}
       {tariffsOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -950,7 +950,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               ) : (
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] text-muted">
                       <th className="px-3 py-2">Código</th>
                       <th className="px-3 py-2">Concepto</th>
                       <th className="px-3 py-2 text-right">Precio USD</th>
@@ -963,7 +963,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                       const draftPrice = editingPrices[t.id] ?? String(t.priceUsd);
                       return (
                         <tr key={t.id} className="border-b border-hairline last:border-b-0">
-                          <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
+                          <td className="px-3 py-2 font-mono text-[0.6875rem] font-semibold text-t1">
                             {t.code}
                           </td>
                           <td className="px-3 py-2 text-t1">{t.name}</td>
@@ -993,7 +993,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                                     priceUsd: Number(draftPrice) || 0,
                                   });
                                 }}
-                                className="h-7 rounded-ctrl border border-t1 bg-t1 px-2 text-[11px] font-semibold text-card disabled:opacity-50"
+                                className="h-7 rounded-ctrl border border-t1 bg-t1 px-2 text-[0.6875rem] font-semibold text-card disabled:opacity-50"
                               >
                                 Guardar
                               </button>
@@ -1003,7 +1003,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                                 onClick={() => {
                                   updateTariffMutation.mutate({ id: t.id, isActive: !t.isActive });
                                 }}
-                                className="h-7 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t2 hover:bg-sub"
+                                className="h-7 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t2 hover:bg-sub"
                               >
                                 {t.isActive ? 'Desactivar' : 'Activar'}
                               </button>
@@ -1022,8 +1022,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Balance Proyectado desglosado (RF-26) */}
       {balanceOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex max-h-[88vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex max-h-[88vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -1061,11 +1061,13 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">
                   <div>
-                    <span className="block text-[10px] text-muted">Ingresos Esperados (USD)</span>
+                    <span className="block text-[0.625rem] text-muted">
+                      Ingresos Esperados (USD)
+                    </span>
                     <strong className="text-t1 tabular-nums">
                       {formatMoney(projectedBalanceQuery.data.projectedRevenueUsd, 'USD')}
                     </strong>
-                    <span className="block text-[10px] text-muted">
+                    <span className="block text-[0.625rem] text-muted">
                       Tránsito/Patio:{' '}
                       {formatMoney(
                         projectedBalanceQuery.data.estimatedTransitAndYardRevenueUsd,
@@ -1074,22 +1076,24 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Egresos Terceros (USD)</span>
+                    <span className="block text-[0.625rem] text-muted">Egresos Terceros (USD)</span>
                     <strong className="text-t1 tabular-nums">
                       {formatMoney(projectedBalanceQuery.data.projectedExpenseUsd, 'USD')}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Utilidad Estimada (USD)</span>
+                    <span className="block text-[0.625rem] text-muted">
+                      Utilidad Estimada (USD)
+                    </span>
                     <strong className="text-t1 tabular-nums">
                       {formatMoney(projectedBalanceQuery.data.projectedNetUsd, 'USD')}
                     </strong>
-                    <span className="block text-[10px] text-muted">
+                    <span className="block text-[0.625rem] text-muted">
                       {formatMoney(projectedBalanceQuery.data.projectedNetVes, 'VES')}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-muted">Base Operativa</span>
+                    <span className="block text-[0.625rem] text-muted">Base Operativa</span>
                     <strong className="text-t1 tabular-nums">
                       {formatInt(projectedBalanceQuery.data.inTransitContainers)} trán. ·{' '}
                       {formatInt(projectedBalanceQuery.data.inYardContainers)} patio ·{' '}
@@ -1119,7 +1123,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                     <div className="overflow-x-auto rounded-ctrl border border-hairline">
                       <table className="w-full border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                          <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] text-muted">
                             <th className="px-3 py-2">Concepto</th>
                             <th className="px-3 py-2 text-right">Contenedores</th>
                             <th className="px-3 py-2 text-right">Ingresos USD</th>

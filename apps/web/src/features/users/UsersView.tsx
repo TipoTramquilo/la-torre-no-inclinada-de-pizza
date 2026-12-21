@@ -150,8 +150,8 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
       <section className="rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -159,7 +159,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar nombre o correo..."
-                className="h-8 min-w-60 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -169,7 +169,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               onChange={(e) => {
                 setRoleFilter(e.target.value as UserRole | 'ALL');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
             >
               <option value="ALL">Todos los roles</option>
               {USER_ROLES.map((r) => (
@@ -185,7 +185,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
             onClick={() => {
               setModalOpen(true);
             }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Nuevo Usuario</span>
@@ -247,8 +247,8 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       {/* Modal Nuevo Usuario */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Crear Usuario</h3>
               <button
@@ -281,7 +281,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.fullName && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {form.formState.errors.fullName.message}
                   </p>
                 )}
@@ -298,7 +298,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.email && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {form.formState.errors.email.message}
                   </p>
                 )}
@@ -315,7 +315,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
                 />
                 {form.formState.errors.password && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {form.formState.errors.password.message}
                   </p>
                 )}

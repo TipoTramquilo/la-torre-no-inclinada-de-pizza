@@ -13,7 +13,7 @@
   --border: #b5ada0;
   --t1: #25221e;
   --t2: #585249;
-  --t3: #8b8377;
+  --t3: #6e675c;
   --t4: #beb6aa;
   --muted: #716a60;
   --r-shell: 12px;
@@ -65,9 +65,20 @@ body {
   font-family: var(--font-sans);
   background: var(--bg-canvas);
   color: var(--t1);
+  caret-color: var(--t1);
+  text-underline-offset: 2px;
   min-height: 100vh;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--t1);
+  outline-offset: 2px;
 }
 
 /* Escala proporcional en viewports anchos (100% o menos en pantallas >= 1800px) sin afectar zooms > 100% */

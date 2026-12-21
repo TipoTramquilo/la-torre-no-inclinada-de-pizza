@@ -390,8 +390,8 @@ export function ExpedientesView({
       <section className="rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
@@ -400,7 +400,7 @@ export function ExpedientesView({
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, BL, buque o consignatario..."
-                className="h-8 min-w-65 rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
               />
             </div>
 
@@ -588,8 +588,8 @@ export function ExpedientesView({
 
       {/* Modal Nuevo Expediente estilo prototipo */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-t1 bg-card p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+          <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Abrir Nuevo Expediente</h3>
               <button
@@ -620,7 +620,9 @@ export function ExpedientesView({
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.masterBl && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">{errors.masterBl.message}</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
+                    {errors.masterBl.message}
+                  </p>
                 )}
               </div>
 
@@ -633,7 +635,7 @@ export function ExpedientesView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                   />
                   {errors.vesselName && (
-                    <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {errors.vesselName.message}
                     </p>
                   )}
@@ -646,7 +648,7 @@ export function ExpedientesView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                   />
                   {errors.voyageNumber && (
-                    <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {errors.voyageNumber.message}
                     </p>
                   )}
@@ -661,7 +663,7 @@ export function ExpedientesView({
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.shippingLine && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {errors.shippingLine.message}
                   </p>
                 )}
@@ -723,7 +725,7 @@ export function ExpedientesView({
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
                 {errors.consigneeName && (
-                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                     {errors.consigneeName.message}
                   </p>
                 )}
@@ -762,13 +764,13 @@ export function ExpedientesView({
       {/* Modal Detalle de Expediente */}
       {selectedExpedienteId && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
           onClick={() => {
             setSelectedExpedienteId(null);
           }}
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-160 flex-col gap-4 overflow-y-auto rounded-card border border-t1 bg-card p-5"
+            className="flex max-h-[85vh] w-full max-w-160 flex-col gap-4 overflow-y-auto rounded-card border border-border-strong bg-card p-5 shadow-lg"
             onClick={(e) => {
               e.stopPropagation();
             }}
@@ -1018,15 +1020,15 @@ export function ExpedientesView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
         >
-          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
                   Solicitud Consolidada de Servicios · SENIAT (RF-02)
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-[0.6875rem] text-muted">
                   Selecciona un buque y viaje para generar el listado consolidado de contenedores.
                 </p>
               </div>
@@ -1054,7 +1056,7 @@ export function ExpedientesView({
               <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                    <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] font-semibold text-muted">
                       <th className="px-3 py-2">Buque</th>
                       <th className="px-3 py-2">Viaje</th>
                       <th className="px-3 py-2">Naviera</th>
@@ -1084,7 +1086,7 @@ export function ExpedientesView({
                             onClick={() => {
                               setSelectedVesselGroup(g);
                             }}
-                            className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[10.5px] font-semibold text-card hover:opacity-90"
+                            className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.65625rem] font-semibold text-card hover:opacity-90"
                           >
                             <span>Generar listado</span>
                           </button>
@@ -1108,7 +1110,7 @@ export function ExpedientesView({
                       onClick={() => {
                         setSelectedVesselGroup(null);
                       }}
-                      className="h-7 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub"
+                      className="h-7 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
                     >
                       Cambiar buque
                     </button>
@@ -1139,7 +1141,7 @@ export function ExpedientesView({
                           ]),
                         );
                       }}
-                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>CSV</span>
@@ -1182,7 +1184,7 @@ export function ExpedientesView({
                           ]),
                         });
                       }}
-                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[11px] font-semibold text-card hover:opacity-90 disabled:opacity-40"
+                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-40"
                     >
                       <Printer className="h-3.5 w-3.5" />
                       <span>Imprimir Solicitud</span>
@@ -1198,7 +1200,7 @@ export function ExpedientesView({
                   ) : (
                     <table className="w-full border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] font-semibold text-muted">
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[0.625rem] font-semibold text-muted">
                           <th className="px-3 py-2">Expediente / MBL</th>
                           <th className="px-3 py-2">Consignatario</th>
                           <th className="px-3 py-2">Contenedor</th>
@@ -1214,7 +1216,7 @@ export function ExpedientesView({
                           >
                             <td className="px-3 py-2">
                               <span className="block font-semibold text-t1">{r.correlative}</span>
-                              <span className="text-[10px] text-muted">{r.masterBl}</span>
+                              <span className="text-[0.625rem] text-muted">{r.masterBl}</span>
                             </td>
                             <td className="px-3 py-2 text-t2">{r.consigneeName}</td>
                             <td className="px-3 py-2 font-semibold text-t1">{r.siglas ?? '—'}</td>
