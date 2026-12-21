@@ -102,6 +102,7 @@ export function YardServicesView({
   const [sealReason, setSealReason] = useState('Reconocimiento aduanero');
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [draggingSheetId, setDraggingSheetId] = useState<string | null>(null);
 
   const containersQuery = useQuery({
     queryKey: ['containers', 'selector'],
@@ -807,9 +808,14 @@ export function YardServicesView({
                           }}
                           onDragOver={(e) => {
                             e.preventDefault();
+                            if (!uploadSignedMutation.isPending) setDraggingSheetId(sheet.id);
+                          }}
+                          onDragLeave={() => {
+                            setDraggingSheetId((cur) => (cur === sheet.id ? null : cur));
                           }}
                           onDrop={(e) => {
                             e.preventDefault();
+                            setDraggingSheetId(null);
                             if (uploadSignedMutation.isPending) return;
                             const file = e.dataTransfer.files[0];
                             if (file) {
@@ -821,13 +827,19 @@ export function YardServicesView({
                               ? 'Arrastra o haz clic para reemplazar la copia firmada (PDF, JPG o PNG)'
                               : 'Arrastra o haz clic para subir copia firmada (PDF, JPG o PNG)'
                           }
-                          className="inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50 2xl:w-[6.5rem]"
+                          className={`inline-flex h-8 w-[6.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-ctrl border px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-t1 transition-colors disabled:cursor-not-allowed disabled:opacity-50 2xl:w-[6.5rem] ${
+                            draggingSheetId === sheet.id
+                              ? 'border-dashed border-t1 bg-sub'
+                              : 'border-border-strong bg-card hover:bg-sub'
+                          }`}
                         >
                           {uploadSignedMutation.isPending &&
                           uploadSignedMutation.variables?.sheet.id === sheet.id ? (
                             <TextShimmerWave className="font-mono text-[0.65625rem]" duration={1}>
                               Subiendo...
                             </TextShimmerWave>
+                          ) : draggingSheetId === sheet.id ? (
+                            <span>Soltar aquí</span>
                           ) : (
                             <>
                               <Upload className="h-3.5 w-3.5 shrink-0" />
