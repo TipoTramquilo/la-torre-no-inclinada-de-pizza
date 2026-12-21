@@ -21,6 +21,7 @@ import type {
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
+import { DatePicker } from '@/shared/ui/DatePicker';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
@@ -256,13 +257,11 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                 Fecha de posicionamiento
               </label>
-              <input
-                type="date"
+              <DatePicker
+                aria-label="Fecha de posicionamiento"
                 value={scheduledFor}
-                onChange={(e) => {
-                  setScheduledFor(e.target.value);
-                }}
-                className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                onChange={setScheduledFor}
+                className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 hover:bg-sub/60"
               />
             </div>
 
