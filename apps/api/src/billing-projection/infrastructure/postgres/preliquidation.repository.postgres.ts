@@ -10,6 +10,7 @@ import type {
   IPreliquidationRepository,
   ListPreliquidationsFilter,
   PreliquidationRecord,
+  PreliquidationsPageRecord,
   ProjectedBalanceSummary,
   TariffRateRecord,
 } from '../../application/ports/i-preliquidation-repository.interface';
@@ -69,7 +70,9 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     private readonly pgErrorMapper: IInfrastructureErrorMapper<unknown, IDatabaseErrorContext>,
   ) {}
 
-  public create(record: CreatePreliquidationRecord): Promise<Either<ErrorData, PreliquidationRecord>> {
+  public create(
+    record: CreatePreliquidationRecord,
+  ): Promise<Either<ErrorData, PreliquidationRecord>> {
     return Either.tryCatchAsync(
       async () => {
         const res = await this.db.query<PreliquidationRow>(PRELIQUIDATION_SQL.INSERT, [
@@ -104,16 +107,53 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
 
   public findAll(
     filter: ListPreliquidationsFilter,
-  ): Promise<Either<ErrorData, PreliquidationRecord[]>> {
+  ): Promise<Either<ErrorData, PreliquidationsPageRecord>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<PreliquidationRow>(PRELIQUIDATION_SQL.FIND_ALL, [
+        const limit = Math.min(Math.max(filter.limit, 1), 100);
+        const rowsPromise = this.db.query<PreliquidationRow>(PRELIQUIDATION_SQL.FIND_ALL, [
           filter.warehouseId ?? null,
           filter.customsAgentId ?? null,
           filter.status ?? null,
           filter.search ?? null,
+          filter.cursor ?? null,
+          limit + 1,
         ]);
-        return res.rows.map(mapRow);
+
+        const summaryPromise = filter.cursor
+          ? Promise.resolve(null)
+          : this.db.query<{
+              total: number;
+              issued: number;
+              settled: number;
+              total_usd: number;
+            }>(PRELIQUIDATION_SQL.COUNT_SUMMARY, [
+              filter.warehouseId ?? null,
+              filter.customsAgentId ?? null,
+              filter.status ?? null,
+              filter.search ?? null,
+            ]);
+
+        const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
+        const hasMore = rowsRes.rows.length > limit;
+        const pageRows = hasMore ? rowsRes.rows.slice(0, limit) : rowsRes.rows;
+        const items = pageRows.map(mapRow);
+        const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+        const s = summaryRes?.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary: summaryRes
+            ? {
+                total: s?.total ?? 0,
+                issued: s?.issued ?? 0,
+                settled: s?.settled ?? 0,
+                totalUsd: s?.total_usd ?? 0,
+              }
+            : null,
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
     );

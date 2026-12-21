@@ -87,11 +87,34 @@ export const CONTAINER_SQL = {
       AND ($4::text IS NULL OR c.status = $4)
       AND (
         $5::text IS NULL
-        OR c.siglas ILIKE '%' || $5 || '%'
-        OR c.expected_seal_code ILIKE '%' || $5 || '%'
-        OR COALESCE(c.yard_slot, '') ILIKE '%' || $5 || '%'
+        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $5 || '%'
       )
-    ORDER BY c.created_at DESC
+      AND ($6::uuid IS NULL OR c.id < $6)
+    ORDER BY c.id DESC
+    LIMIT $7
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE c.status IN ('IN_YARD', 'IN_INSPECTION'))::int AS in_yard,
+      COUNT(*) FILTER (
+        WHERE c.received_at IS NOT NULL
+          AND c.status IN ('IN_YARD', 'IN_INSPECTION')
+          AND c.received_at <= NOW() - INTERVAL '21 days'
+      )::int AS over_free_days,
+      COUNT(*) FILTER (
+        WHERE EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id)
+      )::int AS with_discrepancy
+    FROM containers c
+    INNER JOIN expedientes e ON e.id = c.expediente_id
+    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR c.expediente_id = $2)
+      AND ($3::uuid IS NULL OR e.customs_agent_id = $3)
+      AND ($4::text IS NULL OR c.status = $4)
+      AND (
+        $5::text IS NULL
+        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $5 || '%'
+      )
   `,
   UPDATE_RECEIVE_IN_YARD: `
     UPDATE containers

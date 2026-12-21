@@ -68,36 +68,58 @@ export const EXPEDIENTE_SQL = {
     GROUP BY e.id
   `,
   FIND_ALL: `
+    WITH page AS (
+      SELECT
+        e.id,
+        e.warehouse_id,
+        e.correlative,
+        e.master_bl,
+        e.vessel_name,
+        e.voyage_number,
+        e.shipping_line,
+        e.entry_modality,
+        e.cargo_type,
+        e.customs_agent_id,
+        e.consignee_name,
+        e.seniat_request_number,
+        e.status,
+        e.created_at,
+        e.updated_at
+      FROM expedientes e
+      WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
+        AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
+        AND ($3::text IS NULL OR e.status = $3)
+        AND (
+          $4::text IS NULL
+          OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
+        )
+        AND ($5::uuid IS NULL OR e.id < $5)
+      ORDER BY e.id DESC
+      LIMIT $6
+    )
     SELECT
-      e.id,
-      e.warehouse_id,
-      e.correlative,
-      e.master_bl,
-      e.vessel_name,
-      e.voyage_number,
-      e.shipping_line,
-      e.entry_modality,
-      e.cargo_type,
-      e.customs_agent_id,
-      e.consignee_name,
-      e.seniat_request_number,
-      e.status,
+      p.id,
+      p.warehouse_id,
+      p.correlative,
+      p.master_bl,
+      p.vessel_name,
+      p.voyage_number,
+      p.shipping_line,
+      p.entry_modality,
+      p.cargo_type,
+      p.customs_agent_id,
+      p.consignee_name,
+      p.seniat_request_number,
+      p.status,
       COUNT(h.id)::int AS house_bls_count,
-      e.created_at,
-      e.updated_at
-    FROM expedientes e
-    LEFT JOIN expediente_house_bls h ON h.expediente_id = e.id
-    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
-      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
-      AND ($3::text IS NULL OR e.status = $3)
-      AND (
-        $4::text IS NULL
-        OR (e.correlative || ' ' || e.master_bl || ' ' || e.consignee_name || ' ' || e.vessel_name) ILIKE '%' || $4 || '%'
-      )
-      AND ($5::uuid IS NULL OR e.id < $5)
-    GROUP BY e.id
-    ORDER BY e.id DESC
-    LIMIT $6
+      p.created_at,
+      p.updated_at
+    FROM page p
+    LEFT JOIN expediente_house_bls h ON h.expediente_id = p.id
+    GROUP BY p.id, p.warehouse_id, p.correlative, p.master_bl, p.vessel_name, p.voyage_number,
+             p.shipping_line, p.entry_modality, p.cargo_type, p.customs_agent_id, p.consignee_name,
+             p.seniat_request_number, p.status, p.created_at, p.updated_at
+    ORDER BY p.id DESC
   `,
   COUNT_SUMMARY: `
     SELECT

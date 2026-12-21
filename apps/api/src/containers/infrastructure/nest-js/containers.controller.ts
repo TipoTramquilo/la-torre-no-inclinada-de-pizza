@@ -26,6 +26,7 @@ import { IssueExitPassCommand } from '../../application/commands/issue-exit-pass
 import { ReassignContainerCommand } from '../../application/commands/reassign-container/reassign-container.command';
 import { ListContainersQuery } from '../../application/queries/list-containers/list-containers.query';
 import { z } from 'zod';
+import type { ContainersPageContract } from '@almacen/contracts';
 import type {
   ContainerReadModel,
   IssueExitPassResponse,
@@ -65,13 +66,15 @@ export class ContainersController {
   @Get()
   public list(
     @ZodQuery(GetContainersSchema) query: GetContainersDTO,
-  ): Promise<Either<ErrorData, ContainerReadModel[]>> {
-    return this.queryBus.execute<ListContainersQuery, ContainerReadModel[]>(
+  ): Promise<Either<ErrorData, ContainersPageContract>> {
+    return this.queryBus.execute<ListContainersQuery, ContainersPageContract>(
       new ListContainersQuery({
         warehouseId: query.warehouseId,
         expedienteId: query.expedienteId,
         status: query.status,
         search: query.search,
+        cursor: query.cursor,
+        limit: query.limit,
       }),
     );
   }

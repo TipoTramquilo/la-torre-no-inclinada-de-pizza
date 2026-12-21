@@ -24,11 +24,14 @@ import { CreateTariffRateCommand } from '../../application/commands/create-tarif
 import { ListPreliquidationsQuery } from '../../application/queries/list-preliquidations/list-preliquidations.query';
 import { ListTariffRatesQuery } from '../../application/queries/list-tariff-rates/list-tariff-rates.query';
 import { GetProjectedBalanceQuery } from '../../application/queries/get-projected-balance/get-projected-balance.query';
-import type { ProjectedBalanceContract, TariffRateContract } from '@almacen/contracts';
+import type {
+  PreliquidationsPageContract,
+  ProjectedBalanceContract,
+  TariffRateContract,
+} from '@almacen/contracts';
 import { z } from 'zod';
 import type {
   GeneratePreliquidationResponse,
-  PreliquidationReadModel,
   SettlePreliquidationResponse,
 } from '../../application/dtos/queries/preliquidation.read-model.dto';
 import {
@@ -55,12 +58,14 @@ export class BillingProjectionController {
   @Get()
   public list(
     @ZodQuery(GetPreliquidationsSchema) query: GetPreliquidationsDTO,
-  ): Promise<Either<ErrorData, PreliquidationReadModel[]>> {
-    return this.queryBus.execute<ListPreliquidationsQuery, PreliquidationReadModel[]>(
+  ): Promise<Either<ErrorData, PreliquidationsPageContract>> {
+    return this.queryBus.execute<ListPreliquidationsQuery, PreliquidationsPageContract>(
       new ListPreliquidationsQuery({
         warehouseId: query.warehouseId,
         status: query.status,
         search: query.search,
+        cursor: query.cursor,
+        limit: query.limit,
       }),
     );
   }

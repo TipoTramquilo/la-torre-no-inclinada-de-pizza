@@ -39,14 +39,11 @@ export type {
   ContainerSize,
   ReceiptDiscrepancyContract,
   ContainerContract,
+  ContainersPageSummaryContract,
+  ContainersPageContract,
 } from './containers.js';
 export { CARRIER_TYPES, HAULAGE_STATUSES, HAULAGE_MILESTONES } from './haulages.js';
-export type {
-  CarrierType,
-  HaulageStatus,
-  HaulageMilestone,
-  HaulageContract,
-} from './haulages.js';
+export type { CarrierType, HaulageStatus, HaulageMilestone, HaulageContract } from './haulages.js';
 export {
   SERVICE_PROVIDER_TYPES,
   SERVICE_SHEET_STATUSES,
@@ -63,6 +60,8 @@ export { PRELIQUIDATION_STATUSES } from './billing-projection.js';
 export type {
   PreliquidationStatus,
   PreliquidationContract,
+  PreliquidationsPageSummaryContract,
+  PreliquidationsPageContract,
   TariffRateContract,
   ProjectedBalanceContract,
 } from './billing-projection.js';

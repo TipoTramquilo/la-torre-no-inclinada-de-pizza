@@ -37,3 +37,17 @@ export interface ContainerContract {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ContainersPageSummaryContract {
+  total: number;
+  inYard: number;
+  overFreeDays: number;
+  withDiscrepancy: number;
+}
+
+export interface ContainersPageContract {
+  items: ContainerContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: ContainersPageSummaryContract | null;
+}

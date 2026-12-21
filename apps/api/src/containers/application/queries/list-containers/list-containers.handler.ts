@@ -7,18 +7,17 @@ import { Log } from '@core/application/aspects/log/log.decorator';
 import { RequestContext } from '@core/infrastructure/context/request-context';
 import { CONTAINERS_TOKENS } from '../../dependency-tokens/containers.tokens';
 import type { IContainerRepository } from '../../ports/i-container-repository.interface';
-import {
-  toContainerReadModel,
-  type ContainerReadModel,
-} from '../../dtos/queries/container.read-model.dto';
+import type { ContainersPageContract } from '@almacen/contracts';
+import { toContainerReadModel } from '../../dtos/queries/container.read-model.dto';
 import { ListContainersQuery } from './list-containers.query';
 
 @Injectable()
 @Log()
 @QueryHandler(ListContainersQuery)
-export class ListContainersHandler
-  implements IQueryHandler<ListContainersQuery, ContainerReadModel[]>
-{
+export class ListContainersHandler implements IQueryHandler<
+  ListContainersQuery,
+  ContainersPageContract
+> {
   public constructor(
     @Inject(CONTAINERS_TOKENS.REPOSITORY)
     private readonly containerRepository: IContainerRepository,
@@ -26,10 +25,16 @@ export class ListContainersHandler
 
   public async execute(
     query: ListContainersQuery,
-  ): Promise<Either<ErrorData, ContainerReadModel[]>> {
+  ): Promise<Either<ErrorData, ContainersPageContract>> {
     const actor = RequestContext.get()?.actor;
     const isCustomsAgent = actor?.role === 'CUSTOMS_AGENT';
-    const warehouseId = query.warehouseId ?? actor?.warehouseId;
+    const isGlobalWarehouseRole =
+      actor?.role === 'ADMINISTRATION' ||
+      actor?.role === 'MANAGEMENT' ||
+      actor?.role === 'EXECUTIVE';
+    const warehouseId = isGlobalWarehouseRole
+      ? (query.warehouseId ?? actor?.warehouseId)
+      : (actor?.warehouseId ?? query.warehouseId);
 
     const loaded = await this.containerRepository.findAll({
       warehouseId,
@@ -37,9 +42,17 @@ export class ListContainersHandler
       customsAgentId: isCustomsAgent ? actor.id : undefined,
       status: query.status,
       search: query.search,
+      cursor: query.cursor,
+      limit: query.limit,
     });
 
     if (loaded.isLeft()) return Either.left(loaded.getLeft());
-    return Either.right(loaded.getRight().map(toContainerReadModel));
+    const page = loaded.getRight();
+    return Either.right({
+      items: page.items.map(toContainerReadModel),
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+      summary: page.summary,
+    });
   }
 }

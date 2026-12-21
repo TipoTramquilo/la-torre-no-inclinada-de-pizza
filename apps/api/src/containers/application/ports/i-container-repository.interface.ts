@@ -53,12 +53,26 @@ export interface ListContainersFilter {
   customsAgentId?: string;
   status?: ContainerStatus;
   search?: string;
+  cursor?: string;
+  limit: number;
+}
+
+export interface ContainersPageRecord {
+  items: ContainerRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: {
+    total: number;
+    inYard: number;
+    overFreeDays: number;
+    withDiscrepancy: number;
+  } | null;
 }
 
 export interface IContainerRepository {
   create(record: CreateContainerRecord): Promise<Either<ErrorData, ContainerRecord>>;
   findById(id: string): Promise<Either<ErrorData, ContainerRecord | undefined>>;
-  findAll(filter: ListContainersFilter): Promise<Either<ErrorData, ContainerRecord[]>>;
+  findAll(filter: ListContainersFilter): Promise<Either<ErrorData, ContainersPageRecord>>;
   receiveInYard(input: ReceiveContainerInput): Promise<Either<ErrorData, ContainerRecord>>;
   registerSiduneaRelocation(
     containerId: string,

@@ -389,6 +389,38 @@ CREATE INDEX IF NOT EXISTS idx_expedientes_search_trgm
     (correlative || ' ' || master_bl || ' ' || consignee_name || ' ' || vessel_name) gin_trgm_ops
   );
 
+CREATE INDEX IF NOT EXISTS idx_containers_warehouse_id_desc
+  ON containers (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_containers_search_trgm
+  ON containers USING gin (
+    (siglas || ' ' || expected_seal_code || ' ' || COALESCE(yard_slot, '')) gin_trgm_ops
+  );
+
+CREATE INDEX IF NOT EXISTS idx_containers_abandonment_check
+  ON containers (received_at)
+  WHERE status IN ('IN_YARD', 'IN_INSPECTION') AND received_at IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_preliquidations_warehouse_id_desc
+  ON preliquidations (warehouse_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_preliquidations_search_trgm
+  ON preliquidations USING gin (
+    (correlative || ' ' || COALESCE(payment_reference, '')) gin_trgm_ops
+  );
+
+CREATE INDEX IF NOT EXISTS idx_preliquidations_revenue_cover
+  ON preliquidations (warehouse_id) INCLUDE (total_usd)
+  WHERE status IN ('ISSUED', 'SETTLED');
+
+CREATE INDEX IF NOT EXISTS idx_haulages_third_party_cover
+  ON haulages (warehouse_id) INCLUDE (agreed_cost_usd)
+  WHERE carrier_type = 'THIRD_PARTY';
+
+CREATE INDEX IF NOT EXISTS idx_service_sheets_third_party_cover
+  ON service_sheets (warehouse_id) INCLUDE (quantity, unit_price_usd)
+  WHERE provider_type = 'THIRD_PARTY';
+
 -- ============================================================
 --  5. Seed inicial (Sede, Tarifas y Usuarios)
 -- ============================================================

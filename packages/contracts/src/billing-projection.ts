@@ -27,6 +27,20 @@ export interface PreliquidationContract {
   updatedAt: string;
 }
 
+export interface PreliquidationsPageSummaryContract {
+  total: number;
+  issued: number;
+  settled: number;
+  totalUsd: number;
+}
+
+export interface PreliquidationsPageContract {
+  items: PreliquidationContract[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: PreliquidationsPageSummaryContract | null;
+}
+
 export interface TariffRateContract {
   id: string;
   warehouseId: string;

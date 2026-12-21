@@ -6,6 +6,7 @@ import type { ContainerSize, ContainerStatus, CustomsChannel } from '@almacen/co
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   ContainerRecord,
+  ContainersPageRecord,
   CreateContainerRecord,
   IContainerRepository,
   ListContainersFilter,
@@ -94,17 +95,55 @@ export class PostgresContainerRepository implements IContainerRepository {
     );
   }
 
-  public findAll(filter: ListContainersFilter): Promise<Either<ErrorData, ContainerRecord[]>> {
+  public findAll(filter: ListContainersFilter): Promise<Either<ErrorData, ContainersPageRecord>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<ContainerRow>(CONTAINER_SQL.FIND_ALL, [
+        const limit = Math.min(Math.max(filter.limit, 1), 100);
+        const rowsPromise = this.db.query<ContainerRow>(CONTAINER_SQL.FIND_ALL, [
           filter.warehouseId ?? null,
           filter.expedienteId ?? null,
           filter.customsAgentId ?? null,
           filter.status ?? null,
           filter.search ?? null,
+          filter.cursor ?? null,
+          limit + 1,
         ]);
-        return res.rows.map(mapContainerRow);
+
+        const summaryPromise = filter.cursor
+          ? Promise.resolve(null)
+          : this.db.query<{
+              total: number;
+              in_yard: number;
+              over_free_days: number;
+              with_discrepancy: number;
+            }>(CONTAINER_SQL.COUNT_SUMMARY, [
+              filter.warehouseId ?? null,
+              filter.expedienteId ?? null,
+              filter.customsAgentId ?? null,
+              filter.status ?? null,
+              filter.search ?? null,
+            ]);
+
+        const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
+        const hasMore = rowsRes.rows.length > limit;
+        const pageRows = hasMore ? rowsRes.rows.slice(0, limit) : rowsRes.rows;
+        const items = pageRows.map(mapContainerRow);
+        const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+        const s = summaryRes?.rows[0];
+
+        return {
+          items,
+          nextCursor,
+          hasMore,
+          summary: summaryRes
+            ? {
+                total: s?.total ?? 0,
+                inYard: s?.in_yard ?? 0,
+                overFreeDays: s?.over_free_days ?? 0,
+                withDiscrepancy: s?.with_discrepancy ?? 0,
+              }
+            : null,
+        };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findAll')),
     );
@@ -181,7 +220,8 @@ export class PostgresContainerRepository implements IContainerRepository {
         );
         return res.rows.map((r) => r.id);
       },
-      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('markOver35DaysAsLegalAbandonment')),
+      (error) =>
+        this.pgErrorMapper.toErrorData(error, this.ctx('markOver35DaysAsLegalAbandonment')),
     );
   }
 

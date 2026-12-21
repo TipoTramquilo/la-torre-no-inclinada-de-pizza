@@ -6,6 +6,8 @@ export interface ListContainersProps {
   expedienteId?: string;
   status?: ContainerStatus;
   search?: string;
+  cursor?: string;
+  limit?: number;
 }
 
 export class ListContainersQuery implements IQuery {
@@ -13,6 +15,8 @@ export class ListContainersQuery implements IQuery {
   public readonly expedienteId?: string;
   public readonly status?: ContainerStatus;
   public readonly search?: string;
+  public readonly cursor?: string;
+  public readonly limit: number;
 
   public constructor(props: ListContainersProps = {}) {
     this.warehouseId = props.warehouseId;
@@ -20,6 +24,8 @@ export class ListContainersQuery implements IQuery {
     this.status = props.status;
     const trimmed = props.search?.trim();
     this.search = trimmed && trimmed.length > 0 ? trimmed : undefined;
+    this.cursor = props.cursor;
+    this.limit = props.limit ?? 20;
     Object.freeze(this);
   }
 }

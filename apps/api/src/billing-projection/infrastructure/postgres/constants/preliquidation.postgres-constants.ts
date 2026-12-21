@@ -105,11 +105,30 @@ export const PRELIQUIDATION_SQL = {
       AND ($3::text IS NULL OR p.status = $3)
       AND (
         $4::text IS NULL
-        OR p.correlative ILIKE '%' || $4 || '%'
+        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
         OR c.siglas ILIKE '%' || $4 || '%'
-        OR COALESCE(p.payment_reference, '') ILIKE '%' || $4 || '%'
       )
-    ORDER BY p.created_at DESC
+      AND ($5::uuid IS NULL OR p.id < $5)
+    ORDER BY p.id DESC
+    LIMIT $6
+  `,
+  COUNT_SUMMARY: `
+    SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE p.status = 'ISSUED')::int AS issued,
+      COUNT(*) FILTER (WHERE p.status = 'SETTLED')::int AS settled,
+      COALESCE(SUM(p.total_usd) FILTER (WHERE p.status IN ('ISSUED', 'SETTLED')), 0)::float8 AS total_usd
+    FROM preliquidations p
+    INNER JOIN containers c ON c.id = p.container_id
+    INNER JOIN expedientes e ON e.id = c.expediente_id
+    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
+      AND ($3::text IS NULL OR p.status = $3)
+      AND (
+        $4::text IS NULL
+        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
+        OR c.siglas ILIKE '%' || $4 || '%'
+      )
   `,
   MARK_SETTLED: `
     UPDATE preliquidations

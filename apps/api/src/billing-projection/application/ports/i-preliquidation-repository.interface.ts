@@ -44,6 +44,20 @@ export interface ListPreliquidationsFilter {
   customsAgentId?: string;
   status?: PreliquidationStatus;
   search?: string;
+  cursor?: string;
+  limit: number;
+}
+
+export interface PreliquidationsPageRecord {
+  items: PreliquidationRecord[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  summary: {
+    total: number;
+    issued: number;
+    settled: number;
+    totalUsd: number;
+  } | null;
 }
 
 export interface TariffRateRecord {
@@ -72,12 +86,14 @@ export interface ProjectedBalanceSummary {
 export interface IPreliquidationRepository {
   create(record: CreatePreliquidationRecord): Promise<Either<ErrorData, PreliquidationRecord>>;
   findById(id: string): Promise<Either<ErrorData, PreliquidationRecord | undefined>>;
-  findAll(filter: ListPreliquidationsFilter): Promise<Either<ErrorData, PreliquidationRecord[]>>;
+  findAll(filter: ListPreliquidationsFilter): Promise<Either<ErrorData, PreliquidationsPageRecord>>;
   markSettled(
     preliquidationId: string,
     paymentReference: string,
   ): Promise<Either<ErrorData, PreliquidationRecord>>;
   createTariffRate(record: CreateTariffRateRecord): Promise<Either<ErrorData, TariffRateRecord>>;
   listTariffRates(warehouseId?: string): Promise<Either<ErrorData, TariffRateRecord[]>>;
-  getProjectedBalanceSummary(warehouseId?: string): Promise<Either<ErrorData, ProjectedBalanceSummary>>;
+  getProjectedBalanceSummary(
+    warehouseId?: string,
+  ): Promise<Either<ErrorData, ProjectedBalanceSummary>>;
 }
