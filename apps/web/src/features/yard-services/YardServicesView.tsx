@@ -668,7 +668,7 @@ export function YardServicesView({
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión para gestionar Hojas de Servicios.
           </div>
-        ) : sheetsQuery.isLoading ? (
+        ) : sheetsQuery.isFetching ? (
           <TableSkeleton rows={6} columns={6} />
         ) : sheetsQuery.isError ? (
           <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
