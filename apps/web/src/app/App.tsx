@@ -10,6 +10,7 @@ import {
   TrafficCone,
   Users,
   ShieldCheck,
+  Settings2,
   PanelLeftClose,
   Moon,
   Sun,
@@ -36,6 +37,7 @@ import { ExpedientesView } from '@/features/expedientes/ExpedientesView';
 import { ContainersView } from '@/features/containers/ContainersView';
 import { HaulagesView } from '@/features/haulages/HaulagesView';
 import { YardServicesView } from '@/features/yard-services/YardServicesView';
+import { PrivateServicesCatalogView } from '@/features/yard-services/PrivateServicesCatalogView';
 import { BillingProjectionView } from '@/features/billing-projection/BillingProjectionView';
 import { CustomsChannelView } from '@/features/customs-channel/CustomsChannelView';
 import { AuditLogsView } from '@/features/audit-logs/AuditLogsView';
@@ -57,6 +59,7 @@ const COMPANY_NAV_ITEMS = [
   { id: 'haulages', label: 'Acarreos', icon: Truck },
   { id: 'customs-channel', label: 'Posicionamiento', icon: TrafficCone },
   { id: 'yard-services', label: 'Hoja de Servicios', icon: ClipboardCheck },
+  { id: 'private-services', label: 'Servicios Privados', icon: Settings2 },
   { id: 'billing', label: 'Preliquidaciones', icon: ReceiptText },
   { id: 'users', label: 'Usuarios', icon: Users },
   { id: 'audit-logs', label: 'Auditoría', icon: ShieldCheck },
@@ -207,7 +210,9 @@ export function App() {
   const navItems = isCustomsAgent
     ? AGENT_NAV_ITEMS
     : COMPANY_NAV_ITEMS.filter(
-        (item) => (item.id !== 'audit-logs' && item.id !== 'users') || canManageAdminViews,
+        (item) =>
+          (item.id !== 'audit-logs' && item.id !== 'users' && item.id !== 'private-services') ||
+          canManageAdminViews,
       );
   const resolvedNav: NavId = navItems.some((item) => item.id === activeNav)
     ? activeNav
@@ -419,7 +424,24 @@ export function App() {
           ) : resolvedNav === 'customs-channel' ? (
             <CustomsChannelView isAuthenticated={isAuthenticated} />
           ) : resolvedNav === 'yard-services' ? (
-            <YardServicesView isAuthenticated={isAuthenticated} />
+            <YardServicesView
+              isAuthenticated={isAuthenticated}
+              defaultWarehouseId={
+                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
+              }
+              canManageCatalog={canManageAdminViews}
+              onOpenCatalogAdmin={() => {
+                setActiveNav('private-services');
+              }}
+            />
+          ) : resolvedNav === 'private-services' ? (
+            <PrivateServicesCatalogView
+              isAuthenticated={isAuthenticated}
+              warehouses={warehousesQuery.data ?? []}
+              defaultWarehouseId={
+                selectedWarehouseId !== '' ? selectedWarehouseId : (effectiveUser.warehouseId ?? '')
+              }
+            />
           ) : resolvedNav === 'billing' ? (
             <BillingProjectionView isAuthenticated={isAuthenticated} />
           ) : resolvedNav === 'users' ? (

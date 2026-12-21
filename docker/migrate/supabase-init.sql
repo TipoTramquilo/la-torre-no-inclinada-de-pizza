@@ -224,6 +224,7 @@ CREATE TABLE IF NOT EXISTS service_sheets (
   id                   UUID PRIMARY KEY,
   warehouse_id         UUID NOT NULL REFERENCES warehouses (id),
   container_id         UUID NOT NULL REFERENCES containers (id) ON DELETE RESTRICT,
+  catalog_service_id   UUID NULL REFERENCES yard_service_catalog (id) ON DELETE RESTRICT,
   sheet_number         TEXT NOT NULL UNIQUE,
   service_name         TEXT NOT NULL,
   provider_type        TEXT NOT NULL CHECK (provider_type IN ('OWN', 'THIRD_PARTY')),
@@ -383,6 +384,9 @@ CREATE INDEX IF NOT EXISTS idx_service_sheets_warehouse_status
 CREATE INDEX IF NOT EXISTS idx_service_sheets_container
   ON service_sheets (container_id);
 
+CREATE INDEX IF NOT EXISTS idx_service_sheets_catalog_service
+  ON service_sheets (catalog_service_id);
+
 CREATE INDEX IF NOT EXISTS idx_sealing_acts_container
   ON sealing_acts (container_id, issued_at DESC);
 
@@ -470,6 +474,18 @@ INSERT INTO tariff_rates (id, warehouse_id, code, name, price_usd, is_active)
 VALUES
   ('01950000-0000-7000-8000-000000000101', '01950000-0000-7000-8000-000000000001', 'STORAGE_BASE', 'Almacenaje base (primeros 21 días)', 100.00, true),
   ('01950000-0000-7000-8000-000000000102', '01950000-0000-7000-8000-000000000001', 'STORAGE_EXTRA_DAY', 'Almacenaje adicional por día (>21 días)', 15.00, true)
+ON CONFLICT (warehouse_id, code) DO NOTHING;
+
+INSERT INTO yard_service_catalog (id, warehouse_id, code, name, provider_type, default_provider_name, price_usd, is_active)
+VALUES
+  ('01950000-0000-7000-8000-000000000201', '01950000-0000-7000-8000-000000000001', 'SRV-POS', 'Posicionamiento para reconocimiento', 'OWN', 'FNP Patio', 85.00, true),
+  ('01950000-0000-7000-8000-000000000202', '01950000-0000-7000-8000-000000000001', 'SRV-APE', 'Apertura y cierre de contenedor', 'OWN', 'FNP Patio', 45.00, true),
+  ('01950000-0000-7000-8000-000000000203', '01950000-0000-7000-8000-000000000001', 'SRV-VAC', 'Vaciado / desconsolidación de carga', 'OWN', 'FNP Patio', 160.00, true),
+  ('01950000-0000-7000-8000-000000000204', '01950000-0000-7000-8000-000000000001', 'SRV-MNT', 'Uso de montacargas', 'OWN', 'FNP Patio', 65.00, true),
+  ('01950000-0000-7000-8000-000000000205', '01950000-0000-7000-8000-000000000001', 'SRV-CUA', 'Cuadrilla / caleteros', 'THIRD_PARTY', 'Cuadrilla externa', 90.00, true),
+  ('01950000-0000-7000-8000-000000000206', '01950000-0000-7000-8000-000000000001', 'SRV-PES', 'Pesaje en romana', 'OWN', 'FNP Patio', 35.00, true),
+  ('01950000-0000-7000-8000-000000000207', '01950000-0000-7000-8000-000000000001', 'SRV-PRE', 'Colocación de precinto de seguridad', 'OWN', 'FNP Patio', 25.00, true),
+  ('01950000-0000-7000-8000-000000000208', '01950000-0000-7000-8000-000000000001', 'SRV-REE', 'Conexión eléctrica Reefer (día)', 'OWN', 'FNP Patio', 55.00, true)
 ON CONFLICT (warehouse_id, code) DO NOTHING;
 
 INSERT INTO users (id, email, full_name, password_hash, role, warehouse_id, is_active)

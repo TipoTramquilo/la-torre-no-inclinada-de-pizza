@@ -5,14 +5,57 @@ import {
   SIGNATURE_ROLES,
 } from '@almacen/contracts';
 
+export const GetYardServiceCatalogSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  includeInactive: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((v) => v === true || v === 'true')
+    .optional(),
+});
+
+export type GetYardServiceCatalogDTO = z.infer<typeof GetYardServiceCatalogSchema>;
+
+export const CreateYardServiceCatalogItemRequestSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  code: z.string().trim().min(2, 'El código debe tener al menos 2 caracteres.').max(40),
+  name: z.string().trim().min(3, 'El nombre del servicio es obligatorio.').max(160),
+  providerType: z.enum(SERVICE_PROVIDER_TYPES),
+  defaultProviderName: z
+    .string()
+    .trim()
+    .min(2, 'El proveedor por defecto es obligatorio.')
+    .max(140),
+  priceUsd: z.coerce.number().min(0, 'El precio en USD no puede ser negativo.'),
+});
+
+export type CreateYardServiceCatalogItemRequestDTO = z.infer<
+  typeof CreateYardServiceCatalogItemRequestSchema
+>;
+
+export const UpdateYardServiceCatalogItemRequestSchema = z.strictObject({
+  code: z.string().trim().min(2).max(40).optional(),
+  name: z.string().trim().min(3).max(160).optional(),
+  providerType: z.enum(SERVICE_PROVIDER_TYPES).optional(),
+  defaultProviderName: z.string().trim().min(2).max(140).optional(),
+  priceUsd: z.coerce.number().min(0).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type UpdateYardServiceCatalogItemRequestDTO = z.infer<
+  typeof UpdateYardServiceCatalogItemRequestSchema
+>;
+
+export const YardServiceCatalogParamsSchema = z.strictObject({
+  serviceId: z.uuid('El ID del servicio del catálogo debe ser un UUID válido.'),
+});
+
+export type YardServiceCatalogParamsDTO = z.infer<typeof YardServiceCatalogParamsSchema>;
+
 export const CreateServiceSheetRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   containerId: z.uuid('El ID del contenedor debe ser un UUID válido.'),
-  serviceName: z.string().trim().min(3, 'El nombre del servicio es obligatorio.').max(140),
-  providerType: z.enum(SERVICE_PROVIDER_TYPES),
-  providerName: z.string().trim().min(2, 'El proveedor es obligatorio.').max(140),
+  catalogServiceId: z.uuid('Debe seleccionar un servicio válido del catálogo.'),
   quantity: z.coerce.number().int().positive().default(1),
-  unitPriceUsd: z.coerce.number().min(0).default(0),
 });
 
 export type CreateServiceSheetRequestDTO = z.infer<typeof CreateServiceSheetRequestSchema>;

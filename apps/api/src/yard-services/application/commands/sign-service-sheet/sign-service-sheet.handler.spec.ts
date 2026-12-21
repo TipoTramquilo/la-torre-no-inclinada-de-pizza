@@ -13,6 +13,7 @@ describe('SignServiceSheetHandler (ISO 9001 — 3 firmas)', () => {
     warehouseId: '01950000-0000-7000-8000-000000000001',
     containerId: '01950000-0000-7000-8000-000000000300',
     containerSiglas: 'MSKU1234567',
+    catalogServiceId: '01950000-0000-7000-8000-000000000201',
     sheetNumber: 'HS-2026-0001',
     serviceName: 'Vaciado y Reconocimiento',
     providerType: 'OWN',
@@ -45,6 +46,7 @@ describe('SignServiceSheetHandler (ISO 9001 — 3 firmas)', () => {
       listSealingActs: vi.fn<IYardServicesRepository['listSealingActs']>(),
       createCatalogItem: vi.fn<IYardServicesRepository['createCatalogItem']>(),
       updateCatalogItem: vi.fn<IYardServicesRepository['updateCatalogItem']>(),
+      findCatalogItemById: vi.fn<IYardServicesRepository['findCatalogItemById']>(),
       listCatalogItems: vi.fn<IYardServicesRepository['listCatalogItems']>(),
     };
     return new SignServiceSheetHandler(repo);

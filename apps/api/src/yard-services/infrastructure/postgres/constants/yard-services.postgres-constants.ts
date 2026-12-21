@@ -4,6 +4,7 @@ export const YARD_SERVICES_SQL = {
       id,
       warehouse_id,
       container_id,
+      catalog_service_id,
       sheet_number,
       service_name,
       provider_type,
@@ -15,18 +16,20 @@ export const YARD_SERVICES_SQL = {
       $1,
       $2,
       $3,
-      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0'),
       $4,
+      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0'),
       $5,
       $6,
       $7,
-      $8
+      $8,
+      $9
     )
     RETURNING
       id,
       warehouse_id,
       container_id,
       (SELECT siglas FROM containers WHERE id = $3) AS container_siglas,
+      catalog_service_id,
       sheet_number,
       service_name,
       provider_type,
@@ -46,6 +49,7 @@ export const YARD_SERVICES_SQL = {
       s.warehouse_id,
       s.container_id,
       c.siglas AS container_siglas,
+      s.catalog_service_id,
       s.sheet_number,
       s.service_name,
       s.provider_type,
@@ -68,6 +72,7 @@ export const YARD_SERVICES_SQL = {
       s.warehouse_id,
       s.container_id,
       c.siglas AS container_siglas,
+      s.catalog_service_id,
       s.sheet_number,
       s.service_name,
       s.provider_type,
@@ -100,6 +105,7 @@ export const YARD_SERVICES_SQL = {
       s.warehouse_id,
       s.container_id,
       c.siglas AS container_siglas,
+      s.catalog_service_id,
       s.sheet_number,
       s.service_name,
       s.provider_type,
@@ -163,6 +169,7 @@ export const YARD_SERVICES_SQL = {
       warehouse_id,
       container_id,
       (SELECT siglas FROM containers WHERE id = service_sheets.container_id) AS container_siglas,
+      catalog_service_id,
       sheet_number,
       service_name,
       provider_type,
@@ -235,11 +242,12 @@ export const YARD_SERVICES_SQL = {
   `,
   UPDATE_CATALOG_ITEM: `
     UPDATE yard_service_catalog
-    SET name = COALESCE($2, name),
-        provider_type = COALESCE($3, provider_type),
-        default_provider_name = COALESCE($4, default_provider_name),
-        price_usd = COALESCE($5, price_usd),
-        is_active = COALESCE($6, is_active),
+    SET code = COALESCE($2, code),
+        name = COALESCE($3, name),
+        provider_type = COALESCE($4, provider_type),
+        default_provider_name = COALESCE($5, default_provider_name),
+        price_usd = COALESCE($6, price_usd),
+        is_active = COALESCE($7, is_active),
         updated_at = NOW()
     WHERE id = $1
     RETURNING
@@ -253,6 +261,21 @@ export const YARD_SERVICES_SQL = {
       is_active,
       created_at,
       updated_at
+  `,
+  FIND_CATALOG_ITEM_BY_ID: `
+    SELECT
+      id,
+      warehouse_id,
+      code,
+      name,
+      provider_type,
+      default_provider_name,
+      price_usd::float8 AS price_usd,
+      is_active,
+      created_at,
+      updated_at
+    FROM yard_service_catalog
+    WHERE id = $1
   `,
   LIST_CATALOG_ITEMS: `
     SELECT

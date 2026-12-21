@@ -7,6 +7,7 @@ const RESOURCE_TO_QUERY_KEYS: Record<string, readonly string[]> = {
   Container: ['containers'],
   Haulage: ['haulages'],
   ServiceSheet: ['yard-services'],
+  YardServiceCatalog: ['yard-services'],
   SealingAct: ['yard-services', 'containers'],
   Preliquidation: ['preliquidations'],
   Positioning: ['customs-channel'],

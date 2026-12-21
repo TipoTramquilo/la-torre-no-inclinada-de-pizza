@@ -37,13 +37,28 @@ export class UpdateYardServiceCatalogItemHandler implements ICommandHandler<
   ): Promise<Either<ErrorData, YardServiceCatalogItemContract>> {
     const updated = await this.repository.updateCatalogItem({
       id: command.id,
+      code: command.code,
       name: command.name,
       providerType: command.providerType,
       defaultProviderName: command.defaultProviderName,
       priceUsd: command.priceUsd,
       isActive: command.isActive,
     });
-    if (updated.isLeft()) return Either.left(updated.getLeft());
+    if (updated.isLeft()) {
+      const err = updated.getLeft();
+      if (err.code === 'DUPLICATE_RESOURCE_CONSTRAINT' && command.code) {
+        return Either.left(
+          AppErrorFactory.conflict(
+            createApplicationContext('updateYardServiceCatalogItem', {
+              resourceType: 'YardServiceCatalog',
+              resourceTargetId: command.code,
+            }),
+            APPLICATION_ERROR_MESSAGES.YARD_SERVICE_CATALOG_ALREADY_EXISTS(command.code),
+          ),
+        );
+      }
+      return Either.left(err);
+    }
 
     const r = updated.getRight();
     if (!r) {

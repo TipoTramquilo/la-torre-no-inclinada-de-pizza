@@ -393,6 +393,51 @@ components:
     SignatureRoleEnum:
       type: string
       enum: [SENIAT, CUSTOMS_AGENT, YARD_SUPERVISOR]
+    YardServiceCatalogItem:
+      type: object
+      required:
+        - id
+        - warehouseId
+        - code
+        - name
+        - providerType
+        - defaultProviderName
+        - priceUsd
+        - isActive
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        warehouseId: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        defaultProviderName: { type: string }
+        priceUsd: { type: number, minimum: 0 }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateYardServiceCatalogItemRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, providerType, defaultProviderName, priceUsd]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        code: { type: string, minLength: 2, maxLength: 40 }
+        name: { type: string, minLength: 3, maxLength: 160 }
+        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        defaultProviderName: { type: string, minLength: 2, maxLength: 140 }
+        priceUsd: { type: number, minimum: 0 }
+    UpdateYardServiceCatalogItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        code: { type: string, minLength: 2, maxLength: 40 }
+        name: { type: string, minLength: 3, maxLength: 160 }
+        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
+        defaultProviderName: { type: string, minLength: 2, maxLength: 140 }
+        priceUsd: { type: number, minimum: 0 }
+        isActive: { type: boolean }
     ServiceSheet:
       type: object
       required:
@@ -400,6 +445,7 @@ components:
         - warehouseId
         - containerId
         - containerSiglas
+        - catalogServiceId
         - sheetNumber
         - serviceName
         - providerType
@@ -417,6 +463,7 @@ components:
         warehouseId: { type: string, format: uuid }
         containerId: { type: string, format: uuid }
         containerSiglas: { type: string }
+        catalogServiceId: { type: [string, 'null'], format: uuid }
         sheetNumber: { type: string, examples: ['HS-2026-0001'] }
         serviceName: { type: string }
         providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
@@ -432,15 +479,12 @@ components:
     CreateServiceSheetRequest:
       type: object
       additionalProperties: false
-      required: [containerId, serviceName, providerType, providerName]
+      required: [containerId, catalogServiceId]
       properties:
         warehouseId: { type: string, format: uuid }
         containerId: { type: string, format: uuid }
-        serviceName: { type: string, minLength: 3, maxLength: 140 }
-        providerType: { $ref: '#/components/schemas/CarrierTypeEnum' }
-        providerName: { type: string, minLength: 2, maxLength: 140 }
+        catalogServiceId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1 }
-        unitPriceUsd: { type: number, minimum: 0 }
     SignServiceSheetRequest:
       type: object
       additionalProperties: false

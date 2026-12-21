@@ -3,6 +3,7 @@ import type { ServiceProviderType } from '@almacen/contracts';
 
 export interface UpdateYardServiceCatalogItemProps {
   id: string;
+  code?: string;
   name?: string;
   providerType?: ServiceProviderType;
   defaultProviderName?: string;
@@ -12,6 +13,7 @@ export interface UpdateYardServiceCatalogItemProps {
 
 export class UpdateYardServiceCatalogItemCommand implements ICommand {
   public readonly id: string;
+  public readonly code?: string;
   public readonly name?: string;
   public readonly providerType?: ServiceProviderType;
   public readonly defaultProviderName?: string;
@@ -20,6 +22,7 @@ export class UpdateYardServiceCatalogItemCommand implements ICommand {
 
   public constructor(props: UpdateYardServiceCatalogItemProps) {
     this.id = props.id;
+    this.code = props.code?.trim().toUpperCase();
     this.name = props.name?.trim();
     this.providerType = props.providerType;
     this.defaultProviderName = props.defaultProviderName?.trim();

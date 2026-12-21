@@ -12,7 +12,10 @@ import { APPLICATION_CORE_TOKENS } from '@core/application/dependency-tokens/cor
 import type { IIdGenerator } from '@core/application/ports/i-id-generator.interface';
 import { YardStaffOrOperationsAuthorizer } from '../../../../containers/application/authorizers/container.authorizers';
 import { YARD_SERVICES_TOKENS } from '../../dependency-tokens/yard-services.tokens';
-import type { IYardServicesRepository } from '../../ports/i-yard-services-repository.interface';
+import type {
+  IYardServicesRepository,
+  YardServiceCatalogRecord,
+} from '../../ports/i-yard-services-repository.interface';
 import {
   toServiceSheetReadModel,
   type CreateServiceSheetResponse,
@@ -29,9 +32,10 @@ import { CreateServiceSheetCommand } from './create-service-sheet.command';
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(CreateServiceSheetCommand)
-export class CreateServiceSheetHandler
-  implements ICommandHandler<CreateServiceSheetCommand, CreateServiceSheetResponse>
-{
+export class CreateServiceSheetHandler implements ICommandHandler<
+  CreateServiceSheetCommand,
+  CreateServiceSheetResponse
+> {
   public constructor(
     @Inject(YARD_SERVICES_TOKENS.REPOSITORY)
     private readonly repository: IYardServicesRepository,
@@ -42,15 +46,38 @@ export class CreateServiceSheetHandler
   public async execute(
     command: CreateServiceSheetCommand,
   ): Promise<Either<ErrorData, CreateServiceSheetResponse>> {
+    const catalogResult = await this.repository.findCatalogItemById(command.catalogServiceId);
+    if (catalogResult.isLeft()) return Either.left(catalogResult.getLeft());
+
+    const catalogItem = catalogResult.getRight();
+    if (!catalogItem) {
+      return Either.left(
+        AppErrorFactory.notFound(
+          createApplicationContext('createServiceSheet', {
+            resourceType: 'YardServiceCatalog',
+            resourceTargetId: command.catalogServiceId,
+          }),
+          APPLICATION_ERROR_MESSAGES.YARD_SERVICE_CATALOG_NOT_FOUND,
+        ),
+      );
+    }
+
+    const activeCheck = this.mustBeActiveCatalogItem(catalogItem);
+    if (activeCheck.isLeft()) return Either.left(activeCheck.getLeft());
+
+    const warehouseCheck = this.mustMatchWarehouse(catalogItem, command.warehouseId);
+    if (warehouseCheck.isLeft()) return Either.left(warehouseCheck.getLeft());
+
     const saved = await this.repository.createServiceSheet({
       id: this.idGenerator.generateId(),
       warehouseId: command.warehouseId,
       containerId: command.containerId,
-      serviceName: command.serviceName,
-      providerType: command.providerType,
-      providerName: command.providerName,
+      catalogServiceId: catalogItem.id,
+      serviceName: catalogItem.name,
+      providerType: catalogItem.providerType,
+      providerName: catalogItem.defaultProviderName,
       quantity: command.quantity,
-      unitPriceUsd: command.unitPriceUsd,
+      unitPriceUsd: catalogItem.priceUsd,
     });
 
     if (saved.isLeft()) {
@@ -70,5 +97,40 @@ export class CreateServiceSheetHandler
     }
 
     return Either.right(toServiceSheetReadModel(saved.getRight()));
+  }
+
+  private mustBeActiveCatalogItem(
+    item: YardServiceCatalogRecord,
+  ): Either<ErrorData, YardServiceCatalogRecord> {
+    if (!item.isActive) {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('createServiceSheet', {
+            resourceType: 'YardServiceCatalog',
+            resourceTargetId: item.id,
+          }),
+          APPLICATION_ERROR_MESSAGES.YARD_SERVICE_CATALOG_INACTIVE,
+        ),
+      );
+    }
+    return Either.right(item);
+  }
+
+  private mustMatchWarehouse(
+    item: YardServiceCatalogRecord,
+    warehouseId: string,
+  ): Either<ErrorData, YardServiceCatalogRecord> {
+    if (item.warehouseId !== warehouseId) {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('createServiceSheet', {
+            resourceType: 'YardServiceCatalog',
+            resourceTargetId: item.id,
+          }),
+          APPLICATION_ERROR_MESSAGES.YARD_SERVICE_CATALOG_WAREHOUSE_MISMATCH,
+        ),
+      );
+    }
+    return Either.right(item);
   }
 }

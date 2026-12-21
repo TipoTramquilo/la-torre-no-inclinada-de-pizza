@@ -23,6 +23,7 @@ interface ServiceSheetRow {
   warehouse_id: string;
   container_id: string;
   container_siglas: string;
+  catalog_service_id: string | null;
   sheet_number: string;
   service_name: string;
   provider_type: ServiceProviderType;
@@ -53,6 +54,7 @@ function mapSheetRow(row: ServiceSheetRow): ServiceSheetRecord {
     warehouseId: row.warehouse_id,
     containerId: row.container_id,
     containerSiglas: row.container_siglas,
+    catalogServiceId: row.catalog_service_id,
     sheetNumber: row.sheet_number,
     serviceName: row.service_name,
     providerType: row.provider_type,
@@ -85,6 +87,7 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           record.id,
           record.warehouseId,
           record.containerId,
+          record.catalogServiceId,
           record.serviceName,
           record.providerType,
           record.providerName,
@@ -301,6 +304,7 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           updated_at: Date;
         }>(YARD_SERVICES_SQL.UPDATE_CATALOG_ITEM, [
           record.id,
+          record.code ?? null,
           record.name ?? null,
           record.providerType ?? null,
           record.defaultProviderName ?? null,
@@ -323,6 +327,42 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateCatalogItem')),
+    );
+  }
+
+  public findCatalogItemById(
+    id: string,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          provider_type: ServiceProviderType;
+          default_provider_name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+          updated_at: Date;
+        }>(YARD_SERVICES_SQL.FIND_CATALOG_ITEM_BY_ID, [id]);
+        const r = res.rows[0];
+        if (!r) return undefined;
+        return {
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          providerType: r.provider_type,
+          defaultProviderName: r.default_provider_name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+          updatedAt: new Date(r.updated_at),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findCatalogItemById')),
     );
   }
 

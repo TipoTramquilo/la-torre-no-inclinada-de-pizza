@@ -73,6 +73,10 @@ export const APPLICATION_ERROR_MESSAGES = {
   SERVICE_SHEET_ALREADY_SIGNED:
     'La Hoja de Servicios ya cuenta con las 3 firmas ISO 9001 requeridas.',
   YARD_SERVICE_CATALOG_NOT_FOUND: 'El servicio del catálogo operativo solicitado no existe.',
+  YARD_SERVICE_CATALOG_INACTIVE:
+    'El servicio seleccionado se encuentra inactivo en el catálogo y no puede registrarse.',
+  YARD_SERVICE_CATALOG_WAREHOUSE_MISMATCH:
+    'El servicio seleccionado no pertenece al almacén operativo indicado.',
   YARD_SERVICE_CATALOG_ALREADY_EXISTS: (code: string) =>
     `Ya existe un servicio registrado en el catálogo operativo con el código ${code}.`,
 

@@ -15,6 +15,7 @@ export function toServiceSheetReadModel(record: ServiceSheetRecord): ServiceShee
     warehouseId: record.warehouseId,
     containerId: record.containerId,
     containerSiglas: record.containerSiglas,
+    catalogServiceId: record.catalogServiceId,
     sheetNumber: record.sheetNumber,
     serviceName: record.serviceName,
     providerType: record.providerType,

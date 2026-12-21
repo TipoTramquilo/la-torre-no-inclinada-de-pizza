@@ -60,7 +60,24 @@ async function main() {
       [AGENT_USER_ID, agentHash, WAREHOUSE_ID],
     );
 
-    console.log('[seed] Sede AGD-LG y usuarios iniciales verificados (admin@agd.local / agente@aduanas.local).');
+    await client.query(
+      `INSERT INTO yard_service_catalog (id, warehouse_id, code, name, provider_type, default_provider_name, price_usd, is_active)
+       VALUES
+         ('01950000-0000-7000-8000-000000000201', $1, 'SRV-POS', 'Posicionamiento para reconocimiento', 'OWN', 'FNP Patio', 85.00, true),
+         ('01950000-0000-7000-8000-000000000202', $1, 'SRV-APE', 'Apertura y cierre de contenedor', 'OWN', 'FNP Patio', 45.00, true),
+         ('01950000-0000-7000-8000-000000000203', $1, 'SRV-VAC', 'Vaciado / desconsolidación de carga', 'OWN', 'FNP Patio', 160.00, true),
+         ('01950000-0000-7000-8000-000000000204', $1, 'SRV-MNT', 'Uso de montacargas', 'OWN', 'FNP Patio', 65.00, true),
+         ('01950000-0000-7000-8000-000000000205', $1, 'SRV-CUA', 'Cuadrilla / caleteros', 'THIRD_PARTY', 'Cuadrilla externa', 90.00, true),
+         ('01950000-0000-7000-8000-000000000206', $1, 'SRV-PES', 'Pesaje en romana', 'OWN', 'FNP Patio', 35.00, true),
+         ('01950000-0000-7000-8000-000000000207', $1, 'SRV-PRE', 'Colocación de precinto de seguridad', 'OWN', 'FNP Patio', 25.00, true),
+         ('01950000-0000-7000-8000-000000000208', $1, 'SRV-REE', 'Conexión eléctrica Reefer (día)', 'OWN', 'FNP Patio', 55.00, true)
+       ON CONFLICT (warehouse_id, code) DO NOTHING`,
+      [WAREHOUSE_ID],
+    );
+
+    console.log(
+      '[seed] Sede AGD-LG, usuarios iniciales y catálogo de servicios privados verificados.',
+    );
   } finally {
     await client.end();
   }

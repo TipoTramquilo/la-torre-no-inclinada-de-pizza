@@ -28,12 +28,10 @@ import { UpdateYardServiceCatalogItemCommand } from '../../application/commands/
 import { ListServiceSheetsQuery } from '../../application/queries/list-service-sheets/list-service-sheets.query';
 import { ListSealingActsQuery } from '../../application/queries/list-sealing-acts/list-sealing-acts.query';
 import { ListYardServiceCatalogQuery } from '../../application/queries/list-catalog/list-catalog.query';
-import {
-  SERVICE_PROVIDER_TYPES,
-  type SealingActContract,
-  type ServiceProviderType,
-  type ServiceSheetsPageContract,
-  type YardServiceCatalogItemContract,
+import type {
+  SealingActContract,
+  ServiceSheetsPageContract,
+  YardServiceCatalogItemContract,
 } from '@almacen/contracts';
 import type {
   CreateSealingActResponse,
@@ -43,44 +41,23 @@ import type {
 import {
   CreateSealingActRequestSchema,
   CreateServiceSheetRequestSchema,
+  CreateYardServiceCatalogItemRequestSchema,
   GetServiceSheetsSchema,
+  GetYardServiceCatalogSchema,
   ServiceSheetParamsSchema,
   SignServiceSheetRequestSchema,
+  UpdateYardServiceCatalogItemRequestSchema,
+  YardServiceCatalogParamsSchema,
   type CreateSealingActRequestDTO,
   type CreateServiceSheetRequestDTO,
+  type CreateYardServiceCatalogItemRequestDTO,
   type GetServiceSheetsDTO,
+  type GetYardServiceCatalogDTO,
   type ServiceSheetParamsDTO,
   type SignServiceSheetRequestDTO,
+  type UpdateYardServiceCatalogItemRequestDTO,
+  type YardServiceCatalogParamsDTO,
 } from '../dtos/yard-services-request.dto';
-
-const ListCatalogQuerySchema = z.strictObject({
-  warehouseId: z.uuid().optional(),
-  includeInactive: z
-    .union([z.boolean(), z.enum(['true', 'false'])])
-    .transform((v) => v === true || v === 'true')
-    .optional(),
-});
-
-const CreateCatalogItemSchema = z.strictObject({
-  warehouseId: z.uuid().optional(),
-  code: z.string().trim().min(2).max(40),
-  name: z.string().trim().min(3).max(160),
-  providerType: z.enum(SERVICE_PROVIDER_TYPES),
-  defaultProviderName: z.string().trim().min(2).max(140),
-  priceUsd: z.coerce.number().min(0),
-});
-
-const UpdateCatalogItemSchema = z.strictObject({
-  name: z.string().trim().min(3).max(160).optional(),
-  providerType: z.enum(SERVICE_PROVIDER_TYPES).optional(),
-  defaultProviderName: z.string().trim().min(2).max(140).optional(),
-  priceUsd: z.coerce.number().min(0).optional(),
-  isActive: z.boolean().optional(),
-});
-
-const CatalogItemParamsSchema = z.strictObject({
-  serviceId: z.uuid(),
-});
 
 @Controller('yard-services')
 @UseGuards(AuthGuard)
@@ -94,27 +71,19 @@ export class YardServicesController {
 
   @Get('catalog')
   public listCatalog(
-    @ZodQuery(ListCatalogQuerySchema)
-    query: { warehouseId?: string; includeInactive?: boolean },
+    @ZodQuery(GetYardServiceCatalogSchema) query: GetYardServiceCatalogDTO,
   ): Promise<Either<ErrorData, YardServiceCatalogItemContract[]>> {
     return this.queryBus.execute<ListYardServiceCatalogQuery, YardServiceCatalogItemContract[]>(
       new ListYardServiceCatalogQuery(query.warehouseId, query.includeInactive ?? false),
     );
   }
 
-  /** Crear servicio operativo en catálogo (RF-22: propios y terceros) */
+  /** Crear servicio privado/operativo en catálogo (RF-22: propios y terceros) */
   @Post('catalog')
   @HttpCode(201)
   public createCatalogItem(
-    @ZodBody(CreateCatalogItemSchema)
-    body: {
-      warehouseId?: string;
-      code: string;
-      name: string;
-      providerType: ServiceProviderType;
-      defaultProviderName: string;
-      priceUsd: number;
-    },
+    @ZodBody(CreateYardServiceCatalogItemRequestSchema)
+    body: CreateYardServiceCatalogItemRequestDTO,
   ): Promise<Either<ErrorData, YardServiceCatalogItemContract>> {
     const actor = RequestContext.get()?.actor;
     const warehouseId = body.warehouseId ?? actor?.warehouseId;
@@ -147,19 +116,13 @@ export class YardServicesController {
     );
   }
 
-  /** Modificar o desactivar servicio operativo en catálogo (RF-22) */
+  /** Modificar o activar/desactivar servicio en catálogo (RF-22) */
   @Patch('catalog/:serviceId')
   @HttpCode(200)
   public updateCatalogItem(
-    @ZodParam(CatalogItemParamsSchema) params: { serviceId: string },
-    @ZodBody(UpdateCatalogItemSchema)
-    body: {
-      name?: string;
-      providerType?: ServiceProviderType;
-      defaultProviderName?: string;
-      priceUsd?: number;
-      isActive?: boolean;
-    },
+    @ZodParam(YardServiceCatalogParamsSchema) params: YardServiceCatalogParamsDTO,
+    @ZodBody(UpdateYardServiceCatalogItemRequestSchema)
+    body: UpdateYardServiceCatalogItemRequestDTO,
   ): Promise<Either<ErrorData, YardServiceCatalogItemContract>> {
     return this.commandBus.execute<
       UpdateYardServiceCatalogItemCommand,
@@ -167,6 +130,7 @@ export class YardServicesController {
     >(
       new UpdateYardServiceCatalogItemCommand({
         id: params.serviceId,
+        code: body.code,
         name: body.name,
         providerType: body.providerType,
         defaultProviderName: body.defaultProviderName,
@@ -218,11 +182,8 @@ export class YardServicesController {
       new CreateServiceSheetCommand({
         warehouseId,
         containerId: body.containerId,
-        serviceName: body.serviceName,
-        providerType: body.providerType,
-        providerName: body.providerName,
+        catalogServiceId: body.catalogServiceId,
         quantity: body.quantity,
-        unitPriceUsd: body.unitPriceUsd,
       }),
     );
   }

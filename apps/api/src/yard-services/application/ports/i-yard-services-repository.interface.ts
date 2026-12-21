@@ -12,6 +12,7 @@ export interface ServiceSheetRecord {
   warehouseId: string;
   containerId: string;
   containerSiglas: string;
+  catalogServiceId: string | null;
   sheetNumber: string;
   serviceName: string;
   providerType: ServiceProviderType;
@@ -30,6 +31,7 @@ export interface CreateServiceSheetRecord {
   id: string;
   warehouseId: string;
   containerId: string;
+  catalogServiceId: string;
   serviceName: string;
   providerType: ServiceProviderType;
   providerName: string;
@@ -82,6 +84,7 @@ export interface CreateYardServiceCatalogRecord {
 
 export interface UpdateYardServiceCatalogRecord {
   id: string;
+  code?: string;
   name?: string;
   providerType?: ServiceProviderType;
   defaultProviderName?: string;
@@ -126,6 +129,7 @@ export interface IYardServicesRepository {
   updateCatalogItem(
     record: UpdateYardServiceCatalogRecord,
   ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>>;
+  findCatalogItemById(id: string): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>>;
   listCatalogItems(
     warehouseId?: string,
     includeInactive?: boolean,

@@ -2,6 +2,101 @@
 # SERVICIOS DE PATIO (RF-22 a RF-25 — ISO 9001)
 # ==========================================
 
+/api/yard-services/catalog:
+  get:
+    summary: Listar catálogo gestionable de servicios privados/patio (RF-22)
+    operationId: listYardServiceCatalog
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: warehouseId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: includeInactive
+        in: query
+        schema: { type: boolean, default: false }
+    responses:
+      '200':
+        description: Catálogo de servicios privados
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: './openapi.yaml#/components/schemas/YardServiceCatalogItem'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+  post:
+    summary: Crear servicio privado en el catálogo operativo (RF-22)
+    operationId: createYardServiceCatalogItem
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/CreateYardServiceCatalogItemRequest'
+    responses:
+      '201':
+        description: Servicio creado en el catálogo
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/YardServiceCatalogItem'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
+/api/yard-services/catalog/{serviceId}:
+  patch:
+    summary: Editar o activar/desactivar servicio privado del catálogo (RF-22)
+    operationId: updateYardServiceCatalogItem
+    tags: [Servicios de Patio]
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: serviceId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: './openapi.yaml#/components/schemas/UpdateYardServiceCatalogItemRequest'
+    responses:
+      '200':
+        description: Servicio actualizado
+        content:
+          application/json:
+            schema:
+              $ref: './openapi.yaml#/components/schemas/YardServiceCatalogItem'
+      '401':
+        $ref: './openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: './openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: './openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: './openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: './openapi.yaml#/components/responses/ValidationError'
+      '500':
+        $ref: './openapi.yaml#/components/responses/InternalServerError'
+
 /api/yard-services/sheets:
   get:
     summary: Listar Hojas de Servicios ISO 9001

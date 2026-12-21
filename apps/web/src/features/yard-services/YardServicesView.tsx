@@ -22,7 +22,6 @@ import type {
   ContainersPageContract,
   ContainerStatus,
   SealingActContract,
-  ServiceProviderType,
   ServiceSheetContract,
   ServiceSheetsPageContract,
   ServiceSheetsPageSummaryContract,
@@ -67,74 +66,17 @@ const SIGNATURE_META: ReadonlyArray<{
   { role: 'YARD_SUPERVISOR', label: 'Patio', field: 'signedByYardAt' },
 ];
 
-interface QuickServicePreset {
-  id: string;
-  name: string;
-  providerType: ServiceProviderType;
-  providerName: string;
-  defaultPriceUsd: number;
-}
-
-const QUICK_SERVICES: ReadonlyArray<QuickServicePreset> = [
-  {
-    id: 'posicionamiento',
-    name: 'Posicionamiento para reconocimiento',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 85,
-  },
-  {
-    id: 'apertura',
-    name: 'Apertura y cierre de contenedor',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 45,
-  },
-  {
-    id: 'vaciado',
-    name: 'Vaciado / desconsolidación de carga',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 160,
-  },
-  {
-    id: 'montacargas',
-    name: 'Uso de montacargas',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 65,
-  },
-  {
-    id: 'cuadrilla',
-    name: 'Cuadrilla / caleteros',
-    providerType: 'THIRD_PARTY',
-    providerName: 'Cuadrilla externa',
-    defaultPriceUsd: 90,
-  },
-  {
-    id: 'pesaje',
-    name: 'Pesaje en romana',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 35,
-  },
-  {
-    id: 'precintaje',
-    name: 'Colocación de precinto de seguridad',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 25,
-  },
-  {
-    id: 'reefer',
-    name: 'Conexión eléctrica Reefer (día)',
-    providerType: 'OWN',
-    providerName: 'FNP Patio',
-    defaultPriceUsd: 55,
-  },
-];
-
-export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function YardServicesView({
+  isAuthenticated,
+  defaultWarehouseId = '',
+  canManageCatalog = false,
+  onOpenCatalogAdmin,
+}: {
+  isAuthenticated: boolean;
+  defaultWarehouseId?: string;
+  canManageCatalog?: boolean;
+  onOpenCatalogAdmin?: () => void;
+}) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -148,31 +90,38 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const [showPicker, setShowPicker] = useState(false);
   const [selectedContainerId, setSelectedContainerId] = useState('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
-  const [customServiceName, setCustomServiceName] = useState('');
-  const [customPriceUsd, setCustomPriceUsd] = useState('0');
-  const [customProviderType, setCustomProviderType] = useState<ServiceProviderType>('OWN');
-  const [customProviderName, setCustomProviderName] = useState('FNP Patio');
   const [registerFeedback, setRegisterFeedback] = useState<string | null>(null);
-  const [catalogOpen, setCatalogOpen] = useState(false);
-  const [newSvcCode, setNewSvcCode] = useState('');
-  const [newSvcName, setNewSvcName] = useState('');
-  const [newSvcProviderType, setNewSvcProviderType] = useState<ServiceProviderType>('OWN');
-  const [newSvcProviderName, setNewSvcProviderName] = useState('FNP Patio');
-  const [newSvcPriceUsd, setNewSvcPriceUsd] = useState('0');
   const [sealingOpen, setSealingOpen] = useState(false);
   const [sealContainerId, setSealContainerId] = useState('');
   const [previousSealCode, setPreviousSealCode] = useState('');
   const [newSealCode, setNewSealCode] = useState('');
   const [sealReason, setSealReason] = useState('Reconocimiento aduanero');
 
+  const containersQuery = useQuery({
+    queryKey: ['containers', 'selector'],
+    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
+    enabled: isAuthenticated && (showPicker || sealingOpen),
+    retry: false,
+  });
+
+  const containers = containersQuery.data?.items ?? [];
+  const selectedContainer = containers.find((c) => c.id === selectedContainerId);
+  const effectiveCatalogWarehouseId = selectedContainer?.warehouseId ?? defaultWarehouseId;
+
   const catalogQuery = useQuery({
-    queryKey: ['yard-services', 'catalog', catalogOpen ? 'all' : 'active'],
-    queryFn: ({ signal }) =>
-      apiClient.get<YardServiceCatalogItemContract[]>(
-        catalogOpen ? '/yard-services/catalog?includeInactive=true' : '/yard-services/catalog',
+    queryKey: ['yard-services', 'catalog', 'active', effectiveCatalogWarehouseId || 'default'],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (effectiveCatalogWarehouseId) {
+        params.set('warehouseId', effectiveCatalogWarehouseId);
+      }
+      const suffix = params.toString() ? `?${params.toString()}` : '';
+      return apiClient.get<YardServiceCatalogItemContract[]>(
+        `/yard-services/catalog${suffix}`,
         signal,
-      ),
-    enabled: isAuthenticated && (showPicker || catalogOpen),
+      );
+    },
+    enabled: isAuthenticated && showPicker,
     retry: false,
   });
 
@@ -182,34 +131,6 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
       apiClient.get<SealingActContract[]>('/yard-services/sealing-acts', signal),
     enabled: isAuthenticated && sealingOpen,
     retry: false,
-  });
-
-  const createCatalogMutation = useMutation({
-    mutationFn: () =>
-      apiClient.post<YardServiceCatalogItemContract>('/yard-services/catalog', {
-        code: newSvcCode.trim().toUpperCase(),
-        name: newSvcName.trim(),
-        providerType: newSvcProviderType,
-        defaultProviderName: newSvcProviderName.trim(),
-        priceUsd: Number(newSvcPriceUsd) || 0,
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
-      setNewSvcCode('');
-      setNewSvcName('');
-      setNewSvcPriceUsd('0');
-    },
-  });
-
-  const toggleCatalogMutation = useMutation({
-    mutationFn: (payload: { id: string; isActive: boolean }) =>
-      apiClient.request<YardServiceCatalogItemContract>(`/yard-services/catalog/${payload.id}`, {
-        method: 'PATCH',
-        body: { isActive: payload.isActive },
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
-    },
   });
 
   const createSealingActMutation = useMutation({
@@ -243,13 +164,6 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     };
   }, [search]);
 
-  const containersQuery = useQuery({
-    queryKey: ['containers', 'selector'],
-    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
-    enabled: isAuthenticated && (showPicker || sealingOpen),
-    retry: false,
-  });
-
   const sheetsQuery = useQuery({
     queryKey: [
       'yard-services',
@@ -282,68 +196,35 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     }
   }, [sheetsQuery.data?.summary]);
 
-  const catalogPresets: ReadonlyArray<QuickServicePreset> =
-    (catalogQuery.data ?? []).filter((c) => c.isActive).length > 0
-      ? (catalogQuery.data ?? [])
-          .filter((c) => c.isActive)
-          .map((c) => ({
-            id: c.id,
-            name: c.name,
-            providerType: c.providerType,
-            providerName: c.defaultProviderName,
-            defaultPriceUsd: c.priceUsd,
-          }))
-      : QUICK_SERVICES;
+  const activeCatalogServices = (catalogQuery.data ?? []).filter((c) => c.isActive);
 
   const registerMutation = useMutation({
     mutationFn: async () => {
-      const payloads: Array<{
-        containerId: string;
-        serviceName: string;
-        providerType: ServiceProviderType;
-        providerName: string;
-        quantity: number;
-        unitPriceUsd: number;
-      }> = [];
-
-      for (const preset of catalogPresets) {
-        if (selectedServiceIds.includes(preset.id)) {
-          payloads.push({
-            containerId: selectedContainerId,
-            serviceName: preset.name,
-            providerType: preset.providerType,
-            providerName: preset.providerName,
-            quantity: 1,
-            unitPriceUsd: preset.defaultPriceUsd,
-          });
-        }
-      }
-
-      if (customServiceName.trim().length >= 3) {
-        payloads.push({
-          containerId: selectedContainerId,
-          serviceName: customServiceName.trim(),
-          providerType: customProviderType,
-          providerName: customProviderName.trim() || 'FNP Patio',
-          quantity: 1,
-          unitPriceUsd: Number(customPriceUsd) || 0,
-        });
-      }
+      const selectedItems = activeCatalogServices.filter((svc) =>
+        selectedServiceIds.includes(svc.id),
+      );
 
       await Promise.all(
-        payloads.map((body) =>
-          apiClient.post<ServiceSheetContract>('/yard-services/sheets', body, {
-            idempotencyKey: crypto.randomUUID(),
-          }),
+        selectedItems.map((svc) =>
+          apiClient.post<ServiceSheetContract>(
+            '/yard-services/sheets',
+            {
+              warehouseId: svc.warehouseId,
+              containerId: selectedContainerId,
+              catalogServiceId: svc.id,
+              quantity: 1,
+            },
+            {
+              idempotencyKey: crypto.randomUUID(),
+            },
+          ),
         ),
       );
 
-      return payloads.length;
+      return selectedItems.length;
     },
     onSuccess: (count) => {
       setSelectedServiceIds([]);
-      setCustomServiceName('');
-      setCustomPriceUsd('0');
       setRegisterFeedback(
         count === 1
           ? '1 servicio registrado correctamente.'
@@ -449,7 +330,6 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const page = sheetsQuery.data;
   const items = page?.items ?? [];
   const summary = page?.summary ?? cachedSummary;
-  const containers = containersQuery.data?.items ?? [];
   const totalSheets = summary?.total ?? items.length;
   const signedSheets = summary?.signed ?? 0;
   const pendingSheets = summary?.pending ?? 0;
@@ -458,9 +338,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const rangeStart = items.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
   const rangeEnd = cursorStack.length * PAGE_SIZE + items.length;
   const canSubmitServices =
-    Boolean(selectedContainerId) &&
-    (selectedServiceIds.length > 0 || customServiceName.trim().length >= 3) &&
-    !registerMutation.isPending;
+    Boolean(selectedContainerId) && selectedServiceIds.length > 0 && !registerMutation.isPending;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -536,6 +414,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               value={selectedContainerId}
               onChange={(e) => {
                 setSelectedContainerId(e.target.value);
+                setSelectedServiceIds([]);
                 setRegisterFeedback(null);
               }}
               className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
@@ -557,88 +436,76 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
           <div className="mb-3">
             <span className="mb-1.5 block text-[0.6875rem] font-medium text-t2">
-              Servicios frecuentes (clic para marcar)
+              Servicios privados del catálogo (clic para marcar)
             </span>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {catalogPresets.map((svc) => {
-                const active = selectedServiceIds.includes(svc.id);
-                return (
+            {catalogQuery.isLoading ? (
+              <div className="rounded-ctrl bg-sub px-3 py-4 text-xs text-muted">
+                Cargando catálogo de servicios...
+              </div>
+            ) : catalogQuery.isError ? (
+              <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-3 text-xs text-t1">
+                {catalogQuery.error instanceof ApiProblemError
+                  ? catalogQuery.error.detail
+                  : 'No se pudo cargar el catálogo de servicios privados.'}
+              </div>
+            ) : activeCatalogServices.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl bg-sub px-3 py-4 text-xs text-t2">
+                <span>No hay servicios activos configurados en el catálogo para esta sede.</span>
+                {canManageCatalog && onOpenCatalogAdmin && (
                   <button
-                    key={svc.id}
                     type="button"
-                    onClick={() => {
-                      togglePreset(svc.id);
-                    }}
-                    className={`flex items-start justify-between gap-2 rounded-ctrl border p-2.5 text-left transition-colors ${
-                      active
-                        ? 'border-t1 bg-act text-t1'
-                        : 'border-hairline bg-canvas text-t2 hover:border-border-strong hover:bg-sub'
-                    }`}
+                    onClick={onOpenCatalogAdmin}
+                    className="rounded-ctrl border border-border-strong bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-canvas"
                   >
-                    <div className="min-w-0">
-                      <span className="block text-xs font-semibold leading-snug text-t1">
-                        {svc.name}
-                      </span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
-                        {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} ·{' '}
-                        {formatMoney(svc.defaultPriceUsd, 'USD', { decimals: 0 })}
-                      </span>
-                    </div>
-                    <span
-                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
+                    Configurar servicios
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {activeCatalogServices.map((svc) => {
+                  const active = selectedServiceIds.includes(svc.id);
+                  return (
+                    <button
+                      key={svc.id}
+                      type="button"
+                      onClick={() => {
+                        togglePreset(svc.id);
+                      }}
+                      className={`flex items-start justify-between gap-2 rounded-ctrl border p-2.5 text-left transition-colors ${
                         active
-                          ? 'border-t1 bg-t1 text-card'
-                          : 'border-border-strong bg-card text-transparent'
+                          ? 'border-t1 bg-act text-t1'
+                          : 'border-hairline bg-canvas text-t2 hover:border-border-strong hover:bg-sub'
                       }`}
                     >
-                      <Check className="h-3 w-3" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-semibold leading-snug text-t1">
+                          {svc.name}
+                        </span>
+                        <span className="mt-0.5 block text-[0.625rem] text-muted">
+                          {svc.code} · {svc.providerType === 'OWN' ? 'Propio' : 'Tercero'} ·{' '}
+                          {formatMoney(svc.priceUsd, 'USD', { decimals: 0 })}
+                        </span>
+                      </div>
+                      <span
+                        className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
+                          active
+                            ? 'border-t1 bg-t1 text-card'
+                            : 'border-border-strong bg-card text-transparent'
+                        }`}
+                      >
+                        <Check className="h-3 w-3" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div className="mb-3 grid grid-cols-1 gap-2 border-t border-hairline pt-3 sm:grid-cols-4">
-            <input
-              type="text"
-              value={customServiceName}
-              onChange={(e) => {
-                setCustomServiceName(e.target.value);
-              }}
-              placeholder="Otro servicio (opcional)..."
-              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:col-span-2"
-            />
-            <select
-              aria-label="Tipo de proveedor"
-              value={customProviderType}
-              onChange={(e) => {
-                const next = e.target.value as ServiceProviderType;
-                setCustomProviderType(next);
-                setCustomProviderName(next === 'OWN' ? 'FNP Patio' : 'Proveedor externo');
-              }}
-              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2 text-xs text-t1"
-            >
-              <option value="OWN">Propio</option>
-              <option value="THIRD_PARTY">Tercero</option>
-            </select>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={customPriceUsd}
-              onChange={(e) => {
-                setCustomPriceUsd(e.target.value);
-              }}
-              placeholder="Monto USD"
-              className="h-8.5 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
             <span className="text-[0.6875rem] text-muted">
-              {selectedServiceIds.length + (customServiceName.trim().length >= 3 ? 1 : 0)}{' '}
-              servicio(s) seleccionado(s)
+              {selectedServiceIds.length} servicio(s) seleccionado(s)
             </span>
             <button
               type="button"
@@ -662,7 +529,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
       )}
 
       {/* Tabla Hojas de Servicios + 3 Firmas */}
-      <section className="rounded-card border border-hairline bg-card p-4">
+      <section className="rounded-card border border-hairline bg-card px-5 py-4">
         {uploadFeedback && (
           <div
             role={uploadFeedback.kind === 'error' ? 'alert' : 'status'}
@@ -678,13 +545,13 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               onClick={() => {
                 setUploadFeedback(null);
               }}
-              className="text-[11px] font-semibold underline-offset-2 hover:underline"
+              className="text-[0.6875rem] font-semibold underline-offset-2 hover:underline"
             >
               Cerrar
             </button>
           </div>
         )}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted" />
@@ -732,16 +599,16 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCatalogOpen(true);
-              }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              <span>Catálogo (RF-22)</span>
-            </button>
+            {canManageCatalog && onOpenCatalogAdmin && (
+              <button
+                type="button"
+                onClick={onOpenCatalogAdmin}
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                <span>Administrar Servicios</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -782,25 +649,22 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
             No hay Hojas de Servicios registradas con los filtros actuales.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
+          <div className="-mx-5 overflow-x-auto">
+            <table className="table-bleed w-full text-xs">
               <thead>
-                <tr className="border-b border-hairline text-left text-[0.625rem] font-semibold text-muted">
-                  <th className="py-2.5 pr-3 pl-1">Hoja / Contenedor</th>
+                <tr className="text-left text-[0.625rem] font-semibold text-muted">
+                  <th className="py-2.5 pr-3 pl-5">Hoja / Contenedor</th>
                   <th className="px-3 py-2.5">Servicio / Proveedor</th>
                   <th className="py-2.5 pr-8 pl-3 text-right">Monto USD</th>
                   <th className="px-3 py-2.5">Firmas (3/3)</th>
                   <th className="px-3 py-2.5">Estatus</th>
-                  <th className="py-2.5 pr-1 pl-3 text-right">PDF</th>
+                  <th className="py-2.5 pr-5 pl-3 text-right">PDF</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((sheet) => (
-                  <tr
-                    key={sheet.id}
-                    className="border-b border-hairline last:border-b-0 hover:bg-sub/40"
-                  >
-                    <td className="py-3 pr-3 pl-1">
+                  <tr key={sheet.id} className="transition-colors hover:bg-sub/40">
+                    <td className="py-3 pr-3 pl-5">
                       <span className="block font-semibold text-t1">{sheet.sheetNumber}</span>
                       <span className="mt-0.5 block text-[0.625rem] text-muted">
                         {sheet.containerSiglas}
@@ -851,7 +715,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                         {STATUS_LABELS[sheet.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-1 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -936,145 +800,6 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
         )}
       </section>
-
-      {/* Modal Catálogo Operativo de Servicios (RF-22) */}
-      {catalogOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-t1">
-                  Catálogo Operativo de Servicios de Patio (RF-22)
-                </h3>
-                <p className="text-[0.6875rem] text-muted">
-                  Crea, modifica o desactiva servicios diferenciando propios y terceros.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCatalogOpen(false);
-                }}
-                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-6">
-              <input
-                value={newSvcCode}
-                onChange={(e) => {
-                  setNewSvcCode(e.target.value);
-                }}
-                placeholder="Código"
-                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs uppercase text-t1"
-              />
-              <input
-                value={newSvcName}
-                onChange={(e) => {
-                  setNewSvcName(e.target.value);
-                }}
-                placeholder="Nombre del servicio"
-                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1 sm:col-span-2"
-              />
-              <select
-                value={newSvcProviderType}
-                onChange={(e) => {
-                  const next = e.target.value as ServiceProviderType;
-                  setNewSvcProviderType(next);
-                  setNewSvcProviderName(next === 'OWN' ? 'FNP Patio' : 'Proveedor Externo');
-                }}
-                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
-              >
-                <option value="OWN">Propio</option>
-                <option value="THIRD_PARTY">Tercero</option>
-              </select>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={newSvcPriceUsd}
-                onChange={(e) => {
-                  setNewSvcPriceUsd(e.target.value);
-                }}
-                placeholder="USD"
-                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
-              />
-              <button
-                type="button"
-                disabled={
-                  createCatalogMutation.isPending ||
-                  newSvcCode.trim().length < 2 ||
-                  newSvcName.trim().length < 3
-                }
-                onClick={() => {
-                  createCatalogMutation.mutate();
-                }}
-                className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
-              >
-                Crear
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
-                    <th className="px-3 py-2">Código</th>
-                    <th className="px-3 py-2">Servicio</th>
-                    <th className="px-3 py-2">Tipo</th>
-                    <th className="px-3 py-2 text-right">Precio USD</th>
-                    <th className="px-3 py-2 text-right">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(catalogQuery.data ?? []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-4 text-center text-muted">
-                        Aún no hay servicios en el catálogo. Crea el primero arriba.
-                      </td>
-                    </tr>
-                  ) : (
-                    (catalogQuery.data ?? []).map((item) => (
-                      <tr key={item.id} className="border-b border-hairline last:border-b-0">
-                        <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
-                          {item.code}
-                        </td>
-                        <td className="px-3 py-2 text-t1">
-                          <span className="block font-medium">{item.name}</span>
-                          <span className="text-[10px] text-muted">{item.defaultProviderName}</span>
-                        </td>
-                        <td className="px-3 py-2 text-t2">
-                          {item.providerType === 'OWN' ? 'Propio' : 'Tercero'}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-t1">
-                          {formatMoney(item.priceUsd, 'USD')}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            disabled={toggleCatalogMutation.isPending}
-                            onClick={() => {
-                              toggleCatalogMutation.mutate({
-                                id: item.id,
-                                isActive: !item.isActive,
-                              });
-                            }}
-                            className="h-7 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t2 hover:bg-sub"
-                          >
-                            {item.isActive ? 'Desactivar' : 'Activar'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal Actas de Precintaje (RF-25) */}
       {sealingOpen && (

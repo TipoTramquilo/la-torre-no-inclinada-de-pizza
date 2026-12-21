@@ -12,6 +12,7 @@ export interface ServiceSheetContract {
   warehouseId: string;
   containerId: string;
   containerSiglas: string;
+  catalogServiceId: string | null;
   sheetNumber: string;
   serviceName: string;
   providerType: ServiceProviderType;
