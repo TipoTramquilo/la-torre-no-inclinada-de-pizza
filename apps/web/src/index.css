@@ -378,7 +378,7 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
   transform: translate3d(92vmax, 92vmax, 0) scale(2.6);
   opacity: 0;
   will-change: transform, opacity;
-  animation: bg-dots-wave-sweep 8.5s linear infinite;
+  animation: bg-dots-wave-sweep 7.6s linear infinite;
 }
 
 @keyframes bg-dots-wave-sweep {
@@ -389,10 +389,10 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
   3% {
     opacity: 1;
   }
-  63% {
+  70% {
     opacity: 1;
   }
-  66% {
+  74% {
     transform: translate3d(calc(60vmax - 100vw), calc(60vmax - 100vh), 0) scale(2.6);
     opacity: 0;
   }
@@ -410,11 +410,11 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
 .title-dot-clear::before {
   content: '';
   position: absolute;
-  inset: -2px -16px -6px -16px;
+  inset: -2px -14px -6px -4px;
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 68% 76% at 50% 54%,
+    ellipse 68% 76% at 52% 54%,
     var(--bg-canvas) 54%,
     color-mix(in srgb, var(--bg-canvas) 84%, transparent) 76%,
     transparent 100%
