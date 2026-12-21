@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -29,7 +29,13 @@ import type {
   WarehouseContract,
 } from '@almacen/contracts';
 import { formatInt } from '@/shared/format/number';
-import { apiClient, getStoredAccessToken, setStoredAccessToken } from '@/shared/http/http-client';
+import {
+  apiClient,
+  getStoredAccessToken,
+  setStoredAccessToken,
+  subscribeUnauthorized,
+} from '@/shared/http/http-client';
+import { getErrorMessage } from '@/shared/http/api-problem-error';
 import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { LoginScreen } from '@/features/auth/LoginScreen';
@@ -108,6 +114,16 @@ export function App() {
   const [tabletMode, setTabletMode] = useState(false);
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
   const [currentUser, setCurrentUser] = useState<AuthUserContract | null>(null);
+
+  useEffect(() => {
+    return subscribeUnauthorized(() => {
+      setCurrentUser(null);
+      setTabletMode(false);
+      setActiveNav('overview');
+      setOauthError('Tu sesión ha expirado. Inicia sesión nuevamente.');
+      qc.clear();
+    });
+  }, [qc]);
 
   const toggleNightMode = () => {
     const next = !nightMode;
@@ -188,6 +204,46 @@ export function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stage text-xs text-t2">
         Verificando sesión...
+      </div>
+    );
+  }
+
+  // Error de red o servidor al validar sesión guardada (no 401)
+  if (hasToken && !effectiveUser && meQuery.isError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stage p-6 text-t1">
+        <div className="w-full max-w-md rounded-shell border border-border-strong bg-card p-6 shadow-sm">
+          <span className="text-xs font-bold tracking-[0.2em] text-muted">FNP</span>
+          <h1 className="mt-1 text-lg font-semibold text-t1">No se pudo verificar tu sesión</h1>
+          <p className="mt-2 text-xs text-t2">
+            {getErrorMessage(
+              meQuery.error,
+              'No fue posible conectar con el servidor. Intenta nuevamente.',
+            )}
+          </p>
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void meQuery.refetch();
+              }}
+              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card hover:opacity-90"
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStoredAccessToken(null);
+                setCurrentUser(null);
+                qc.clear();
+              }}
+              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-border-strong bg-card px-4 text-xs font-semibold text-t1 hover:bg-sub"
+            >
+              Ir al inicio de sesión
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -470,6 +526,34 @@ export function App() {
             <AuditLogsView isAuthenticated={isAuthenticated} />
           ) : (
             <div className="flex flex-col gap-2.5">
+              {(overviewExpedientes.isError ||
+                overviewContainers.isError ||
+                overviewHaulages.isError ||
+                overviewPreliquidations.isError ||
+                warehousesQuery.isError) && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                >
+                  <span>
+                    No se pudieron cargar algunos indicadores del panel. Los valores mostrados
+                    pueden estar incompletos.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void overviewExpedientes.refetch();
+                      void overviewContainers.refetch();
+                      void overviewHaulages.refetch();
+                      void overviewPreliquidations.refetch();
+                      void warehousesQuery.refetch();
+                    }}
+                    className="rounded-ctrl border border-red-400/60 bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
               <KpiStrip
                 items={[
                   {

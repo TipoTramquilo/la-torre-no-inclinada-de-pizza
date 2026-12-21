@@ -90,7 +90,10 @@ export class HttpClient {
     return this.request<TResponse>(path, { method: 'POST', body, ...options });
   }
 
-  private async parseProblem(response: Response, fallbackInstance: string): Promise<IProblemDetails> {
+  private async parseProblem(
+    response: Response,
+    fallbackInstance: string,
+  ): Promise<IProblemDetails> {
     try {
       const raw: unknown = await response.json();
       if (isProblemDetails(raw)) {
@@ -138,10 +141,25 @@ export function getApiBaseUrl(): string {
   return RAW_API_BASE_URL.replace(/\/+$/, '');
 }
 
+const unauthorizedListeners = new Set<() => void>();
+
+export function subscribeUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 export const apiClient = new HttpClient({
   baseUrl: getApiBaseUrl(),
   getAccessToken: getStoredAccessToken,
   onUnauthorized: () => {
+    const hadToken = Boolean(getStoredAccessToken());
     setStoredAccessToken(null);
+    if (hadToken) {
+      for (const listener of unauthorizedListeners) {
+        listener();
+      }
+    }
   },
 });

@@ -33,7 +33,7 @@ import {
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
-import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 
@@ -1150,7 +1150,16 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   <button
                     type="button"
                     onClick={() => {
-                      void openOfficialPdf('RECEIPT_ACT', manageContainer.id);
+                      void (async () => {
+                        setActionError(null);
+                        try {
+                          await openOfficialPdf('RECEIPT_ACT', manageContainer.id);
+                        } catch (err: unknown) {
+                          setActionError(
+                            getErrorMessage(err, 'No fue posible descargar el Acta de Recepción.'),
+                          );
+                        }
+                      })();
                     }}
                     className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
                   >
@@ -1240,7 +1249,16 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   <button
                     type="button"
                     onClick={() => {
-                      void openOfficialPdf('EXIT_PASS', manageContainer.id);
+                      void (async () => {
+                        setActionError(null);
+                        try {
+                          await openOfficialPdf('EXIT_PASS', manageContainer.id);
+                        } catch (err: unknown) {
+                          setActionError(
+                            getErrorMessage(err, 'No fue posible descargar el Pase de Salida.'),
+                          );
+                        }
+                      })();
                     }}
                     className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
                   >

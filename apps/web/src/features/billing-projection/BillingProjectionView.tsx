@@ -28,7 +28,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
-import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney, formatNumber } from '@/shared/format/number';
 
 const STATUS_LABELS: Record<PreliquidationStatus, string> = {
@@ -74,6 +74,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
   const currentCursor = cursorStack.at(-1);
 
+  const [actionError, setActionError] = useState<string | null>(null);
   const containersQuery = useQuery({
     queryKey: ['containers', 'selector'],
     queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
@@ -377,6 +378,36 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
           </div>
         </div>
 
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          >
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+              }}
+              className="rounded-ctrl border border-red-400/60 bg-card px-2 py-0.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
+
+        {(createTariffMutation.isError || updateTariffMutation.isError) && (
+          <div
+            role="alert"
+            className="mb-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          >
+            {getErrorMessage(
+              createTariffMutation.error ?? updateTariffMutation.error,
+              'No se pudo guardar la tarifa.',
+            )}
+          </div>
+        )}
+
         {!isAuthenticated ? (
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión en el Panel General para consultar y liquidar preliquidaciones.
@@ -437,7 +468,19 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                         <button
                           type="button"
                           onClick={() => {
-                            void openOfficialPdf('PRELIQUIDATION', p.correlative);
+                            void (async () => {
+                              setActionError(null);
+                              try {
+                                await openOfficialPdf('PRELIQUIDATION', p.correlative);
+                              } catch (err: unknown) {
+                                setActionError(
+                                  getErrorMessage(
+                                    err,
+                                    'No fue posible descargar el PDF de la preliquidación.',
+                                  ),
+                                );
+                              }
+                            })();
                           }}
                           className="inline-flex min-h-8.5 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
                         >

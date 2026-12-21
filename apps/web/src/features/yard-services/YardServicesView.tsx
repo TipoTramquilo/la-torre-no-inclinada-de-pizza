@@ -48,7 +48,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
-import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 
 const STATUS_LABELS: Record<ServiceSheetStatus, string> = {
   OPEN: 'Abierta (0/3)',
@@ -97,6 +97,8 @@ export function YardServicesView({
   const [newSealCode, setNewSealCode] = useState('');
   const [sealReason, setSealReason] = useState('Reconocimiento aduanero');
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const containersQuery = useQuery({
     queryKey: ['containers', 'selector'],
     queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
@@ -107,7 +109,6 @@ export function YardServicesView({
   const containers = containersQuery.data?.items ?? [];
   const selectedContainer = containers.find((c) => c.id === selectedContainerId);
   const effectiveCatalogWarehouseId = selectedContainer?.warehouseId ?? defaultWarehouseId;
-
   const catalogQuery = useQuery({
     queryKey: ['yard-services', 'catalog', 'active', effectiveCatalogWarehouseId || 'default'],
     queryFn: ({ signal }) => {
@@ -146,11 +147,15 @@ export function YardServicesView({
         { idempotencyKey: crypto.randomUUID() },
       ),
     onSuccess: () => {
+      setActionError(null);
       void qc.invalidateQueries({ queryKey: ['yard-services', 'sealing-acts'] });
       void qc.invalidateQueries({ queryKey: ['containers'] });
       setSealContainerId('');
       setPreviousSealCode('');
       setNewSealCode('');
+    },
+    onError: (err) => {
+      setActionError(getErrorMessage(err, 'No se pudo emitir el acta de precintaje.'));
     },
   });
 
@@ -259,7 +264,11 @@ export function YardServicesView({
         body: { signatureRole: payload.signatureRole },
       }),
     onSuccess: () => {
+      setActionError(null);
       void qc.invalidateQueries({ queryKey: ['yard-services'] });
+    },
+    onError: (err) => {
+      setActionError(getErrorMessage(err, 'No se pudo registrar la firma en la hoja de servicio.'));
     },
   });
 
@@ -632,6 +641,24 @@ export function YardServicesView({
           </div>
         </div>
 
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          >
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+              }}
+              className="rounded-ctrl border border-red-400/60 bg-card px-2 py-0.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
+
         {!isAuthenticated ? (
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">
             Inicia sesión para gestionar Hojas de Servicios.
@@ -720,7 +747,19 @@ export function YardServicesView({
                         <button
                           type="button"
                           onClick={() => {
-                            void openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
+                            void (async () => {
+                              setActionError(null);
+                              try {
+                                await openOfficialPdf('SERVICE_SHEET', sheet.sheetNumber);
+                              } catch (err: unknown) {
+                                setActionError(
+                                  getErrorMessage(
+                                    err,
+                                    'No fue posible descargar el PDF de la hoja de servicio.',
+                                  ),
+                                );
+                              }
+                            })();
                           }}
                           className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
                         >
@@ -918,7 +957,19 @@ export function YardServicesView({
                           <button
                             type="button"
                             onClick={() => {
-                              void openOfficialPdf('SEALING_ACT', act.id);
+                              void (async () => {
+                                setActionError(null);
+                                try {
+                                  await openOfficialPdf('SEALING_ACT', act.id);
+                                } catch (err: unknown) {
+                                  setActionError(
+                                    getErrorMessage(
+                                      err,
+                                      'No fue posible descargar el PDF del acta de precintado.',
+                                    ),
+                                  );
+                                }
+                              })();
                             }}
                             className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t1 hover:bg-sub"
                           >

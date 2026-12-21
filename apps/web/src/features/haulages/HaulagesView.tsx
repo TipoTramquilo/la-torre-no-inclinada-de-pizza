@@ -31,7 +31,7 @@ import {
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
-import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
@@ -356,6 +356,26 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             </button>
           </div>
         </div>
+
+        {advanceMutation.isError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          >
+            <span>
+              {getErrorMessage(advanceMutation.error, 'No se pudo actualizar el hito del acarreo.')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                advanceMutation.reset();
+              }}
+              className="rounded-ctrl border border-red-400/60 bg-card px-2 py-0.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
 
         {!isAuthenticated ? (
           <div className="rounded-ctrl bg-sub px-3 py-4 text-center text-xs text-t2">

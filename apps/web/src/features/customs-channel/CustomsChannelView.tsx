@@ -22,7 +22,7 @@ import type {
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
-import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
@@ -328,6 +328,16 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
             </div>
           ) : batchesQuery.isLoading ? (
             <TableSkeleton rows={5} columns={6} />
+          ) : batchesQuery.isError ? (
+            <div
+              role="alert"
+              className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+            >
+              {getErrorMessage(
+                batchesQuery.error,
+                'No se pudieron cargar los lotes de posicionamiento.',
+              )}
+            </div>
           ) : batches.length === 0 ? (
             <div className="rounded-ctrl bg-sub px-3 py-6 text-center text-xs text-t2">
               Aún no se han ejecutado cruces de posicionamiento SENIAT.
@@ -508,6 +518,16 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
               {batchDetailQuery.isLoading ? (
                 <div className="p-3">
                   <TableSkeleton rows={5} columns={3} />
+                </div>
+              ) : batchDetailQuery.isError ? (
+                <div
+                  role="alert"
+                  className="m-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+                >
+                  {getErrorMessage(
+                    batchDetailQuery.error,
+                    'No se pudo cargar el detalle del lote de posicionamiento.',
+                  )}
                 </div>
               ) : filteredDetailItems.length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted">
