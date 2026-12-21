@@ -43,7 +43,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
   const rangeEnd = cursorStack.length * PAGE_SIZE + logs.length;
 
   return (
-    <section className="rounded-card border border-hairline bg-card px-5 py-4">
+    <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 className="text-[0.8125rem] font-semibold text-t1">Historial de Auditoría</h2>
@@ -106,24 +106,26 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
             <tbody>
               {logs.map((log) => (
                 <tr key={log.id} className="transition-colors hover:bg-sub/40">
-                  <td className="py-2.5 pr-3 pl-5 whitespace-nowrap text-[0.6875rem] tabular-nums text-t2">
+                  <td className="py-3 pr-3 pl-5 whitespace-nowrap text-[0.6875rem] tabular-nums text-t2">
                     {new Date(log.occurredAt).toLocaleString('es-VE')}
                   </td>
-                  <td className="px-3 py-2.5 text-t2">
+                  <td className="px-3 py-3 whitespace-nowrap text-t2">
                     <span className="font-semibold text-t1">{log.actorType}</span>
                     {log.actorRole ? ` · ${log.actorRole}` : ''}
                   </td>
-                  <td className="px-3 py-2.5 font-semibold text-t1">{log.action}</td>
-                  <td className="px-3 py-2.5 text-t2">
-                    {log.resourceType}
+                  <td className="px-3 py-3 whitespace-nowrap font-semibold text-t1">
+                    {log.action}
+                  </td>
+                  <td className="px-3 py-3 text-t2">
+                    <span>{log.resourceType}</span>
                     {log.resourceId ? (
-                      <span className="ml-1 font-mono text-[0.625rem] text-muted">
+                      <span className="ml-1.5 font-mono text-[0.65625rem] text-muted">
                         ({log.resourceId})
                       </span>
                     ) : null}
                   </td>
-                  <td className="py-2.5 pr-5 pl-3 text-right">
-                    <span className="inline-flex rounded-chip bg-act px-2 py-0.5 text-[0.625rem] font-semibold text-t1">
+                  <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+                    <span className="inline-flex rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                       {log.outcome}
                     </span>
                   </td>
@@ -137,10 +139,10 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
       {isAuthenticated && logs.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
           <span className="tabular-nums">
-            Mostrando <strong className="text-t1">{rangeStart}</strong>–
+            Mostrando <strong className="text-t1">{rangeStart}</strong> a{' '}
             <strong className="text-t1">{rangeEnd}</strong> · Página{' '}
             <strong className="text-t1">{pageNumber}</strong>
-            {logsQuery.isFetching ? ' · Actualizando...' : ''}
+            {logsQuery.isFetching ? ' · Actualizando…' : ''}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -149,7 +151,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
               onClick={() => {
                 setCursorStack((prev) => prev.slice(0, -1));
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Anterior</span>
@@ -162,7 +164,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
                   setCursorStack((prev) => [...prev, page.nextCursor as string]);
                 }
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
             >
               <span>Siguiente</span>
               <ChevronRight className="h-3.5 w-3.5" />

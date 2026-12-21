@@ -197,7 +197,7 @@ export function App() {
   if (hasToken && !effectiveUser && meQuery.isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stage text-xs text-t2">
-        Verificando sesión...
+        Verificando sesión…
       </div>
     );
   }
@@ -206,8 +206,8 @@ export function App() {
   if (hasToken && !effectiveUser && meQuery.isError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stage p-6 text-t1">
-        <div className="w-full max-w-md rounded-shell border border-border-strong bg-card p-6 shadow-sm">
-          <span className="text-xs font-bold tracking-[0.2em] text-muted">FNP</span>
+        <div className="surface-card w-full max-w-md rounded-shell border border-border-strong bg-card p-6">
+          <p className="text-xs font-semibold text-muted">Fondo Negro Primero</p>
           <h1 className="mt-1 text-lg font-semibold text-t1">No se pudo verificar tu sesión</h1>
           <p className="mt-2 text-xs text-t2">
             {getErrorMessage(
@@ -264,7 +264,7 @@ export function App() {
     <div className="flex min-h-screen bg-canvas text-t1">
       {!tabletMode && (
         <aside
-          className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-out ${
+          className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             collapsed ? 'w-[calc(3.5rem+3px)]' : 'w-49'
           }`}
         >
@@ -377,7 +377,7 @@ export function App() {
                 }}
                 aria-label="Cerrar sesión"
                 title="Salir"
-                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ctrl text-t2 transition-all duration-150 hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
+                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ctrl text-t2 transition-opacity duration-150 hover:bg-sub hover:text-t1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
                   collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >

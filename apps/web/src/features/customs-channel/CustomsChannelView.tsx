@@ -244,7 +244,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
       />
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-        <section className="rounded-card border border-hairline bg-card p-4">
+        <section className="surface-card rounded-card border border-hairline bg-card p-5">
           <h2 className="mb-2 text-[0.8125rem] font-semibold text-t1">Cruce Lista Diaria SENIAT</h2>
           <p className="mb-3 text-[0.6875rem] text-muted">
             Importa el archivo diario del SENIAT (CSV, TXT, PDF o Excel) o pega las siglas para
@@ -319,7 +319,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
           </div>
         </section>
 
-        <section className="rounded-card border border-hairline bg-card px-5 py-4 lg:col-span-2">
+        <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4 lg:col-span-2">
           <h2 className="mb-4 text-[0.8125rem] font-semibold text-t1">
             Historial de Lotes de Posicionamiento
           </h2>
@@ -373,16 +373,16 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                       <td className="px-3 py-3 text-right tabular-nums text-t2">
                         {formatInt(b.notInYard)}
                       </td>
-                      <td className="py-3 pr-5 pl-3 text-right">
+                      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => {
                             setItemFilter('MATCHED_IN_YARD');
                             setSelectedBatchId(b.id);
                           }}
-                          className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.65625rem] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
-                          <ListChecks className="h-3 w-3" />
+                          <ListChecks className="h-3.5 w-3.5" />
                           <span>Ver lista</span>
                         </button>
                       </td>
@@ -396,11 +396,11 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
           {isAuthenticated && batches.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
               <span className="tabular-nums">
-                Mostrando <strong className="text-t1">{rangeStart}</strong>–
+                Mostrando <strong className="text-t1">{rangeStart}</strong> a{' '}
                 <strong className="text-t1">{rangeEnd}</strong> de{' '}
                 <strong className="text-t1">{formatInt(totalBatches)}</strong> · Página{' '}
                 <strong className="text-t1">{pageNumber}</strong>
-                {batchesQuery.isFetching ? ' · Actualizando...' : ''}
+                {batchesQuery.isFetching ? ' · Actualizando…' : ''}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -409,7 +409,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                   onClick={() => {
                     setCursorStack((prev) => prev.slice(0, -1));
                   }}
-                  className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Anterior</span>
@@ -422,7 +422,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
                       setCursorStack((prev) => [...prev, page.nextCursor as string]);
                     }
                   }}
-                  className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
                 >
                   <span>Siguiente</span>
                   <ChevronRight className="h-3.5 w-3.5" />

@@ -281,7 +281,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       />
 
       {/* Stepper de 4 hitos estilo prototipo-almacen-logistico.html (.truck-row / .stages) */}
-      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-auto">
@@ -422,6 +422,11 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
           </div>
         ) : (
           <div className="-mx-5 flex flex-col">
+            <div className="hidden border-y border-hairline bg-sub/48 px-5 py-2.5 text-[0.6875rem] font-semibold text-t2 lg:grid lg:grid-cols-[200px_1fr_140px] lg:gap-4">
+              <span>Unidad / Flota</span>
+              <span>Progreso de Hitos</span>
+              <span className="text-center">Acción</span>
+            </div>
             {items.map((h) => {
               const nextMilestone = NEXT_STAGE[h.status];
               const isConfirming = confirmingId === h.id;
@@ -524,11 +529,11 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         {isAuthenticated && items.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
             <span className="tabular-nums">
-              Mostrando <strong className="text-t1">{rangeStart}</strong>–
+              Mostrando <strong className="text-t1">{rangeStart}</strong> a{' '}
               <strong className="text-t1">{rangeEnd}</strong> de{' '}
               <strong className="text-t1">{formatInt(totalCount)}</strong> · Página{' '}
               <strong className="text-t1">{pageNumber}</strong>
-              {haulagesQuery.isFetching ? ' · Actualizando...' : ''}
+              {haulagesQuery.isFetching ? ' · Actualizando…' : ''}
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -537,7 +542,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -550,7 +555,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                     setCursorStack((prev) => [...prev, page.nextCursor as string]);
                   }
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />

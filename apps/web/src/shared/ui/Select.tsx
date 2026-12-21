@@ -282,7 +282,7 @@ export function Select({
               minWidth: position.minWidth,
               maxWidth: position.maxWidth,
             }}
-            className={`select-menu-enter z-60 overflow-hidden rounded-card border border-border-strong bg-card py-1.5 pr-1 pl-1.5 text-t1 shadow-[0_10px_28px_-6px_rgba(37,34,30,0.16),0_2px_8px_-2px_rgba(37,34,30,0.08)] dark:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.6)] ${menuClassName}`}
+            className={`select-menu-enter select-menu-surface z-60 overflow-hidden rounded-card border border-border-strong bg-card py-1.5 pr-1 pl-1.5 text-t1 ${menuClassName}`}
           >
             <div
               style={{ maxHeight: position.maxHeight }}

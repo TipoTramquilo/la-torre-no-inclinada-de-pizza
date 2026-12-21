@@ -51,6 +51,7 @@ export function TodayPositioningsPanel({
   const todayIso = getLocalIsoDate();
   const todayLabel = formatTodayLabel();
   const [expandedBatchId, setExpandedBatchId] = useState<string | null>(null);
+  const [renderedBatchId, setRenderedBatchId] = useState<string | null>(null);
   const [itemFilter, setItemFilter] = useState<DetailFilter>('MATCHED_IN_YARD');
 
   const todayBatchesQuery = useQuery({
@@ -70,13 +71,13 @@ export function TodayPositioningsPanel({
   });
 
   const batchDetailQuery = useQuery({
-    queryKey: ['customs-channel', 'positioning', 'detail', expandedBatchId],
+    queryKey: ['customs-channel', 'positioning', 'detail', renderedBatchId],
     queryFn: ({ signal }) =>
       apiClient.get<PositioningBatchDetailContract>(
-        `/customs-channel/positioning/${expandedBatchId ?? ''}`,
+        `/customs-channel/positioning/${renderedBatchId ?? ''}`,
         signal,
       ),
-    enabled: isAuthenticated && Boolean(expandedBatchId),
+    enabled: isAuthenticated && Boolean(renderedBatchId),
     retry: false,
   });
 
@@ -94,6 +95,7 @@ export function TodayPositioningsPanel({
   const handleToggleBatch = (batchId: string) => {
     setExpandedBatchId((current) => {
       if (current === batchId) return null;
+      setRenderedBatchId(batchId);
       setItemFilter('MATCHED_IN_YARD');
       return batchId;
     });
@@ -133,7 +135,7 @@ export function TodayPositioningsPanel({
   return (
     <section
       aria-labelledby="today-positionings-heading"
-      className="rounded-card border border-hairline bg-card px-5 py-4"
+      className="surface-card rounded-card border border-hairline bg-card px-5 py-4"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -234,9 +236,8 @@ export function TodayPositioningsPanel({
               </tr>
             </thead>
             <tbody>
-              {batches.map((batch, batchIndex) => {
+              {batches.map((batch) => {
                 const isExpanded = expandedBatchId === batch.id;
-                const isLastBatch = batchIndex === batches.length - 1;
                 return (
                   <Fragment key={batch.id}>
                     <tr
@@ -261,14 +262,14 @@ export function TodayPositioningsPanel({
                       <td className="px-3 py-3 text-right tabular-nums text-t2">
                         {formatInt(batch.notInYard)}
                       </td>
-                      <td className="py-3 pr-5 pl-3 text-right">
+                      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           aria-expanded={isExpanded}
                           onClick={() => {
                             handleToggleBatch(batch.id);
                           }}
-                          className="inline-flex h-7.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
                         >
                           <span>{isExpanded ? 'Ocultar lista' : 'Ver lista'}</span>
                           <ChevronDown
@@ -281,113 +282,130 @@ export function TodayPositioningsPanel({
                       </td>
                     </tr>
 
-                    {isExpanded && (
-                      <tr className="bg-canvas">
-                        <td
-                          colSpan={5}
-                          className={`px-5 py-3.5 ${isLastBatch ? '' : 'border-b border-hairline'}`}
+                    <tr className={`bg-canvas ${isExpanded ? '' : 'detail-row-collapsed'}`}>
+                      <td colSpan={5} className="p-0">
+                        <div
+                          className={`accordion-panel ${isExpanded ? 'is-open' : ''}`}
+                          aria-hidden={!isExpanded}
+                          onTransitionEnd={(e) => {
+                            if (
+                              e.propertyName === 'grid-template-rows' &&
+                              !isExpanded &&
+                              renderedBatchId === batch.id
+                            ) {
+                              setRenderedBatchId(null);
+                            }
+                          }}
                         >
-                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {(
-                                [
-                                  ['MATCHED_IN_YARD', 'En patio'],
-                                  ['NOT_IN_YARD', 'No ubicados'],
-                                  ['ALL', 'Todos'],
-                                ] as const
-                              ).map(([key, label]) => (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  onClick={() => {
-                                    setItemFilter(key);
-                                  }}
-                                  className={`rounded-chip border px-2.5 py-1 text-[0.6875rem] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
-                                    itemFilter === key
-                                      ? 'border-t1 bg-act text-t1'
-                                      : 'border-border-strong bg-card text-t2 hover:bg-sub'
-                                  }`}
-                                >
-                                  {label}
-                                </button>
-                              ))}
-                            </div>
-
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={!detail || filteredDetailItems.length === 0}
-                                onClick={handleExportCsv}
-                                className="inline-flex h-7.5 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-40"
-                              >
-                                <Download className="h-3 w-3" aria-hidden="true" />
-                                <span>CSV</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!detail || filteredDetailItems.length === 0}
-                                onClick={handlePrint}
-                                className="inline-flex h-7.5 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-40"
-                              >
-                                <Printer className="h-3 w-3" aria-hidden="true" />
-                                <span>Imprimir</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {batchDetailQuery.isLoading ? (
-                            <ListSkeleton rows={3} />
-                          ) : batchDetailQuery.isError ? (
-                            <div className="flex items-center justify-between gap-2 py-2 text-xs text-t2">
-                              <span>No se pudo cargar el detalle de contenedores del lote.</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  void batchDetailQuery.refetch();
-                                }}
-                                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
-                              >
-                                <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                                <span>Reintentar</span>
-                              </button>
-                            </div>
-                          ) : filteredDetailItems.length === 0 ? (
-                            <p className="py-2 text-xs text-muted">
-                              No hay contenedores en esta categoría para este lote.
-                            </p>
-                          ) : (
-                            <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-                              {filteredDetailItems.map((item, idx) => (
-                                <li
-                                  key={item.id}
-                                  className="flex items-center justify-between gap-2 border-b border-hairline/70 py-1.5"
-                                >
-                                  <div className="flex min-w-0 items-baseline gap-2">
-                                    <span className="w-5 shrink-0 text-[0.6875rem] tabular-nums text-muted">
-                                      {idx + 1}
-                                    </span>
-                                    <span className="truncate font-semibold tabular-nums text-t1">
-                                      {item.siglas}
-                                    </span>
+                          <div className="min-h-0 overflow-hidden">
+                            {(isExpanded || renderedBatchId === batch.id) && (
+                              <div className="px-5 py-3.5">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {(
+                                      [
+                                        ['MATCHED_IN_YARD', 'En patio'],
+                                        ['NOT_IN_YARD', 'No ubicados'],
+                                        ['ALL', 'Todos'],
+                                      ] as const
+                                    ).map(([key, label]) => (
+                                      <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => {
+                                          setItemFilter(key);
+                                        }}
+                                        className={`rounded-chip border px-2.5 py-1 text-[0.6875rem] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 ${
+                                          itemFilter === key
+                                            ? 'border-t1 bg-act text-t1'
+                                            : 'border-border-strong bg-card text-t2 hover:bg-sub'
+                                        }`}
+                                      >
+                                        {label}
+                                      </button>
+                                    ))}
                                   </div>
-                                  <span
-                                    className={`shrink-0 rounded-chip px-2 py-0.5 text-[0.65625rem] font-semibold ${
-                                      item.matchStatus === 'MATCHED_IN_YARD'
-                                        ? 'bg-act text-t1'
-                                        : 'bg-sub text-t2'
-                                    }`}
-                                  >
-                                    {item.matchStatus === 'MATCHED_IN_YARD'
-                                      ? 'En patio'
-                                      : 'No ubicado'}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </td>
-                      </tr>
-                    )}
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={!detail || filteredDetailItems.length === 0}
+                                      onClick={handleExportCsv}
+                                      className="inline-flex h-7.5 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors duration-150 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-40"
+                                    >
+                                      <Download className="h-3 w-3" aria-hidden="true" />
+                                      <span>CSV</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={!detail || filteredDetailItems.length === 0}
+                                      onClick={handlePrint}
+                                      className="inline-flex h-7.5 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1 disabled:opacity-40"
+                                    >
+                                      <Printer className="h-3 w-3" aria-hidden="true" />
+                                      <span>Imprimir</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {batchDetailQuery.isLoading ? (
+                                  <ListSkeleton rows={3} />
+                                ) : batchDetailQuery.isError ? (
+                                  <div className="flex items-center justify-between gap-2 py-2 text-xs text-t2">
+                                    <span>
+                                      No se pudo cargar el detalle de contenedores del lote.
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        void batchDetailQuery.refetch();
+                                      }}
+                                      className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-t1"
+                                    >
+                                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                                      <span>Reintentar</span>
+                                    </button>
+                                  </div>
+                                ) : filteredDetailItems.length === 0 ? (
+                                  <p className="py-2 text-xs text-muted">
+                                    No hay contenedores en esta categoría para este lote.
+                                  </p>
+                                ) : (
+                                  <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+                                    {filteredDetailItems.map((item, idx) => (
+                                      <li
+                                        key={item.id}
+                                        className="flex items-center justify-between gap-2 border-b border-hairline/70 py-1.5"
+                                      >
+                                        <div className="flex min-w-0 items-baseline gap-2">
+                                          <span className="w-5 shrink-0 text-[0.6875rem] tabular-nums text-muted">
+                                            {idx + 1}
+                                          </span>
+                                          <span className="truncate font-semibold tabular-nums text-t1">
+                                            {item.siglas}
+                                          </span>
+                                        </div>
+                                        <span
+                                          className={`shrink-0 rounded-chip px-2 py-0.5 text-[0.65625rem] font-semibold ${
+                                            item.matchStatus === 'MATCHED_IN_YARD'
+                                              ? 'bg-act text-t1'
+                                              : 'bg-sub text-t2'
+                                          }`}
+                                        >
+                                          {item.matchStatus === 'MATCHED_IN_YARD'
+                                            ? 'En patio'
+                                            : 'No ubicado'}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
                   </Fragment>
                 );
               })}

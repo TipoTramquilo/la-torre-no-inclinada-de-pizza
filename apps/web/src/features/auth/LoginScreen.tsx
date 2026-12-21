@@ -77,7 +77,7 @@ export function LoginScreen({
 
         {/* Panel de formulario derecho */}
         <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7">
-          <span className="mb-1 text-xs font-bold tracking-[0.2em] text-muted">FNP</span>
+          <p className="mb-1 text-xs font-semibold text-muted">Fondo Negro Primero</p>
           <h1 className="mb-5 text-xl font-semibold tracking-tight text-t1">Iniciar sesión</h1>
 
           <LoginForm onSuccess={onSuccess} />

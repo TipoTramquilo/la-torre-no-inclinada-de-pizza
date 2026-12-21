@@ -284,7 +284,7 @@ export function PrivateServicesCatalogView({
       />
 
       {/* Tabla principal de administración del catálogo */}
-      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         {feedback && (
           <div
             role={feedback.kind === 'error' ? 'alert' : 'status'}
@@ -397,43 +397,43 @@ export function PrivateServicesCatalogView({
               <tbody>
                 {filteredItems.map((item) => (
                   <tr key={item.id} className="transition-colors hover:bg-sub/40">
-                    <td className="py-3 pr-3 pl-5 font-mono text-[0.6875rem] font-semibold text-t1">
+                    <td className="py-3 pr-3 pl-5 whitespace-nowrap font-mono text-[0.6875rem] font-semibold text-t1">
                       {item.code}
                     </td>
                     <td className="px-3 py-3">
                       <span className="block font-semibold text-t1">{item.name}</span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                      <span className="mt-0.5 block text-[0.65625rem] text-muted">
                         {item.defaultProviderName}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-[0.6875rem] text-t2">
+                    <td className="px-3 py-3 whitespace-nowrap text-[0.6875rem] text-t2">
                       {warehouseById.get(item.warehouseId) ?? item.warehouseId.slice(0, 8)}
                     </td>
-                    <td className="px-3 py-3 text-t2">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
+                    <td className="px-3 py-3 whitespace-nowrap text-t2">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
                         {item.providerType === 'OWN' ? 'Propio' : 'Tercero'}
                       </span>
                     </td>
-                    <td className="py-3 pr-8 pl-3 text-right font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-8 pl-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1">
                       {formatMoney(item.priceUsd, 'USD')}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center rounded-chip px-2 py-0.5 text-[0.625rem] font-semibold ${
+                        className={`inline-flex items-center rounded-chip px-2 py-0.5 text-[0.65625rem] font-semibold ${
                           item.isActive ? 'bg-act text-t1' : 'bg-sub text-muted'
                         }`}
                       >
                         {item.isActive ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
                             openEditModal(item);
                           }}
-                          className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
                           <Pencil className="h-3 w-3" />
                           <span>Editar</span>
@@ -444,7 +444,7 @@ export function PrivateServicesCatalogView({
                           onClick={() => {
                             toggleActiveMutation.mutate({ item, isActive: !item.isActive });
                           }}
-                          className="inline-flex min-h-7 items-center rounded-ctrl border border-border-strong bg-card px-2.5 py-1 text-[0.6875rem] font-semibold text-t2 hover:bg-sub hover:text-t1 disabled:opacity-50"
+                          className="inline-flex h-8 w-23 items-center justify-center rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t2 transition-colors hover:bg-sub hover:text-t1 disabled:opacity-50"
                         >
                           {item.isActive ? 'Desactivar' : 'Activar'}
                         </button>

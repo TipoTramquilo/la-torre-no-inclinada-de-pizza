@@ -49,7 +49,7 @@ export function KpiStrip({ items }: KpiStripProps) {
 
   return (
     <section
-      className={`grid overflow-hidden rounded-card border border-hairline bg-card ${gridCols}`}
+      className={`surface-card grid overflow-hidden rounded-card border border-hairline bg-card ${gridCols}`}
     >
       {items.map((item, index) => {
         const Icon = item.icon;
@@ -60,8 +60,8 @@ export function KpiStrip({ items }: KpiStripProps) {
           <>
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <Icon className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
-                <span className="truncate text-xs font-medium text-muted">{item.label}</span>
+                <Icon className="h-4 w-4 shrink-0 text-t2" strokeWidth={1.75} aria-hidden />
+                <span className="truncate text-xs font-medium text-t2">{item.label}</span>
               </div>
               {item.meta ? (
                 <span className="shrink-0 text-[0.6875rem] font-semibold tabular-nums text-t2">
@@ -74,13 +74,13 @@ export function KpiStrip({ items }: KpiStripProps) {
               {item.loading ? (
                 <KpiValueSkeleton />
               ) : (
-                <strong className="block truncate text-[2.125rem] font-semibold leading-none tracking-tight text-t1 tabular-nums">
+                <strong className="block truncate text-[2.125rem] font-semibold leading-none tracking-[-0.02em] text-t1 tabular-nums">
                   {item.value}
                 </strong>
               )}
             </div>
 
-            <span className="truncate text-[0.6875rem] text-t3">{item.caption}</span>
+            <span className="truncate text-[0.6875rem] text-muted">{item.caption}</span>
           </>
         );
 

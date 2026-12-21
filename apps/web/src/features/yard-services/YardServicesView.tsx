@@ -14,7 +14,6 @@ import {
   Plus,
   Printer,
   Search,
-  Settings2,
   Upload,
   X,
 } from 'lucide-react';
@@ -553,7 +552,7 @@ export function YardServicesView({
       )}
 
       {/* Tabla Hojas de Servicios + 3 Firmas */}
-      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         {uploadFeedback && (
           <div
             role={uploadFeedback.kind === 'error' ? 'alert' : 'status'}
@@ -624,16 +623,6 @@ export function YardServicesView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {canManageCatalog && onOpenCatalogAdmin && (
-              <button
-                type="button"
-                onClick={onOpenCatalogAdmin}
-                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
-              >
-                <Settings2 className="h-3.5 w-3.5" />
-                <span>Administrar Servicios</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -707,19 +696,21 @@ export function YardServicesView({
               <tbody>
                 {items.map((sheet) => (
                   <tr key={sheet.id} className="transition-colors hover:bg-sub/40">
-                    <td className="py-3 pr-3 pl-5">
-                      <span className="block font-semibold text-t1">{sheet.sheetNumber}</span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                    <td className="py-3 pr-3 pl-5 whitespace-nowrap">
+                      <span className="block font-semibold tabular-nums text-t1">
+                        {sheet.sheetNumber}
+                      </span>
+                      <span className="mt-0.5 block text-[0.65625rem] tabular-nums text-muted">
                         {sheet.containerSiglas}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-t2">
                       <span className="block font-medium text-t1">{sheet.serviceName}</span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                      <span className="mt-0.5 block text-[0.65625rem] text-muted">
                         {sheet.providerType === 'OWN' ? 'Propio' : 'Tercero'} · {sheet.providerName}
                       </span>
                     </td>
-                    <td className="py-3 pr-8 pl-3 text-right font-semibold tabular-nums text-t1">
+                    <td className="py-3 pr-8 pl-3 text-right whitespace-nowrap font-semibold tabular-nums text-t1">
                       {formatMoney(sheet.quantity * sheet.unitPriceUsd, 'USD')}
                     </td>
                     <td className="px-3 py-3">
@@ -729,9 +720,9 @@ export function YardServicesView({
                           return signed ? (
                             <span
                               key={sig.role}
-                              className="inline-flex items-center gap-1 rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1"
+                              className="inline-flex h-7 items-center gap-1 rounded-chip bg-act px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t1"
                             >
-                              <CheckCircle2 className="h-3 w-3" />
+                              <CheckCircle2 className="h-3 w-3 shrink-0" />
                               {sig.label}
                             </span>
                           ) : (
@@ -745,7 +736,7 @@ export function YardServicesView({
                                   signatureRole: sig.role,
                                 });
                               }}
-                              className="inline-flex min-h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t2 hover:bg-sub hover:text-t1"
+                              className="inline-flex h-7 items-center rounded-ctrl border border-border-strong bg-card px-2 text-[0.65625rem] font-semibold whitespace-nowrap text-t2 transition-colors hover:bg-sub hover:text-t1"
                             >
                               Firmar {sig.label}
                             </button>
@@ -753,12 +744,12 @@ export function YardServicesView({
                         })}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[0.625rem] font-semibold text-t2">
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
                         {STATUS_LABELS[sheet.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -777,7 +768,7 @@ export function YardServicesView({
                               }
                             })();
                           }}
-                          className="inline-flex min-h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                          className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                         >
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
@@ -800,7 +791,7 @@ export function YardServicesView({
                                 }
                               })();
                             }}
-                            className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                           >
                             <Eye className="h-3 w-3" />
                             <span>Ver firmada</span>
@@ -817,7 +808,7 @@ export function YardServicesView({
                               ? 'Subir una nueva copia firmada para reemplazar la anterior'
                               : 'Subir copia firmada (PDF, JPG o PNG)'
                           }
-                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[0.625rem] font-semibold text-t1 hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Upload className="h-3 w-3" />
                           <span>
@@ -840,11 +831,11 @@ export function YardServicesView({
         {isAuthenticated && items.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
             <span className="tabular-nums">
-              Mostrando <strong className="text-t1">{rangeStart}</strong>–
+              Mostrando <strong className="text-t1">{rangeStart}</strong> a{' '}
               <strong className="text-t1">{rangeEnd}</strong> de{' '}
               <strong className="text-t1">{formatInt(totalSheets)}</strong> · Página{' '}
               <strong className="text-t1">{pageNumber}</strong>
-              {sheetsQuery.isFetching ? ' · Actualizando...' : ''}
+              {sheetsQuery.isFetching ? ' · Actualizando…' : ''}
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -853,7 +844,7 @@ export function YardServicesView({
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -866,7 +857,7 @@ export function YardServicesView({
                     setCursorStack((prev) => [...prev, page.nextCursor as string]);
                   }
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />

@@ -1,3 +1,4 @@
+/* Hallmark · checked: 2026-12-21 · genre: modern-minimal · shape: app screen · theme: brand (warm stone) · redesign: restyle · v2.0.0 */
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -19,6 +20,8 @@
   --channel-green: #22c55e;
   --channel-yellow: #f5a524;
   --channel-red: #ef4444;
+  --shadow-card: -2px 2px 6px rgba(37, 34, 30, 0.08), -1px 1px 2px rgba(37, 34, 30, 0.05);
+  --shadow-menu: 0 10px 28px -6px rgba(37, 34, 30, 0.16), 0 2px 8px -2px rgba(37, 34, 30, 0.08);
   --r-shell: 12px;
   --r-card: 8px;
   --r-ctrl: 4px;
@@ -36,11 +39,35 @@
   --act: #3f3931;
   --hairline: #3b352e;
   --border: #5a5248;
-  --t1: #fbf9f5;
-  --t2: #d8d2c7;
-  --t3: #a79e90;
+  --t1: #f0ebe3;
+  --t2: #d2cabf;
+  --t3: #9e9588;
   --t4: #716a60;
-  --muted: #a79e90;
+  --muted: #a39a8c;
+  --primary-bg: #4a4339;
+  --primary-bg-hover: #574f43;
+  --primary-fg: #f5f0e8;
+  --primary-border: #6d6356;
+  --shadow-card: -2px 3px 10px rgba(0, 0, 0, 0.4), -1px 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-menu: 0 14px 32px -6px rgba(0, 0, 0, 0.6);
+}
+
+/* Botones y superficies primarias en modo nocturno: contraste alto sin deslumbramiento blanco */
+.dark .bg-t1 {
+  background-color: var(--primary-bg);
+  color: var(--primary-fg);
+  border-color: var(--primary-border);
+}
+
+.dark .bg-t1 .text-card,
+.dark .bg-t1 .text-sub {
+  color: var(--primary-fg);
+}
+
+.dark button.bg-t1:hover:not(:disabled),
+.dark a.bg-t1:hover {
+  background-color: var(--primary-bg-hover);
+  opacity: 1;
 }
 
 @theme inline {
@@ -80,6 +107,10 @@ body {
 
 button:not(:disabled) {
   cursor: pointer;
+}
+
+button:not(:disabled):active {
+  transform: translateY(0.5px);
 }
 
 :where(button, a, [tabindex]):focus-visible {
@@ -159,25 +190,35 @@ button:not(:disabled) {
   background-clip: content-box;
 }
 
-/* Tablas con hover de borde a borde pero separadores horizontales con margen interno (1rem) */
+/* Tablas con cabecera diferenciada, hover de borde a borde y separadores con margen interno */
 table.table-bleed {
   border-collapse: separate;
   border-spacing: 0;
 }
 
-table.table-bleed thead tr th:not(:first-child):not(:last-child),
+table.table-bleed thead {
+  background: color-mix(in srgb, var(--sub) 48%, transparent);
+}
+
+table.table-bleed thead tr th {
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+  color: var(--t2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
 table.table-bleed tbody tr:not(:last-child) td:not(:first-child):not(:last-child) {
   border-bottom: 1px solid var(--hairline);
 }
 
-table.table-bleed thead tr th:first-child,
-table.table-bleed thead tr th:last-child,
 table.table-bleed tbody tr:not(:last-child) td:first-child,
 table.table-bleed tbody tr:not(:last-child) td:last-child {
   position: relative;
 }
 
-table.table-bleed thead tr th:first-child::after,
 table.table-bleed tbody tr:not(:last-child) td:first-child::after {
   content: '';
   position: absolute;
@@ -189,7 +230,6 @@ table.table-bleed tbody tr:not(:last-child) td:first-child::after {
   pointer-events: none;
 }
 
-table.table-bleed thead tr th:last-child::after,
 table.table-bleed tbody tr:not(:last-child) td:last-child::after {
   content: '';
   position: absolute;
@@ -199,6 +239,23 @@ table.table-bleed tbody tr:not(:last-child) td:last-child::after {
   height: 0;
   border-bottom: 1px solid var(--hairline);
   pointer-events: none;
+}
+
+table.table-bleed tbody tr:not(:last-child) td[colspan]::after {
+  left: 0;
+  right: 0;
+}
+
+table.table-bleed tbody tr.detail-row-collapsed td::after {
+  display: none;
+}
+
+.surface-card {
+  box-shadow: var(--shadow-card);
+}
+
+.select-menu-surface {
+  box-shadow: var(--shadow-menu);
 }
 
 @keyframes text-morph-in {
@@ -256,10 +313,28 @@ table.table-bleed tbody tr:not(:last-child) td:last-child::after {
   animation: select-menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.accordion-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .text-morph-enter,
   .confirm-nudge,
   .select-menu-enter {
     animation: none;
+  }
+
+  .accordion-panel {
+    transition: none;
   }
 }

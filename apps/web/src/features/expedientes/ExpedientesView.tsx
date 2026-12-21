@@ -389,7 +389,7 @@ export function ExpedientesView({
       />
 
       {/* Tabla principal de Expedientes */}
-      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-auto">
@@ -505,43 +505,47 @@ export function ExpedientesView({
                     }}
                     className="cursor-pointer transition-colors hover:bg-sub/40"
                   >
-                    <td className="py-3 pr-3 pl-5">
-                      <span className="block font-semibold text-t1">{exp.correlative}</span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                    <td className="py-3 pr-3 pl-5 whitespace-nowrap">
+                      <span className="block font-semibold tabular-nums text-t1">
+                        {exp.correlative}
+                      </span>
+                      <span className="mt-0.5 block font-mono text-[0.65625rem] text-muted">
                         {exp.masterBl}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-t2">
                       <span className="block font-medium text-t1">{exp.vesselName}</span>
-                      <span className="mt-0.5 block text-[0.625rem] text-muted">
+                      <span className="mt-0.5 block text-[0.65625rem] text-muted">
                         Viaje {exp.voyageNumber} · {exp.shippingLine}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-t2">{exp.consigneeName}</td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-1 text-[0.625rem] font-semibold text-t2">
+                    <td className="max-w-56 px-3 py-3 text-t2">
+                      <span className="block truncate">{exp.consigneeName}</span>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
                         {MODALITY_LABELS[exp.entryModality]} · {CARGO_LABELS[exp.cargoType]}
                         {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-t2">
+                    <td className="px-3 py-3 whitespace-nowrap tabular-nums text-t2">
                       {exp.seniatRequestNumber ?? <span className="text-t3">Pendiente</span>}
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1">
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                         {STATUS_LABELS[exp.status]}
                       </span>
                     </td>
-                    <td className="py-3 pr-5 pl-3 text-right">
+                    <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedExpedienteId(exp.id);
                         }}
-                        className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.625rem] font-semibold text-t1 hover:bg-sub"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
                       >
-                        <Eye className="h-3 w-3" />
+                        <Eye className="h-3.5 w-3.5" />
                         <span>Ver</span>
                       </button>
                     </td>

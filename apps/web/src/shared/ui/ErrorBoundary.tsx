@@ -19,8 +19,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-stage p-6 text-t1">
-          <div className="w-full max-w-md rounded-shell border border-border-strong bg-card p-6 shadow-sm">
-            <span className="text-xs font-bold tracking-[0.2em] text-muted">FNP</span>
+          <div className="surface-card w-full max-w-md rounded-shell border border-border-strong bg-card p-6">
+            <p className="text-xs font-semibold text-muted">Fondo Negro Primero</p>
             <h1 className="mt-1 text-lg font-semibold text-t1">Algo salió mal</h1>
             <p className="mt-2 text-xs text-t2">
               Ocurrió un error inesperado al renderizar la pantalla. Recarga la página para

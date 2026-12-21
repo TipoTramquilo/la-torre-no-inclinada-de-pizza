@@ -41,17 +41,17 @@ import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
   GREEN: {
     label: 'Verde',
-    badge: 'bg-channel-green/15 text-[#14532d] dark:bg-channel-green/20 dark:text-channel-green',
+    badge: 'bg-channel-green/15 text-[#14532d] dark:bg-channel-green/14 dark:text-[#6ee7a0]',
     dot: 'bg-channel-green',
   },
   YELLOW: {
     label: 'Amarillo',
-    badge: 'bg-channel-yellow/18 text-[#783f04] dark:bg-channel-yellow/20 dark:text-channel-yellow',
+    badge: 'bg-channel-yellow/18 text-[#783f04] dark:bg-channel-yellow/14 dark:text-[#f8c66c]',
     dot: 'bg-channel-yellow',
   },
   RED: {
     label: 'Rojo',
-    badge: 'bg-channel-red/15 text-[#991b1b] dark:bg-channel-red/20 dark:text-channel-red',
+    badge: 'bg-channel-red/15 text-[#991b1b] dark:bg-channel-red/16 dark:text-[#fca5a5]',
     dot: 'bg-channel-red',
   },
 };
@@ -435,7 +435,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
       />
 
       {/* Tabla principal de Contenedores */}
-      <section className="rounded-card border border-hairline bg-card px-5 py-4">
+      <section className="surface-card rounded-card border border-hairline bg-card px-5 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-auto">
@@ -551,27 +551,29 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                     c.status === 'ON_VESSEL' || c.status === 'AT_PORT' || c.status === 'IN_HAULAGE';
                   return (
                     <tr key={c.id} className="transition-colors hover:bg-sub/40">
-                      <td className="py-3 pr-3 pl-5">
+                      <td className="py-3 pr-3 pl-5 whitespace-nowrap">
                         <span
-                          className={`flex items-center gap-1.5 font-semibold ${
-                            c.hasDiscrepancy ? 'text-channel-red' : 'text-t1'
+                          className={`flex items-center gap-1.5 font-semibold tabular-nums ${
+                            c.hasDiscrepancy ? 'text-channel-red dark:text-[#f87171]' : 'text-t1'
                           }`}
                         >
                           {c.siglas}
                           {c.hasDiscrepancy && (
                             <span title="Discrepancia de precinto/siglas detectada">
-                              <ShieldAlert className="h-4 w-4 shrink-0 text-channel-red" />
+                              <ShieldAlert className="h-4 w-4 shrink-0 text-channel-red dark:text-[#f87171]" />
                             </span>
                           )}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-t2">
-                        <span className="block font-medium text-t1">{c.expectedSealCode}</span>
-                        <span className="mt-0.5 block text-[0.625rem] text-muted">
+                      <td className="px-3 py-3 whitespace-nowrap text-t2">
+                        <span className="block font-medium tabular-nums text-t1">
+                          {c.expectedSealCode}
+                        </span>
+                        <span className="mt-0.5 block text-[0.65625rem] tabular-nums text-muted">
                           Físico: {c.physicalSealCode ?? 'Pendiente'}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-semibold tabular-nums text-t1">
+                      <td className="px-3 py-3 whitespace-nowrap font-semibold tabular-nums text-t1">
                         {formatInt(c.daysInYard)}d
                         {c.isOverFreeDays && (
                           <span className="ml-1.5 inline-flex rounded-chip bg-act px-1.5 py-0.5 text-[0.625rem] font-semibold text-t1">
@@ -613,23 +615,23 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           }`}
                         />
                       </td>
-                      <td className="px-3 py-3 text-t2">
+                      <td className="px-3 py-3 whitespace-nowrap text-t2">
                         {c.siduneaReference ? (
-                          <span className="inline-flex items-center gap-1 text-t1">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span className="inline-flex items-center gap-1 tabular-nums text-t1">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                             {c.siduneaReference}
                           </span>
                         ) : (
                           <span className="text-t3">Pendiente</span>
                         )}
                       </td>
-                      <td className="px-3 py-3">
-                        <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[0.625rem] font-semibold text-t1">
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
                           {STATUS_LABELS[c.status]}
                         </span>
                       </td>
-                      <td className="py-3 pr-5 pl-3 text-right">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
                           {canReceive && (
                             <button
                               type="button"
@@ -663,7 +665,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 setManageContainer(c);
                               }}
                               title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
-                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-channel-yellow/50 bg-channel-yellow/18 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/28 dark:border-channel-yellow/45 dark:bg-channel-yellow/20 dark:text-channel-yellow dark:hover:bg-channel-yellow/30"
+                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-channel-yellow/50 bg-channel-yellow/18 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/28 dark:border-channel-yellow/35 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22"
                             >
                               <LogOut className="h-3 w-3" />
                               <span>Emitir Pase</span>
