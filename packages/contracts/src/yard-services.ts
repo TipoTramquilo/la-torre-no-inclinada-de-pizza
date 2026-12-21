@@ -45,8 +45,22 @@ export interface SealingActContract {
   id: string;
   warehouseId: string;
   containerId: string;
+  containerSiglas?: string;
   previousSealCode: string;
   newSealCode: string;
   reason: string;
   issuedAt: string;
+}
+
+export interface YardServiceCatalogItemContract {
+  id: string;
+  warehouseId: string;
+  code: string;
+  name: string;
+  providerType: ServiceProviderType;
+  defaultProviderName: string;
+  priceUsd: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

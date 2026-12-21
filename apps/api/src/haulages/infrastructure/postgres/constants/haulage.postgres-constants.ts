@@ -8,9 +8,11 @@ export const HAULAGE_SQL = {
       carrier_name,
       truck_plate,
       driver_name,
+      origin,
+      scheduled_at,
       agreed_cost_usd
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     RETURNING
       id,
       warehouse_id,
@@ -20,6 +22,8 @@ export const HAULAGE_SQL = {
       carrier_name,
       truck_plate,
       driver_name,
+      origin,
+      scheduled_at,
       agreed_cost_usd::float8 AS agreed_cost_usd,
       status,
       departed_at,
@@ -39,6 +43,8 @@ export const HAULAGE_SQL = {
       h.carrier_name,
       h.truck_plate,
       h.driver_name,
+      h.origin,
+      h.scheduled_at,
       h.agreed_cost_usd::float8 AS agreed_cost_usd,
       h.status,
       h.departed_at,
@@ -61,6 +67,8 @@ export const HAULAGE_SQL = {
       h.carrier_name,
       h.truck_plate,
       h.driver_name,
+      h.origin,
+      h.scheduled_at,
       h.agreed_cost_usd::float8 AS agreed_cost_usd,
       h.status,
       h.departed_at,
@@ -96,6 +104,8 @@ export const HAULAGE_SQL = {
       h.carrier_name,
       h.truck_plate,
       h.driver_name,
+      h.origin,
+      h.scheduled_at,
       h.agreed_cost_usd::float8 AS agreed_cost_usd,
       h.status,
       h.departed_at,
@@ -126,6 +136,7 @@ export const HAULAGE_SQL = {
       COUNT(*)::int AS total,
       COUNT(*) FILTER (WHERE h.status <> 'ARRIVED_AT_YARD')::int AS active,
       COUNT(*) FILTER (WHERE h.carrier_type = 'OWN')::int AS own,
+      COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'OWN' AND h.status = 'ARRIVED_AT_YARD'), 0)::float8 AS own_usd,
       COUNT(*) FILTER (WHERE h.carrier_type = 'THIRD_PARTY')::int AS third_party,
       COALESCE(SUM(h.agreed_cost_usd) FILTER (WHERE h.carrier_type = 'THIRD_PARTY'), 0)::float8 AS third_party_usd
     FROM haulages h
@@ -160,6 +171,8 @@ export const HAULAGE_SQL = {
       carrier_name,
       truck_plate,
       driver_name,
+      origin,
+      scheduled_at,
       agreed_cost_usd::float8 AS agreed_cost_usd,
       status,
       departed_at,
@@ -168,5 +181,34 @@ export const HAULAGE_SQL = {
       arrived_at_yard_at,
       created_at,
       updated_at
+  `,
+  SETTLEMENT_OWN_BY_DRIVER: `
+    SELECT
+      carrier_name,
+      driver_name,
+      COUNT(*)::int AS completed_trips,
+      COALESCE(SUM(agreed_cost_usd), 0)::float8 AS total_usd
+    FROM haulages
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+      AND carrier_type = 'OWN'
+      AND status = 'ARRIVED_AT_YARD'
+      AND (COALESCE(arrived_at_yard_at, created_at) AT TIME ZONE 'America/Caracas')::date
+          BETWEEN $2::date AND $3::date
+    GROUP BY carrier_name, driver_name
+    ORDER BY total_usd DESC, driver_name ASC
+  `,
+  SETTLEMENT_THIRD_PARTY_BY_CARRIER: `
+    SELECT
+      carrier_name,
+      COUNT(*)::int AS completed_trips,
+      COALESCE(SUM(agreed_cost_usd), 0)::float8 AS total_usd
+    FROM haulages
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+      AND carrier_type = 'THIRD_PARTY'
+      AND status = 'ARRIVED_AT_YARD'
+      AND (COALESCE(arrived_at_yard_at, created_at) AT TIME ZONE 'America/Caracas')::date
+          BETWEEN $2::date AND $3::date
+    GROUP BY carrier_name
+    ORDER BY total_usd DESC, carrier_name ASC
   `,
 } as const;

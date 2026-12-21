@@ -3,6 +3,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Patch,
   Post,
   UseGuards,
   UseInterceptors,
@@ -20,7 +21,9 @@ import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest-js/idempotency.interceptor';
 import { GeneratePreliquidationCommand } from '../../application/commands/generate-preliquidation/generate-preliquidation.command';
 import { SettlePreliquidationCommand } from '../../application/commands/settle-preliquidation/settle-preliquidation.command';
+import { CancelPreliquidationCommand } from '../../application/commands/cancel-preliquidation/cancel-preliquidation.command';
 import { CreateTariffRateCommand } from '../../application/commands/create-tariff-rate/create-tariff-rate.command';
+import { UpdateTariffRateCommand } from '../../application/commands/update-tariff-rate/update-tariff-rate.command';
 import { ListPreliquidationsQuery } from '../../application/queries/list-preliquidations/list-preliquidations.query';
 import { ListTariffRatesQuery } from '../../application/queries/list-tariff-rates/list-tariff-rates.query';
 import { GetProjectedBalanceQuery } from '../../application/queries/get-projected-balance/get-projected-balance.query';
@@ -32,6 +35,7 @@ import type {
 import { z } from 'zod';
 import type {
   GeneratePreliquidationResponse,
+  PreliquidationReadModel,
   SettlePreliquidationResponse,
 } from '../../application/dtos/queries/preliquidation.read-model.dto';
 import {
@@ -44,6 +48,24 @@ import {
   type PreliquidationParamsDTO,
   type SettlePreliquidationRequestDTO,
 } from '../dtos/preliquidation-request.dto';
+
+const ListTariffsQuerySchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  includeInactive: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((v) => v === true || v === 'true')
+    .optional(),
+});
+
+const TariffParamsSchema = z.strictObject({
+  tariffId: z.uuid(),
+});
+
+const UpdateTariffBodySchema = z.strictObject({
+  name: z.string().trim().min(3).max(140).optional(),
+  priceUsd: z.coerce.number().min(0).optional(),
+  isActive: z.boolean().optional(),
+});
 
 @Controller('preliquidations')
 @UseGuards(AuthGuard)
@@ -73,10 +95,10 @@ export class BillingProjectionController {
 
   @Get('tariffs')
   public listTariffs(
-    @ZodQuery(GetPreliquidationsSchema) query: GetPreliquidationsDTO,
+    @ZodQuery(ListTariffsQuerySchema) query: { warehouseId?: string; includeInactive?: boolean },
   ): Promise<Either<ErrorData, TariffRateContract[]>> {
     return this.queryBus.execute<ListTariffRatesQuery, TariffRateContract[]>(
-      new ListTariffRatesQuery(query.warehouseId),
+      new ListTariffRatesQuery(query.warehouseId, query.includeInactive ?? false),
     );
   }
 
@@ -115,6 +137,24 @@ export class BillingProjectionController {
         code: body.code,
         name: body.name,
         priceUsd: body.priceUsd,
+      }),
+    );
+  }
+
+  /** Modificar precio o activar/desactivar tarifa en tarifario (RF-26) */
+  @Patch('tariffs/:tariffId')
+  @HttpCode(200)
+  public updateTariff(
+    @ZodParam(TariffParamsSchema) params: { tariffId: string },
+    @ZodBody(UpdateTariffBodySchema)
+    body: { name?: string; priceUsd?: number; isActive?: boolean },
+  ): Promise<Either<ErrorData, TariffRateContract>> {
+    return this.commandBus.execute<UpdateTariffRateCommand, TariffRateContract>(
+      new UpdateTariffRateCommand({
+        id: params.tariffId,
+        name: body.name,
+        priceUsd: body.priceUsd,
+        isActive: body.isActive,
       }),
     );
   }
@@ -174,6 +214,26 @@ export class BillingProjectionController {
       new SettlePreliquidationCommand({
         preliquidationId: params.preliquidationId,
         paymentReference: body.paymentReference,
+      }),
+    );
+  }
+
+  /** Anulación auditada de preliquidación no saldada (RF-26) */
+  @Patch(':preliquidationId/cancel')
+  @HttpCode(200)
+  public cancel(
+    @ZodParam(PreliquidationParamsSchema) params: PreliquidationParamsDTO,
+    @ZodBody(
+      z.strictObject({
+        reason: z.string().trim().min(3, 'El motivo de anulación es obligatorio.').max(240),
+      }),
+    )
+    body: { reason: string },
+  ): Promise<Either<ErrorData, PreliquidationReadModel>> {
+    return this.commandBus.execute<CancelPreliquidationCommand, PreliquidationReadModel>(
+      new CancelPreliquidationCommand({
+        preliquidationId: params.preliquidationId,
+        reason: body.reason,
       }),
     );
   }

@@ -22,7 +22,8 @@ import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest
 import { CreateHaulageCommand } from '../../application/commands/create-haulage/create-haulage.command';
 import { AdvanceHaulageMilestoneCommand } from '../../application/commands/advance-haulage-milestone/advance-haulage-milestone.command';
 import { ListHaulagesQuery } from '../../application/queries/list-haulages/list-haulages.query';
-import type { HaulagesPageContract } from '@almacen/contracts';
+import { GetHaulageSettlementQuery } from '../../application/queries/get-haulage-settlement/get-haulage-settlement.query';
+import type { HaulageSettlementSummaryContract, HaulagesPageContract } from '@almacen/contracts';
 import type {
   AdvanceHaulageMilestoneResponse,
   CreateHaulageResponse,
@@ -31,10 +32,12 @@ import {
   AdvanceHaulageMilestoneRequestSchema,
   CreateHaulageRequestSchema,
   GetHaulagesSchema,
+  GetHaulageSettlementSchema,
   HaulageParamsSchema,
   type AdvanceHaulageMilestoneRequestDTO,
   type CreateHaulageRequestDTO,
   type GetHaulagesDTO,
+  type GetHaulageSettlementDTO,
   type HaulageParamsDTO,
 } from '../dtos/haulage-request.dto';
 
@@ -62,6 +65,20 @@ export class HaulagesController {
         search: query.search,
         limit: query.limit,
         cursor: query.cursor,
+      }),
+    );
+  }
+
+  /** Liquidación de acarreos: choferes propios por acarreo y terceros por corte semanal (RF-19) */
+  @Get('settlement')
+  public settlement(
+    @ZodQuery(GetHaulageSettlementSchema) query: GetHaulageSettlementDTO,
+  ): Promise<Either<ErrorData, HaulageSettlementSummaryContract>> {
+    return this.queryBus.execute<GetHaulageSettlementQuery, HaulageSettlementSummaryContract>(
+      new GetHaulageSettlementQuery({
+        warehouseId: query.warehouseId,
+        fromDate: query.fromDate,
+        toDate: query.toDate,
       }),
     );
   }
@@ -96,6 +113,8 @@ export class HaulagesController {
         carrierName: body.carrierName,
         truckPlate: body.truckPlate,
         driverName: body.driverName,
+        origin: body.origin,
+        scheduledAt: body.scheduledAt ? new Date(body.scheduledAt) : new Date(),
         agreedCostUsd: body.agreedCostUsd,
       }),
     );

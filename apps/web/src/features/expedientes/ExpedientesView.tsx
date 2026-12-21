@@ -45,6 +45,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   RELEASED: 'Liberado',
   WITHDRAWN: 'Retirado',
   LEGAL_ABANDONMENT: 'Abandono Legal',
+  CANCELLED: 'Anulado',
 };
 import { apiClient } from '@/shared/http/http-client';
 import { ApiProblemError } from '@/shared/http/api-problem-error';

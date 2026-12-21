@@ -5,6 +5,7 @@ export {
   ENTRY_MODALITIES,
   CARGO_TYPES,
   CONTAINER_STATUSES,
+  HAULAGE_ORIGINS,
   CUSTOMS_CHANNELS,
 } from './domain-enums.js';
 export type {
@@ -12,6 +13,7 @@ export type {
   EntryModality,
   CargoType,
   ContainerStatus,
+  HaulageOrigin,
   CustomsChannel,
   HealthServiceStatus,
   HealthLiveResponse,
@@ -38,6 +40,7 @@ export type {
 export type {
   ReceiptDiscrepancyContract,
   ContainerContract,
+  ContainerAccruedChargesContract,
   ContainersPageSummaryContract,
   ContainersPageContract,
 } from './containers.js';
@@ -47,6 +50,8 @@ export type {
   HaulageStatus,
   HaulageMilestone,
   HaulageContract,
+  HaulageSettlementEntryContract,
+  HaulageSettlementSummaryContract,
   HaulagesPageSummaryContract,
   HaulagesPageContract,
 } from './haulages.js';
@@ -63,6 +68,7 @@ export type {
   ServiceSheetsPageSummaryContract,
   ServiceSheetsPageContract,
   SealingActContract,
+  YardServiceCatalogItemContract,
 } from './yard-services.js';
 export { PRELIQUIDATION_STATUSES } from './billing-projection.js';
 export type {
@@ -71,6 +77,7 @@ export type {
   PreliquidationsPageSummaryContract,
   PreliquidationsPageContract,
   TariffRateContract,
+  ProjectedBreakdownItemContract,
   ProjectedBalanceContract,
 } from './billing-projection.js';
 export { POSITIONING_ITEM_STATUSES } from './customs-channel.js';
@@ -82,5 +89,6 @@ export type {
   PositioningBatchDetailContract,
   PositioningBatchesPageSummaryContract,
   PositioningBatchesPageContract,
+  ImportPositioningFileResultContract,
 } from './customs-channel.js';
 export type { AuditLogContract, AuditLogsPageContract } from './audit-logs.js';

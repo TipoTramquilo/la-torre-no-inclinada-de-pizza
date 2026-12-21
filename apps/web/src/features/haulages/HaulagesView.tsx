@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
+  Calculator,
   ChevronLeft,
   ChevronRight,
   DollarSign,
   Download,
   FileText,
+  Plus,
   Printer,
   Search,
   Truck,
@@ -14,10 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import {
+  HAULAGE_ORIGINS,
   HAULAGE_STATUSES,
   type CarrierType,
+  type ContainersPageContract,
   type HaulageContract,
   type HaulageMilestone,
+  type HaulageOrigin,
+  type HaulageSettlementSummaryContract,
   type HaulagesPageContract,
   type HaulagesPageSummaryContract,
   type HaulageStatus,
@@ -72,6 +78,22 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newContainerId, setNewContainerId] = useState('');
+  const [newCarrierType, setNewCarrierType] = useState<CarrierType>('OWN');
+  const [newCarrierName, setNewCarrierName] = useState('Flota Propia AGD');
+  const [newTruckPlate, setNewTruckPlate] = useState('');
+  const [newDriverName, setNewDriverName] = useState('');
+  const [newOrigin, setNewOrigin] = useState<HaulageOrigin>('BOLIPUERTOS');
+  const [newScheduledAt, setNewScheduledAt] = useState(() => new Date().toISOString().slice(0, 16));
+  const [newAgreedCostUsd, setNewAgreedCostUsd] = useState('0');
+
+  const [settlementOpen, setSettlementOpen] = useState(false);
+  const [settlementFrom, setSettlementFrom] = useState(() => {
+    const d = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  });
+  const [settlementTo, setSettlementTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [cachedSummary, setCachedSummary] = useState<HaulagesPageSummaryContract | undefined>(
     undefined,
@@ -121,6 +143,46 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       ),
     enabled: isAuthenticated && reportOpen,
     retry: false,
+  });
+
+  const containersSelectorQuery = useQuery({
+    queryKey: ['containers', 'haulage-selector'],
+    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
+    enabled: isAuthenticated && createOpen,
+    retry: false,
+  });
+
+  const settlementQuery = useQuery({
+    queryKey: ['haulages', 'settlement', settlementFrom, settlementTo],
+    queryFn: ({ signal }) =>
+      apiClient.get<HaulageSettlementSummaryContract>(
+        `/haulages/settlement?fromDate=${encodeURIComponent(settlementFrom)}&toDate=${encodeURIComponent(settlementTo)}`,
+        signal,
+      ),
+    enabled: isAuthenticated && settlementOpen,
+    retry: false,
+  });
+
+  const createHaulageMutation = useMutation({
+    mutationFn: () =>
+      apiClient.post<HaulageContract>('/haulages', {
+        containerId: newContainerId,
+        carrierType: newCarrierType,
+        carrierName: newCarrierName.trim(),
+        truckPlate: newTruckPlate.trim().toUpperCase(),
+        driverName: newDriverName.trim(),
+        origin: newOrigin,
+        scheduledAt: new Date(newScheduledAt).toISOString(),
+        agreedCostUsd: Number(newAgreedCostUsd) || 0,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['haulages'] });
+      setCreateOpen(false);
+      setNewContainerId('');
+      setNewTruckPlate('');
+      setNewDriverName('');
+      setNewAgreedCostUsd('0');
+    },
   });
 
   useEffect(() => {
@@ -258,17 +320,41 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
             </select>
           </div>
 
-          <button
-            type="button"
-            disabled={!isAuthenticated}
-            onClick={() => {
-              setReportOpen(true);
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span>Reporte Diario</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setCreateOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nuevo Acarreo</span>
+            </button>
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setSettlementOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+            >
+              <Calculator className="h-3.5 w-3.5" />
+              <span>Corte / Liquidación</span>
+            </button>
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setReportOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Reporte Diario</span>
+            </button>
+          </div>
         </div>
 
         {!isAuthenticated ? (
@@ -304,7 +390,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                       {h.truckPlate} · {h.driverName}
                     </span>
                     <span className="mt-1 inline-flex rounded-chip bg-sub px-2 py-0.5 text-[0.625rem] font-semibold text-t2">
-                      {h.carrierType === 'OWN' ? 'Propio' : h.carrierName}
+                      {h.carrierType === 'OWN' ? 'Propio' : h.carrierName} ·{' '}
+                      {h.origin === 'OTHER_AGD' ? 'Otro AGD' : 'Bolipuertos'}
                     </span>
                   </div>
 
@@ -600,6 +687,359 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 </table>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-card border border-hairline bg-card p-5 shadow-lg">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-t1">Asignar Nuevo Acarreo (RF-16)</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Contenedor
+                </label>
+                <select
+                  value={newContainerId}
+                  onChange={(e) => {
+                    setNewContainerId(e.target.value);
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                >
+                  <option value="">Selecciona contenedor...</option>
+                  {(containersSelectorQuery.data?.items ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.siglas} ({c.status})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Tipo de Chofer / Flota
+                </label>
+                <select
+                  value={newCarrierType}
+                  onChange={(e) => {
+                    const next = e.target.value as CarrierType;
+                    setNewCarrierType(next);
+                    if (next === 'OWN') setNewCarrierName('Flota Propia AGD');
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                >
+                  <option value="OWN">Propio</option>
+                  <option value="THIRD_PARTY">Tercero</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Origen</label>
+                <select
+                  value={newOrigin}
+                  onChange={(e) => {
+                    setNewOrigin(e.target.value as HaulageOrigin);
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                >
+                  {HAULAGE_ORIGINS.map((o) => (
+                    <option key={o} value={o}>
+                      {o === 'BOLIPUERTOS' ? 'Bolipuertos' : 'Otro AGD'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Transportista / Línea
+                </label>
+                <input
+                  type="text"
+                  value={newCarrierName}
+                  onChange={(e) => {
+                    setNewCarrierName(e.target.value);
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Placa Gandola
+                </label>
+                <input
+                  type="text"
+                  value={newTruckPlate}
+                  onChange={(e) => {
+                    setNewTruckPlate(e.target.value);
+                  }}
+                  placeholder="A12BC34"
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Chofer</label>
+                <input
+                  type="text"
+                  value={newDriverName}
+                  onChange={(e) => {
+                    setNewDriverName(e.target.value);
+                  }}
+                  placeholder="Nombre y apellido"
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Fecha y Hora Programada
+                </label>
+                <input
+                  type="datetime-local"
+                  value={newScheduledAt}
+                  onChange={(e) => {
+                    setNewScheduledAt(e.target.value);
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Tarifa / Pago Acordado (USD)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={newAgreedCostUsd}
+                  onChange={(e) => {
+                    setNewAgreedCostUsd(e.target.value);
+                  }}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+            </div>
+
+            {createHaulageMutation.isError && (
+              <div className="mt-3 rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-xs text-t1">
+                {createHaulageMutation.error instanceof ApiProblemError
+                  ? createHaulageMutation.error.detail
+                  : 'No se pudo registrar el acarreo.'}
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateOpen(false);
+                }}
+                className="h-8 rounded-ctrl border border-border-strong px-3 text-xs font-semibold text-t2 hover:bg-sub"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  createHaulageMutation.isPending ||
+                  !newContainerId ||
+                  !newTruckPlate.trim() ||
+                  !newDriverName.trim()
+                }
+                onClick={() => {
+                  createHaulageMutation.mutate();
+                }}
+                className="h-8 rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+              >
+                {createHaulageMutation.isPending ? 'Guardando...' : 'Registrar Acarreo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {settlementOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-card border border-hairline bg-card p-5 shadow-lg">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Liquidación de Acarreos: Propios y Corte Semanal Terceros (RF-19)
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Acarreos finalizados (llegados a patio) en el rango seleccionado.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettlementOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mb-3 flex flex-wrap items-end gap-2">
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold text-muted">Desde</label>
+                <input
+                  type="date"
+                  value={settlementFrom}
+                  onChange={(e) => {
+                    setSettlementFrom(e.target.value);
+                  }}
+                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold text-muted">Hasta</label>
+                <input
+                  type="date"
+                  value={settlementTo}
+                  onChange={(e) => {
+                    setSettlementTo(e.target.value);
+                  }}
+                  className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
+              </div>
+            </div>
+
+            {settlementQuery.isLoading ? (
+              <TableSkeleton rows={4} columns={4} />
+            ) : settlementQuery.data ? (
+              <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="block text-[10px] text-muted">Viajes Propios</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatInt(settlementQuery.data.ownTotalTrips)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Pago Choferes Propios</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatMoney(settlementQuery.data.ownTotalUsd, 'USD')}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Viajes Terceros</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatInt(settlementQuery.data.thirdPartyTotalTrips)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Corte Semanal Terceros</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatMoney(settlementQuery.data.thirdPartyTotalUsd, 'USD')}
+                    </strong>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="mb-1.5 text-xs font-semibold text-t1">
+                    Choferes Propios (por acarreo finalizado)
+                  </h4>
+                  <div className="overflow-x-auto rounded-ctrl border border-hairline">
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                          <th className="px-3 py-2">Chofer</th>
+                          <th className="px-3 py-2">Flota</th>
+                          <th className="px-3 py-2 text-right">Acarreos</th>
+                          <th className="px-3 py-2 text-right">Total a Pagar (USD)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {settlementQuery.data.ownByDriver.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="px-3 py-4 text-center text-muted">
+                              Sin acarreos propios finalizados en este período.
+                            </td>
+                          </tr>
+                        ) : (
+                          settlementQuery.data.ownByDriver.map((row) => (
+                            <tr
+                              key={`${row.carrierName}-${row.driverName ?? ''}`}
+                              className="border-b border-hairline last:border-b-0"
+                            >
+                              <td className="px-3 py-2 font-semibold text-t1">
+                                {row.driverName ?? '—'}
+                              </td>
+                              <td className="px-3 py-2 text-t2">{row.carrierName}</td>
+                              <td className="px-3 py-2 text-right tabular-nums text-t1">
+                                {formatInt(row.completedTrips)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums text-t1">
+                                {formatMoney(row.totalUsd, 'USD')}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="mb-1.5 text-xs font-semibold text-t1">
+                    Transportistas Terceros (corte semanal)
+                  </h4>
+                  <div className="overflow-x-auto rounded-ctrl border border-hairline">
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                          <th className="px-3 py-2">Transportista</th>
+                          <th className="px-3 py-2 text-right">Acarreos</th>
+                          <th className="px-3 py-2 text-right">Corte Semanal (USD)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {settlementQuery.data.thirdPartyByCarrier.length === 0 ? (
+                          <tr>
+                            <td colSpan={3} className="px-3 py-4 text-center text-muted">
+                              Sin acarreos de terceros finalizados en este período.
+                            </td>
+                          </tr>
+                        ) : (
+                          settlementQuery.data.thirdPartyByCarrier.map((row) => (
+                            <tr
+                              key={row.carrierName}
+                              className="border-b border-hairline last:border-b-0"
+                            >
+                              <td className="px-3 py-2 font-semibold text-t1">{row.carrierName}</td>
+                              <td className="px-3 py-2 text-right tabular-nums text-t1">
+                                {formatInt(row.completedTrips)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums text-t1">
+                                {formatMoney(row.totalUsd, 'USD')}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

@@ -24,6 +24,8 @@ export function toPreliquidationReadModel(record: PreliquidationRecord): Preliqu
     status: record.status,
     paymentReference: record.paymentReference,
     settledAt: record.settledAt ? record.settledAt.toISOString() : null,
+    cancelledAt: record.cancelledAt ? record.cancelledAt.toISOString() : null,
+    cancellationReason: record.cancellationReason,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

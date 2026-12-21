@@ -3,6 +3,8 @@ import type { ErrorData } from '@core/errors';
 import type {
   CarrierType,
   HaulageMilestone,
+  HaulageOrigin,
+  HaulageSettlementSummaryContract,
   HaulagesPageSummaryContract,
   HaulageStatus,
 } from '@almacen/contracts';
@@ -16,6 +18,8 @@ export interface HaulageRecord {
   carrierName: string;
   truckPlate: string;
   driverName: string;
+  origin: HaulageOrigin;
+  scheduledAt: Date;
   agreedCostUsd: number;
   status: HaulageStatus;
   departedAt: Date | null;
@@ -34,6 +38,8 @@ export interface CreateHaulageRecord {
   carrierName: string;
   truckPlate: string;
   driverName: string;
+  origin: HaulageOrigin;
+  scheduledAt: Date;
   agreedCostUsd: number;
 }
 
@@ -64,4 +70,9 @@ export interface IHaulageRepository {
     haulageId: string,
     milestone: HaulageMilestone,
   ): Promise<Either<ErrorData, HaulageRecord>>;
+  getSettlementSummary(
+    warehouseId: string | undefined,
+    fromDate: string,
+    toDate: string,
+  ): Promise<Either<ErrorData, HaulageSettlementSummaryContract>>;
 }

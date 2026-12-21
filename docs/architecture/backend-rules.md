@@ -99,6 +99,7 @@ Perfiles base del sistema:
   - `Dockerfile` multi-stage (`base` → `builder` → `prod-deps` podado → `runner` sobre Alpine puro con `tini`, `TZ=America/Caracas`, `postgresql-client` y usuario no-root `node`).
   - Las migraciones (`docker/migrate/`) viajan dentro de la imagen; el servicio one-shot `migrate` corre antes que `api` y `worker` (`condition: service_completed_successfully`).
   - `x-podman: in_pod: false`, `security_opt: ['no-new-privileges:true']`, `stop_grace_period: 30s`, healthchecks nativos con `node -e "fetch(...)"` y rotación de logs (`10m` × 3).
+  - **Conexión y seguridad de entorno:** `apps/api` se conecta vía `DATABASE_URL` (+ `DATABASE_SSL` o autodetección para Supabase); CORS usa lista blanca formada por `WEB_PUBLIC_URL` y `CORS_ORIGINS` (separados por coma). En producción con OAuth activo, `OAUTH_STATE_SECRET` es obligatorio (≥ 32 caracteres y distinto del valor de desarrollo).
 
 ## 7. Convenciones de calidad
 
@@ -108,3 +109,4 @@ Perfiles base del sistema:
   - Tests unitarios de dominio y handlers construyendo handlers con `new` y puertos fake/mock (sin levantar Nest).
   - Tests e2e contra `AppModule` verificando contratos HTTP y respuestas `application/problem+json`.
 - **OpenAPI:** Specs modulares en `apps/api/api/*.yaml` fusionadas en build/start para sincronizar contratos con `apps/web`.
+- **Migración consolidada:** `0001-initial-schema.sql` (y su espejo `docker/migrate/supabase-init.sql`) concentra el esquema completo: multi-almacén, auditoría ISO 9001, expedientes/HBL, contenedores (incluyendo `CANCELLED`, `merchandise_type`, soporte Bolipuertos, alerta >21 días y Pase SIDUNEA), acarreos (con `origin` y `scheduled_at`), catálogo `yard_service_catalog`, hojas de servicios, actas de precintaje, tarifario y preliquidaciones.

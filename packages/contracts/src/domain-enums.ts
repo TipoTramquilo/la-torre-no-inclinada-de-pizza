@@ -29,9 +29,13 @@ export const CONTAINER_STATUSES = [
   'RELEASED',
   'WITHDRAWN',
   'LEGAL_ABANDONMENT',
+  'CANCELLED',
 ] as const;
 
 export type ContainerStatus = (typeof CONTAINER_STATUSES)[number];
+
+export const HAULAGE_ORIGINS = ['BOLIPUERTOS', 'OTHER_AGD'] as const;
+export type HaulageOrigin = (typeof HAULAGE_ORIGINS)[number];
 
 export const CUSTOMS_CHANNELS = ['GREEN', 'YELLOW', 'RED'] as const;
 export type CustomsChannel = (typeof CUSTOMS_CHANNELS)[number];

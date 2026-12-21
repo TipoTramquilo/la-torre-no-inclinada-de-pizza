@@ -8,6 +8,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { APPLICATION_CORE_TOKENS } from '@core/application/dependency-tokens/core.tokens';
 import type { CommandBusPort } from '@core/application/cqrs/command-bus.port';
 import type { QueryBusPort } from '@core/application/cqrs/query-bus.port';
@@ -22,8 +23,18 @@ import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest
 import { CreateServiceSheetCommand } from '../../application/commands/create-service-sheet/create-service-sheet.command';
 import { SignServiceSheetCommand } from '../../application/commands/sign-service-sheet/sign-service-sheet.command';
 import { CreateSealingActCommand } from '../../application/commands/create-sealing-act/create-sealing-act.command';
+import { CreateYardServiceCatalogItemCommand } from '../../application/commands/create-catalog-item/create-catalog-item.command';
+import { UpdateYardServiceCatalogItemCommand } from '../../application/commands/update-catalog-item/update-catalog-item.command';
 import { ListServiceSheetsQuery } from '../../application/queries/list-service-sheets/list-service-sheets.query';
-import type { ServiceSheetsPageContract } from '@almacen/contracts';
+import { ListSealingActsQuery } from '../../application/queries/list-sealing-acts/list-sealing-acts.query';
+import { ListYardServiceCatalogQuery } from '../../application/queries/list-catalog/list-catalog.query';
+import {
+  SERVICE_PROVIDER_TYPES,
+  type SealingActContract,
+  type ServiceProviderType,
+  type ServiceSheetsPageContract,
+  type YardServiceCatalogItemContract,
+} from '@almacen/contracts';
 import type {
   CreateSealingActResponse,
   CreateServiceSheetResponse,
@@ -42,6 +53,35 @@ import {
   type SignServiceSheetRequestDTO,
 } from '../dtos/yard-services-request.dto';
 
+const ListCatalogQuerySchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  includeInactive: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((v) => v === true || v === 'true')
+    .optional(),
+});
+
+const CreateCatalogItemSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  code: z.string().trim().min(2).max(40),
+  name: z.string().trim().min(3).max(160),
+  providerType: z.enum(SERVICE_PROVIDER_TYPES),
+  defaultProviderName: z.string().trim().min(2).max(140),
+  priceUsd: z.coerce.number().min(0),
+});
+
+const UpdateCatalogItemSchema = z.strictObject({
+  name: z.string().trim().min(3).max(160).optional(),
+  providerType: z.enum(SERVICE_PROVIDER_TYPES).optional(),
+  defaultProviderName: z.string().trim().min(2).max(140).optional(),
+  priceUsd: z.coerce.number().min(0).optional(),
+  isActive: z.boolean().optional(),
+});
+
+const CatalogItemParamsSchema = z.strictObject({
+  serviceId: z.uuid(),
+});
+
 @Controller('yard-services')
 @UseGuards(AuthGuard)
 export class YardServicesController {
@@ -51,6 +91,90 @@ export class YardServicesController {
     @Inject(APPLICATION_CORE_TOKENS.BUS.QUERY)
     private readonly queryBus: QueryBusPort,
   ) {}
+
+  @Get('catalog')
+  public listCatalog(
+    @ZodQuery(ListCatalogQuerySchema)
+    query: { warehouseId?: string; includeInactive?: boolean },
+  ): Promise<Either<ErrorData, YardServiceCatalogItemContract[]>> {
+    return this.queryBus.execute<ListYardServiceCatalogQuery, YardServiceCatalogItemContract[]>(
+      new ListYardServiceCatalogQuery(query.warehouseId, query.includeInactive ?? false),
+    );
+  }
+
+  /** Crear servicio operativo en catálogo (RF-22: propios y terceros) */
+  @Post('catalog')
+  @HttpCode(201)
+  public createCatalogItem(
+    @ZodBody(CreateCatalogItemSchema)
+    body: {
+      warehouseId?: string;
+      code: string;
+      name: string;
+      providerType: ServiceProviderType;
+      defaultProviderName: string;
+      priceUsd: number;
+    },
+  ): Promise<Either<ErrorData, YardServiceCatalogItemContract>> {
+    const actor = RequestContext.get()?.actor;
+    const warehouseId = body.warehouseId ?? actor?.warehouseId;
+    if (!warehouseId) {
+      return Promise.resolve(
+        Either.left(
+          AppErrorFactory.validation(
+            createApplicationContext('createYardServiceCatalogItem', {
+              resourceType: 'YardServiceCatalog',
+              actorId: actor?.id,
+            }),
+            { warehouseId: APPLICATION_ERROR_MESSAGES.EXPEDIENTE_WAREHOUSE_REQUIRED },
+          ),
+        ),
+      );
+    }
+
+    return this.commandBus.execute<
+      CreateYardServiceCatalogItemCommand,
+      YardServiceCatalogItemContract
+    >(
+      new CreateYardServiceCatalogItemCommand({
+        warehouseId,
+        code: body.code,
+        name: body.name,
+        providerType: body.providerType,
+        defaultProviderName: body.defaultProviderName,
+        priceUsd: body.priceUsd,
+      }),
+    );
+  }
+
+  /** Modificar o desactivar servicio operativo en catálogo (RF-22) */
+  @Patch('catalog/:serviceId')
+  @HttpCode(200)
+  public updateCatalogItem(
+    @ZodParam(CatalogItemParamsSchema) params: { serviceId: string },
+    @ZodBody(UpdateCatalogItemSchema)
+    body: {
+      name?: string;
+      providerType?: ServiceProviderType;
+      defaultProviderName?: string;
+      priceUsd?: number;
+      isActive?: boolean;
+    },
+  ): Promise<Either<ErrorData, YardServiceCatalogItemContract>> {
+    return this.commandBus.execute<
+      UpdateYardServiceCatalogItemCommand,
+      YardServiceCatalogItemContract
+    >(
+      new UpdateYardServiceCatalogItemCommand({
+        id: params.serviceId,
+        name: body.name,
+        providerType: body.providerType,
+        defaultProviderName: body.defaultProviderName,
+        priceUsd: body.priceUsd,
+        isActive: body.isActive,
+      }),
+    );
+  }
 
   @Get('sheets')
   public listSheets(
@@ -114,6 +238,16 @@ export class YardServicesController {
         sheetId: params.sheetId,
         signatureRole: body.signatureRole,
       }),
+    );
+  }
+
+  @Get('sealing-acts')
+  public listSealingActs(
+    @ZodQuery(z.strictObject({ warehouseId: z.uuid().optional() }))
+    query: { warehouseId?: string },
+  ): Promise<Either<ErrorData, SealingActContract[]>> {
+    return this.queryBus.execute<ListSealingActsQuery, SealingActContract[]>(
+      new ListSealingActsQuery(query.warehouseId),
     );
   }
 

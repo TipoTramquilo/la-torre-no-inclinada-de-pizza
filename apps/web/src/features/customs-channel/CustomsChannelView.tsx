@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  ImportPositioningFileResultContract,
   PositioningBatchContract,
   PositioningBatchDetailContract,
   PositioningBatchesPageContract,
@@ -26,12 +27,15 @@ import { formatInt } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
 const PAGE_SIZE = 20;
-const CONTAINER_SIGLAS_REGEX = /\b[A-Z]{4}\d{6,7}\b/g;
 
-function extractSiglasFromText(text: string): string[] {
-  const upper = text.toUpperCase();
-  const matches = upper.match(CONTAINER_SIGLAS_REGEX) ?? [];
-  return [...new Set(matches)];
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
 }
 
 export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boolean }) {
@@ -111,23 +115,45 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
   const rangeStart = batches.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
   const rangeEnd = cursorStack.length * PAGE_SIZE + batches.length;
 
+  const importFileMutation = useMutation({
+    mutationFn: (payload: { scheduledFor: string; fileName: string; contentBase64: string }) =>
+      apiClient.post<ImportPositioningFileResultContract>('/customs-channel/positioning/import', {
+        scheduledFor: payload.scheduledFor,
+        fileName: payload.fileName,
+        contentBase64: payload.contentBase64,
+      }),
+    onSuccess: (res) => {
+      setCursorStack([]);
+      void qc.invalidateQueries({ queryKey: ['customs-channel', 'positioning'] });
+      setItemFilter('MATCHED_IN_YARD');
+      setSelectedBatchId(res.batch.id);
+      const warnSuffix =
+        res.unprocessableWarnings.length > 0
+          ? ` · Advertencias: ${res.unprocessableWarnings.join(' ')}`
+          : '';
+      setFileFeedback(
+        `Archivo "${res.batch.sourceFileName ?? 'SENIAT'}" procesado: ${formatInt(res.extractedSiglas.length)} sigla(s) extraídas, ${formatInt(res.batch.matchedInYard)} ubicadas en patio.${warnSuffix}`,
+      );
+    },
+    onError: (err) => {
+      setFileFeedback(
+        err instanceof ApiProblemError
+          ? err.detail
+          : 'No se pudo procesar el archivo SENIAT. Verifica el formato (.xlsx, .pdf, .csv o .txt).',
+      );
+    },
+  });
+
   const handleFileImport = async (file: File | undefined) => {
     if (!file) return;
-    setFileFeedback(null);
+    setFileFeedback(`Procesando "${file.name}"...`);
     try {
-      const text = await file.text();
-      const extracted = extractSiglasFromText(text);
-      if (extracted.length === 0) {
-        setFileFeedback(
-          `No se detectaron siglas válidas (ej. MSCU1234567) en "${file.name}". Si es un PDF escaneado o Excel binario, exporta a CSV/TXT o pega las siglas manualmente.`,
-        );
-        return;
-      }
-      setSourceFileName(file.name);
-      setRawSiglas(extracted.join('\n'));
-      setFileFeedback(
-        `${formatInt(extracted.length)} sigla(s) extraída(s) de "${file.name}". Revisa y presiona "Cruzar contra Inventario en Patio".`,
-      );
+      const contentBase64 = await fileToBase64(file);
+      importFileMutation.mutate({
+        scheduledFor,
+        fileName: file.name,
+        contentBase64,
+      });
     } catch {
       setFileFeedback(`No se pudo leer el archivo "${file.name}".`);
     }

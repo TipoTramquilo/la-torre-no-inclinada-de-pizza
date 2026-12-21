@@ -29,9 +29,10 @@ import { CreateHaulageCommand } from './create-haulage.command';
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(CreateHaulageCommand)
-export class CreateHaulageHandler
-  implements ICommandHandler<CreateHaulageCommand, CreateHaulageResponse>
-{
+export class CreateHaulageHandler implements ICommandHandler<
+  CreateHaulageCommand,
+  CreateHaulageResponse
+> {
   public constructor(
     @Inject(HAULAGES_TOKENS.REPOSITORY)
     private readonly haulageRepository: IHaulageRepository,
@@ -50,6 +51,8 @@ export class CreateHaulageHandler
       carrierName: command.carrierName,
       truckPlate: command.truckPlate,
       driverName: command.driverName,
+      origin: command.origin,
+      scheduledAt: command.scheduledAt,
       agreedCostUsd: command.agreedCostUsd,
     });
 

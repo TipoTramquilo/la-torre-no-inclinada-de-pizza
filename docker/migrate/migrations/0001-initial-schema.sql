@@ -135,13 +135,14 @@ CREATE TABLE IF NOT EXISTS expediente_house_bls (
 );
 
 CREATE TABLE IF NOT EXISTS containers (
-  id                    UUID PRIMARY KEY,
-  warehouse_id          UUID NOT NULL REFERENCES warehouses (id),
-  expediente_id         UUID NOT NULL REFERENCES expedientes (id) ON DELETE RESTRICT,
-  siglas                TEXT NOT NULL,
-  expected_seal_code    TEXT NOT NULL,
-  physical_seal_code    TEXT NULL,
-  status                TEXT NOT NULL DEFAULT 'AT_PORT' CHECK (
+  id                       UUID PRIMARY KEY,
+  warehouse_id             UUID NOT NULL REFERENCES warehouses (id),
+  expediente_id            UUID NOT NULL REFERENCES expedientes (id) ON DELETE RESTRICT,
+  siglas                   TEXT NOT NULL,
+  merchandise_type         TEXT NOT NULL DEFAULT 'GENERAL',
+  expected_seal_code       TEXT NOT NULL,
+  physical_seal_code       TEXT NULL,
+  status                   TEXT NOT NULL DEFAULT 'AT_PORT' CHECK (
     status IN (
       'ON_VESSEL',
       'AT_PORT',
@@ -150,18 +151,25 @@ CREATE TABLE IF NOT EXISTS containers (
       'IN_INSPECTION',
       'RELEASED',
       'WITHDRAWN',
-      'LEGAL_ABANDONMENT'
+      'LEGAL_ABANDONMENT',
+      'CANCELLED'
     )
   ),
-  customs_channel       TEXT NULL CHECK (customs_channel IN ('GREEN', 'YELLOW', 'RED')),
-  received_at           TIMESTAMPTZ NULL,
-  sidunea_relocated_at  TIMESTAMPTZ NULL,
-  sidunea_reference     TEXT NULL,
-  planilla84_number     TEXT NULL,
-  exit_pass_number      TEXT NULL,
-  withdrawn_at          TIMESTAMPTZ NULL,
-  created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  customs_channel          TEXT NULL CHECK (customs_channel IN ('GREEN', 'YELLOW', 'RED')),
+  received_at              TIMESTAMPTZ NULL,
+  bolipuertos_payment_ref  TEXT NULL,
+  bolipuertos_paid_at      TIMESTAMPTZ NULL,
+  over_free_days_alerted_at TIMESTAMPTZ NULL,
+  sidunea_relocated_at     TIMESTAMPTZ NULL,
+  sidunea_reference        TEXT NULL,
+  sidunea_exit_pass_number TEXT NULL,
+  planilla84_number        TEXT NULL,
+  exit_pass_number         TEXT NULL,
+  withdrawn_at             TIMESTAMPTZ NULL,
+  cancelled_at             TIMESTAMPTZ NULL,
+  cancellation_reason      TEXT NULL,
+  created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (expediente_id, siglas)
 );
 
@@ -185,6 +193,8 @@ CREATE TABLE IF NOT EXISTS haulages (
   carrier_name        TEXT NOT NULL,
   truck_plate         TEXT NOT NULL,
   driver_name         TEXT NOT NULL,
+  origin              TEXT NOT NULL DEFAULT 'BOLIPUERTOS' CHECK (origin IN ('BOLIPUERTOS', 'OTHER_AGD')),
+  scheduled_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   agreed_cost_usd     NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (agreed_cost_usd >= 0),
   status              TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK (
     status IN ('SCHEDULED', 'DEPARTED', 'LOADED', 'RETURNING', 'ARRIVED_AT_YARD')
@@ -195,6 +205,20 @@ CREATE TABLE IF NOT EXISTS haulages (
   arrived_at_yard_at  TIMESTAMPTZ NULL,
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS yard_service_catalog (
+  id                     UUID PRIMARY KEY,
+  warehouse_id           UUID NOT NULL REFERENCES warehouses (id),
+  code                   TEXT NOT NULL,
+  name                   TEXT NOT NULL,
+  provider_type          TEXT NOT NULL CHECK (provider_type IN ('OWN', 'THIRD_PARTY')),
+  default_provider_name  TEXT NOT NULL,
+  price_usd              NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (price_usd >= 0),
+  is_active              BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (warehouse_id, code)
 );
 
 CREATE TABLE IF NOT EXISTS service_sheets (
@@ -246,6 +270,8 @@ CREATE TABLE IF NOT EXISTS preliquidations (
   ),
   payment_reference   TEXT NULL,
   settled_at          TIMESTAMPTZ NULL,
+  cancelled_at        TIMESTAMPTZ NULL,
+  cancellation_reason TEXT NULL,
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -399,6 +425,15 @@ CREATE INDEX IF NOT EXISTS idx_containers_abandonment_check
   ON containers (received_at)
   WHERE status IN ('IN_YARD', 'IN_INSPECTION') AND received_at IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS idx_containers_over_free_days_alert
+  ON containers (received_at)
+  WHERE status IN ('IN_YARD', 'IN_INSPECTION')
+    AND received_at IS NOT NULL
+    AND over_free_days_alerted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_yard_service_catalog_warehouse
+  ON yard_service_catalog (warehouse_id, is_active, provider_type);
+
 CREATE INDEX IF NOT EXISTS idx_preliquidations_warehouse_id_desc
   ON preliquidations (warehouse_id, id DESC);
 
@@ -458,5 +493,6 @@ GRANT USAGE, SELECT ON SEQUENCE preliquidation_correlative_seq TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE positioning_batches TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE positioning_items TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE expediente_attachments TO almacen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE yard_service_catalog TO almacen_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tariff_rates TO almacen_app;
 

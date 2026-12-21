@@ -1,4 +1,9 @@
 export const PRELIQUIDATION_SQL = {
+  FIND_CONTAINER_STATUS: `
+    SELECT status
+    FROM containers
+    WHERE id = $1
+  `,
   INSERT: `
     INSERT INTO preliquidations (
       id,
@@ -48,6 +53,8 @@ export const PRELIQUIDATION_SQL = {
       status,
       payment_reference,
       settled_at,
+      cancelled_at,
+      cancellation_reason,
       created_at,
       updated_at
   `,
@@ -70,6 +77,8 @@ export const PRELIQUIDATION_SQL = {
       p.status,
       p.payment_reference,
       p.settled_at,
+      p.cancelled_at,
+      p.cancellation_reason,
       p.created_at,
       p.updated_at
     FROM preliquidations p
@@ -95,6 +104,8 @@ export const PRELIQUIDATION_SQL = {
       p.status,
       p.payment_reference,
       p.settled_at,
+      p.cancelled_at,
+      p.cancellation_reason,
       p.created_at,
       p.updated_at
     FROM preliquidations p
@@ -131,6 +142,8 @@ export const PRELIQUIDATION_SQL = {
       p.status,
       p.payment_reference,
       p.settled_at,
+      p.cancelled_at,
+      p.cancellation_reason,
       p.created_at,
       p.updated_at
     FROM preliquidations p
@@ -191,6 +204,38 @@ export const PRELIQUIDATION_SQL = {
       status,
       payment_reference,
       settled_at,
+      cancelled_at,
+      cancellation_reason,
+      created_at,
+      updated_at
+  `,
+  MARK_CANCELLED: `
+    UPDATE preliquidations
+    SET status = 'CANCELLED',
+        cancelled_at = NOW(),
+        cancellation_reason = $2,
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      warehouse_id,
+      container_id,
+      (SELECT siglas FROM containers WHERE id = preliquidations.container_id) AS container_siglas,
+      correlative,
+      storage_usd::float8 AS storage_usd,
+      extra_storage_usd::float8 AS extra_storage_usd,
+      services_usd::float8 AS services_usd,
+      bolipuertos_usd::float8 AS bolipuertos_usd,
+      discount_usd::float8 AS discount_usd,
+      total_usd::float8 AS total_usd,
+      exchange_rate_bcv::float8 AS exchange_rate_bcv,
+      TO_CHAR(exchange_rate_date, 'YYYY-MM-DD') AS exchange_rate_date,
+      total_ves::float8 AS total_ves,
+      status,
+      payment_reference,
+      settled_at,
+      cancelled_at,
+      cancellation_reason,
       created_at,
       updated_at
   `,
@@ -199,21 +244,76 @@ export const PRELIQUIDATION_SQL = {
     VALUES ($1, $2, $3, $4, $5)
     RETURNING id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
   `,
+  UPDATE_TARIFF: `
+    UPDATE tariff_rates
+    SET name = COALESCE($2, name),
+        price_usd = COALESCE($3, price_usd),
+        is_active = COALESCE($4, is_active),
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+  `,
   LIST_TARIFFS: `
     SELECT id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
     FROM tariff_rates
     WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-      AND is_active = TRUE
+      AND ($2::boolean = TRUE OR is_active = TRUE)
     ORDER BY code ASC
   `,
   PROJECTED_BALANCE: `
+    WITH base_tariff AS (
+      SELECT COALESCE((
+        SELECT price_usd::float8
+        FROM tariff_rates
+        WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+          AND code = 'STORAGE_BASE'
+          AND is_active = TRUE
+        ORDER BY updated_at DESC
+        LIMIT 1
+      ), 0) AS base_usd
+    ),
+    extra_tariff AS (
+      SELECT COALESCE((
+        SELECT price_usd::float8
+        FROM tariff_rates
+        WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+          AND code = 'STORAGE_EXTRA_DAY'
+          AND is_active = TRUE
+        ORDER BY updated_at DESC
+        LIMIT 1
+      ), 0) AS extra_usd
+    ),
+    unbilled_containers AS (
+      SELECT
+        c.id,
+        c.status,
+        c.received_at
+      FROM containers c
+      WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
+        AND c.status IN ('ON_VESSEL', 'AT_PORT', 'IN_HAULAGE', 'IN_YARD', 'IN_INSPECTION')
+        AND NOT EXISTS (
+          SELECT 1 FROM preliquidations p
+          WHERE p.container_id = c.id AND p.status IN ('ISSUED', 'SETTLED')
+        )
+    )
     SELECT
       COALESCE((
         SELECT SUM(total_usd)::float8
         FROM preliquidations
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
           AND status IN ('ISSUED', 'SETTLED')
-      ), 0) AS projected_revenue_usd,
+      ), 0) AS preliquidated_revenue_usd,
+      COALESCE((
+        SELECT SUM(
+          (SELECT base_usd FROM base_tariff)
+          + CASE
+              WHEN uc.received_at IS NOT NULL
+                THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW() - uc.received_at)) / 86400) - 21) * (SELECT extra_usd FROM extra_tariff)
+              ELSE 0
+            END
+        )::float8
+        FROM unbilled_containers uc
+      ), 0) AS estimated_transit_yard_usd,
       (
         COALESCE((
           SELECT SUM(agreed_cost_usd)::float8
@@ -228,6 +328,86 @@ export const PRELIQUIDATION_SQL = {
           WHERE ($1::uuid IS NULL OR warehouse_id = $1)
             AND provider_type = 'THIRD_PARTY'
         ), 0)
-      ) AS projected_expense_usd
+      ) AS projected_expense_usd,
+      (
+        SELECT COUNT(*)::int FROM containers
+        WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+          AND status IN ('ON_VESSEL', 'AT_PORT', 'IN_HAULAGE')
+      ) AS in_transit_containers,
+      (
+        SELECT COUNT(*)::int FROM containers
+        WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+          AND status IN ('IN_YARD', 'IN_INSPECTION')
+      ) AS in_yard_containers,
+      (
+        SELECT COUNT(DISTINCT container_id)::int FROM preliquidations
+        WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+          AND status IN ('ISSUED', 'SETTLED')
+      ) AS preliquidated_containers
+  `,
+  PROJECTED_BY_CONSIGNEE: `
+    SELECT
+      e.consignee_name AS label,
+      COUNT(DISTINCT c.id)::int AS containers_count,
+      COALESCE(SUM(p.total_usd), 0)::float8 AS projected_revenue_usd,
+      COALESCE(SUM(h.third_party_haulage_usd), 0)::float8
+        + COALESCE(SUM(s.third_party_services_usd), 0)::float8 AS projected_expense_usd
+    FROM expedientes e
+    INNER JOIN containers c ON c.expediente_id = e.id
+    LEFT JOIN preliquidations p ON p.container_id = c.id AND p.status IN ('ISSUED', 'SETTLED')
+    LEFT JOIN (
+      SELECT container_id, SUM(agreed_cost_usd)::float8 AS third_party_haulage_usd
+      FROM haulages WHERE carrier_type = 'THIRD_PARTY'
+      GROUP BY container_id
+    ) h ON h.container_id = c.id
+    LEFT JOIN (
+      SELECT container_id, SUM(quantity * unit_price_usd)::float8 AS third_party_services_usd
+      FROM service_sheets WHERE provider_type = 'THIRD_PARTY'
+      GROUP BY container_id
+    ) s ON s.container_id = c.id
+    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
+      AND c.status <> 'CANCELLED'
+    GROUP BY e.consignee_name
+    ORDER BY projected_revenue_usd DESC, containers_count DESC
+    LIMIT 25
+  `,
+  PROJECTED_BY_AGENT: `
+    SELECT
+      COALESCE(u.full_name, 'Sin Agente Asignado') AS label,
+      COUNT(DISTINCT c.id)::int AS containers_count,
+      COALESCE(SUM(p.total_usd), 0)::float8 AS projected_revenue_usd,
+      COALESCE(SUM(h.third_party_haulage_usd), 0)::float8
+        + COALESCE(SUM(s.third_party_services_usd), 0)::float8 AS projected_expense_usd
+    FROM expedientes e
+    INNER JOIN containers c ON c.expediente_id = e.id
+    LEFT JOIN users u ON u.id = e.customs_agent_id
+    LEFT JOIN preliquidations p ON p.container_id = c.id AND p.status IN ('ISSUED', 'SETTLED')
+    LEFT JOIN (
+      SELECT container_id, SUM(agreed_cost_usd)::float8 AS third_party_haulage_usd
+      FROM haulages WHERE carrier_type = 'THIRD_PARTY'
+      GROUP BY container_id
+    ) h ON h.container_id = c.id
+    LEFT JOIN (
+      SELECT container_id, SUM(quantity * unit_price_usd)::float8 AS third_party_services_usd
+      FROM service_sheets WHERE provider_type = 'THIRD_PARTY'
+      GROUP BY container_id
+    ) s ON s.container_id = c.id
+    WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
+      AND c.status <> 'CANCELLED'
+    GROUP BY COALESCE(u.full_name, 'Sin Agente Asignado')
+    ORDER BY projected_revenue_usd DESC, containers_count DESC
+    LIMIT 25
+  `,
+  PROJECTED_BY_SERVICE: `
+    SELECT
+      s.service_name AS label,
+      COUNT(DISTINCT s.container_id)::int AS containers_count,
+      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS projected_revenue_usd,
+      COALESCE(SUM(s.quantity * s.unit_price_usd) FILTER (WHERE s.provider_type = 'THIRD_PARTY'), 0)::float8 AS projected_expense_usd
+    FROM service_sheets s
+    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
+    GROUP BY s.service_name
+    ORDER BY projected_revenue_usd DESC, containers_count DESC
+    LIMIT 25
   `,
 } as const;

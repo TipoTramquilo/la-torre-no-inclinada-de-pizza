@@ -22,6 +22,8 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
         status: 'ISSUED',
         paymentReference: null,
         settledAt: null,
+        cancelledAt: null,
+        cancellationReason: null,
         createdAt: new Date('2026-12-20T00:00:00Z'),
         updatedAt: new Date('2026-12-20T00:00:00Z'),
       }),
@@ -29,10 +31,15 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
 
     const repo: IPreliquidationRepository = {
       create: createMock as unknown as IPreliquidationRepository['create'],
+      findContainerStatus: vi.fn<IPreliquidationRepository['findContainerStatus']>(async () =>
+        Either.right('IN_YARD'),
+      ),
       findById: vi.fn<IPreliquidationRepository['findById']>(),
       findAll: vi.fn<IPreliquidationRepository['findAll']>(),
       markSettled: vi.fn<IPreliquidationRepository['markSettled']>(),
+      markCancelled: vi.fn<IPreliquidationRepository['markCancelled']>(),
       createTariffRate: vi.fn<IPreliquidationRepository['createTariffRate']>(),
+      updateTariffRate: vi.fn<IPreliquidationRepository['updateTariffRate']>(),
       listTariffRates: vi.fn<IPreliquidationRepository['listTariffRates']>(),
       getProjectedBalanceSummary: vi.fn<IPreliquidationRepository['getProjectedBalanceSummary']>(),
     };

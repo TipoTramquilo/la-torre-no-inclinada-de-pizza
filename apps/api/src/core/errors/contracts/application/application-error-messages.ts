@@ -25,7 +25,8 @@ export const APPLICATION_ERROR_MESSAGES = {
   OAUTH_INVALID_CALLBACK: 'No se pudo validar la respuesta del proveedor de autenticación.',
 
   // ================ WAREHOUSES ================
-  WAREHOUSE_ALREADY_EXISTS: (code: string) => `Ya existe un almacén registrado con el código ${code}.`,
+  WAREHOUSE_ALREADY_EXISTS: (code: string) =>
+    `Ya existe un almacén registrado con el código ${code}.`,
   WAREHOUSE_NOT_FOUND: 'El almacén solicitado no existe.',
 
   // ================ EXPEDIENTES ================
@@ -53,6 +54,14 @@ export const APPLICATION_ERROR_MESSAGES = {
     'El contenedor debe haber ingresado a patio antes de registrar la relocalización SIDUNEA.',
   CONTAINER_SIDUNEA_REQUIRED_FOR_EXIT:
     'No se puede emitir el Pase de Salida sin relocalización SIDUNEA previa.',
+  CONTAINER_PAYMENT_REQUIRED_FOR_EXIT:
+    'No se puede emitir el Pase de Salida sin confirmar el pago saldado de la preliquidación.',
+  CONTAINER_MUST_BE_RELEASED_FOR_WITHDRAWAL:
+    'El contenedor debe contar con Pase de Salida emitido (estatus Liberado) antes de registrar su retiro definitivo.',
+  CONTAINER_CANNOT_CANCEL_IN_STATE:
+    'No se puede anular un contenedor que ya fue retirado o anulado.',
+  CONTAINER_MUST_BE_RECEIVED_FOR_BOLIPUERTOS:
+    'El contenedor debe haber ingresado a patio antes de confirmar el soporte de pago de Bolipuertos.',
 
   // ================ HAULAGES ================
   HAULAGE_NOT_FOUND: 'El acarreo solicitado no existe.',
@@ -61,17 +70,28 @@ export const APPLICATION_ERROR_MESSAGES = {
 
   // ================ YARD SERVICES ================
   SERVICE_SHEET_NOT_FOUND: 'La Hoja de Servicios solicitada no existe.',
-  SERVICE_SHEET_ALREADY_SIGNED: 'La Hoja de Servicios ya cuenta con las 3 firmas ISO 9001 requeridas.',
+  SERVICE_SHEET_ALREADY_SIGNED:
+    'La Hoja de Servicios ya cuenta con las 3 firmas ISO 9001 requeridas.',
+  YARD_SERVICE_CATALOG_NOT_FOUND: 'El servicio del catálogo operativo solicitado no existe.',
+  YARD_SERVICE_CATALOG_ALREADY_EXISTS: (code: string) =>
+    `Ya existe un servicio registrado en el catálogo operativo con el código ${code}.`,
 
   // ================ BILLING PROJECTION (PRELIQUIDACIONES) ================
   PRELIQUIDATION_NOT_FOUND: 'La preliquidación solicitada no existe.',
   PRELIQUIDATION_ALREADY_SETTLED: 'La preliquidación ya se encuentra saldada.',
+  PRELIQUIDATION_ALREADY_CANCELLED: 'La preliquidación ya se encuentra anulada.',
+  PRELIQUIDATION_CANNOT_CANCEL_SETTLED: 'No se puede anular una preliquidación que ya fue saldada.',
   PRELIQUIDATION_DISCOUNT_EXCEEDS_SUBTOTAL:
     'El descuento autorizado no puede superar el subtotal acumulado de la preliquidación.',
+  TARIFF_RATE_NOT_FOUND: 'La tarifa solicitada no existe en el tarifario.',
+  TARIFF_RATE_ALREADY_EXISTS: (code: string) =>
+    `Ya existe una tarifa registrada con el código ${code}.`,
 
   // ================ CUSTOMS CHANNEL / POSITIONING ================
   CONTAINER_MUST_BE_IN_YARD_FOR_CHANNEL:
     'El contenedor debe encontrarse en patio para asignar el canal del semáforo aduanero.',
+  POSITIONING_FILE_UNPROCESSABLE:
+    'No se pudieron extraer siglas válidas del archivo cargado. Verifica que sea Excel (.xlsx), PDF con texto o CSV/TXT.',
 } as const;
 
 export type ApplicationErrorKey = keyof typeof APPLICATION_ERROR_MESSAGES;

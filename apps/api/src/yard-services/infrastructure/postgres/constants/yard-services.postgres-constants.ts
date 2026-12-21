@@ -194,4 +194,81 @@ export const YARD_SERVICES_SQL = {
         updated_at = NOW()
     WHERE id = $1
   `,
+  LIST_SEALING_ACTS: `
+    SELECT
+      sa.id,
+      sa.warehouse_id,
+      sa.container_id,
+      c.siglas AS container_siglas,
+      sa.previous_seal_code,
+      sa.new_seal_code,
+      sa.reason,
+      sa.issued_at
+    FROM sealing_acts sa
+    INNER JOIN containers c ON c.id = sa.container_id
+    WHERE ($1::uuid IS NULL OR sa.warehouse_id = $1)
+    ORDER BY sa.issued_at DESC
+    LIMIT 100
+  `,
+  INSERT_CATALOG_ITEM: `
+    INSERT INTO yard_service_catalog (
+      id,
+      warehouse_id,
+      code,
+      name,
+      provider_type,
+      default_provider_name,
+      price_usd
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    RETURNING
+      id,
+      warehouse_id,
+      code,
+      name,
+      provider_type,
+      default_provider_name,
+      price_usd::float8 AS price_usd,
+      is_active,
+      created_at,
+      updated_at
+  `,
+  UPDATE_CATALOG_ITEM: `
+    UPDATE yard_service_catalog
+    SET name = COALESCE($2, name),
+        provider_type = COALESCE($3, provider_type),
+        default_provider_name = COALESCE($4, default_provider_name),
+        price_usd = COALESCE($5, price_usd),
+        is_active = COALESCE($6, is_active),
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      warehouse_id,
+      code,
+      name,
+      provider_type,
+      default_provider_name,
+      price_usd::float8 AS price_usd,
+      is_active,
+      created_at,
+      updated_at
+  `,
+  LIST_CATALOG_ITEMS: `
+    SELECT
+      id,
+      warehouse_id,
+      code,
+      name,
+      provider_type,
+      default_provider_name,
+      price_usd::float8 AS price_usd,
+      is_active,
+      created_at,
+      updated_at
+    FROM yard_service_catalog
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+      AND ($2::boolean = TRUE OR is_active = TRUE)
+    ORDER BY provider_type ASC, name ASC
+  `,
 } as const;

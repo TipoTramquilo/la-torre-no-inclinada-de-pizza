@@ -2,7 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type { CarrierType, HaulageMilestone, HaulageStatus } from '@almacen/contracts';
+import type {
+  CarrierType,
+  HaulageMilestone,
+  HaulageOrigin,
+  HaulageSettlementSummaryContract,
+  HaulageStatus,
+} from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   CreateHaulageRecord,
@@ -22,6 +28,8 @@ interface HaulageRow {
   carrier_name: string;
   truck_plate: string;
   driver_name: string;
+  origin: HaulageOrigin;
+  scheduled_at: Date;
   agreed_cost_usd: number;
   status: HaulageStatus;
   departed_at: Date | null;
@@ -42,6 +50,8 @@ function mapHaulageRow(row: HaulageRow): HaulageRecord {
     carrierName: row.carrier_name,
     truckPlate: row.truck_plate,
     driverName: row.driver_name,
+    origin: row.origin,
+    scheduledAt: new Date(row.scheduled_at),
     agreedCostUsd: row.agreed_cost_usd,
     status: row.status,
     departedAt: row.departed_at ? new Date(row.departed_at) : null,
@@ -51,6 +61,10 @@ function mapHaulageRow(row: HaulageRow): HaulageRecord {
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 @Injectable()
@@ -72,6 +86,8 @@ export class PostgresHaulageRepository implements IHaulageRepository {
           record.carrierName,
           record.truckPlate,
           record.driverName,
+          record.origin,
+          record.scheduledAt,
           record.agreedCostUsd,
         ]);
         return mapHaulageRow(res.rows[0]);
@@ -112,6 +128,7 @@ export class PostgresHaulageRepository implements IHaulageRepository {
                 total: number;
                 active: number;
                 own: number;
+                own_usd: number;
                 third_party: number;
                 third_party_usd: number;
               }>(HAULAGE_SQL.COUNT_SUMMARY, baseParams)
@@ -135,6 +152,7 @@ export class PostgresHaulageRepository implements IHaulageRepository {
                   total: s?.total ?? 0,
                   active: s?.active ?? 0,
                   own: s?.own ?? 0,
+                  ownUsd: s?.own_usd ?? 0,
                   thirdParty: s?.third_party ?? 0,
                   thirdPartyUsd: s?.third_party_usd ?? 0,
                 },
@@ -159,6 +177,64 @@ export class PostgresHaulageRepository implements IHaulageRepository {
         return mapHaulageRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('advanceMilestone')),
+    );
+  }
+
+  public getSettlementSummary(
+    warehouseId: string | undefined,
+    fromDate: string,
+    toDate: string,
+  ): Promise<Either<ErrorData, HaulageSettlementSummaryContract>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const params = [warehouseId ?? null, fromDate, toDate];
+        const [ownRes, thirdRes] = await Promise.all([
+          this.db.query<{
+            carrier_name: string;
+            driver_name: string;
+            completed_trips: number;
+            total_usd: number;
+          }>(HAULAGE_SQL.SETTLEMENT_OWN_BY_DRIVER, params),
+          this.db.query<{
+            carrier_name: string;
+            completed_trips: number;
+            total_usd: number;
+          }>(HAULAGE_SQL.SETTLEMENT_THIRD_PARTY_BY_CARRIER, params),
+        ]);
+
+        const ownByDriver = ownRes.rows.map((r) => ({
+          carrierType: 'OWN' as const,
+          carrierName: r.carrier_name,
+          driverName: r.driver_name,
+          completedTrips: r.completed_trips,
+          totalUsd: round2(r.total_usd),
+        }));
+
+        const thirdPartyByCarrier = thirdRes.rows.map((r) => ({
+          carrierType: 'THIRD_PARTY' as const,
+          carrierName: r.carrier_name,
+          driverName: null,
+          completedTrips: r.completed_trips,
+          totalUsd: round2(r.total_usd),
+        }));
+
+        return {
+          fromDate,
+          toDate,
+          ownTotalTrips: ownByDriver.reduce((acc, item) => acc + item.completedTrips, 0),
+          ownTotalUsd: round2(ownByDriver.reduce((acc, item) => acc + item.totalUsd, 0)),
+          thirdPartyTotalTrips: thirdPartyByCarrier.reduce(
+            (acc, item) => acc + item.completedTrips,
+            0,
+          ),
+          thirdPartyTotalUsd: round2(
+            thirdPartyByCarrier.reduce((acc, item) => acc + item.totalUsd, 0),
+          ),
+          ownByDriver,
+          thirdPartyByCarrier,
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('getSettlementSummary')),
     );
   }
 

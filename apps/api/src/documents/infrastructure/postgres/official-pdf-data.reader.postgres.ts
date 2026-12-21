@@ -38,6 +38,7 @@ const CONTAINER_STATUS_LABELS: Record<string, string> = {
   RELEASED: 'Liberado',
   WITHDRAWN: 'Retirado',
   LEGAL_ABANDONMENT: 'Abandono Legal',
+  CANCELLED: 'Anulado',
 };
 
 function formatDateVe(date: Date | null): string {
@@ -204,20 +205,22 @@ export class PostgresOfficialPdfDataReader {
         }
       }
 
-      if (docType === 'RECEIPT_ACT' || docType === 'EXIT_PASS') {
+      if (docType === 'SEALING_ACT') {
         const res = await this.db.query<{
           siglas: string;
-          expected_seal_code: string;
-          physical_seal_code: string | null;
-          sidunea_reference: string | null;
-          planilla84_number: string | null;
-          exit_pass_number: string | null;
-          status: string;
+          expediente_correlative: string;
+          previous_seal_code: string;
+          new_seal_code: string;
+          reason: string;
+          issued_at: Date;
         }>(
-          `SELECT siglas, expected_seal_code, physical_seal_code,
-                  sidunea_reference, planilla84_number, exit_pass_number, status
-           FROM containers
-           WHERE siglas = $1 OR id::text = $1
+          `SELECT c.siglas, e.correlative AS expediente_correlative,
+                  sa.previous_seal_code, sa.new_seal_code, sa.reason, sa.issued_at
+           FROM sealing_acts sa
+           INNER JOIN containers c ON c.id = sa.container_id
+           INNER JOIN expedientes e ON e.id = c.expediente_id
+           WHERE sa.id::text = $1 OR c.siglas = $1
+           ORDER BY sa.issued_at DESC
            LIMIT 1`,
           [referenceId],
         );
@@ -226,15 +229,82 @@ export class PostgresOfficialPdfDataReader {
           return {
             fields: [
               { label: 'Contenedor', value: r.siglas },
-              {
-                label: 'Precinto BL / Fisico',
-                value: `${r.expected_seal_code} / ${r.physical_seal_code ?? 'Pendiente'}`,
-              },
+              { label: 'Expediente', value: r.expediente_correlative },
+              { label: 'Precinto Anterior', value: r.previous_seal_code },
+              { label: 'Nuevo Precinto (Agente Aduanal)', value: r.new_seal_code },
+              { label: 'Motivo de Apertura/Cierre', value: r.reason },
+              { label: 'Fecha de Emision', value: formatDateVe(r.issued_at) },
+            ],
+          };
+        }
+      }
+
+      if (docType === 'RECEIPT_ACT' || docType === 'EXIT_PASS') {
+        const res = await this.db.query<{
+          siglas: string;
+          expediente_correlative: string;
+          vessel_name: string;
+          entry_modality: string;
+          cargo_type: string;
+          merchandise_type: string;
+          expected_seal_code: string;
+          physical_seal_code: string | null;
+          received_at: Date | null;
+          bolipuertos_payment_ref: string | null;
+          sidunea_reference: string | null;
+          sidunea_exit_pass_number: string | null;
+          planilla84_number: string | null;
+          exit_pass_number: string | null;
+          status: string;
+        }>(
+          `SELECT c.siglas, e.correlative AS expediente_correlative,
+                  e.vessel_name, e.entry_modality, e.cargo_type,
+                  c.merchandise_type, c.expected_seal_code, c.physical_seal_code,
+                  c.received_at, c.bolipuertos_payment_ref, c.sidunea_reference,
+                  c.sidunea_exit_pass_number, c.planilla84_number, c.exit_pass_number, c.status
+           FROM containers c
+           INNER JOIN expedientes e ON e.id = c.expediente_id
+           WHERE c.siglas = $1 OR c.id::text = $1
+           LIMIT 1`,
+          [referenceId],
+        );
+        const r = res.rows[0];
+        if (r) {
+          if (docType === 'RECEIPT_ACT') {
+            return {
+              fields: [
+                { label: 'Contenedor', value: r.siglas },
+                {
+                  label: 'Expediente / Buque',
+                  value: `${r.expediente_correlative} · ${r.vessel_name}`,
+                },
+                {
+                  label: 'Modalidad / Tipo de Carga',
+                  value: `${r.entry_modality === 'VESSEL_SIDE' ? 'Costado de Buque' : 'Transferencia AGD'} / ${r.cargo_type === 'FULL' ? 'Full' : 'Consolidada'}`,
+                },
+                { label: 'Tipo de Mercancia', value: r.merchandise_type },
+                {
+                  label: 'Precinto BL / Fisico',
+                  value: `${r.expected_seal_code} / ${r.physical_seal_code ?? 'Pendiente'}`,
+                },
+                {
+                  label: 'Soporte Pago Bolipuertos',
+                  value: r.bolipuertos_payment_ref ?? 'Pendiente de confirmacion',
+                },
+                { label: 'Fecha de Recepcion', value: formatDateVe(r.received_at) },
+                { label: 'Estatus Actual', value: CONTAINER_STATUS_LABELS[r.status] ?? r.status },
+              ],
+            };
+          }
+
+          return {
+            fields: [
+              { label: 'Contenedor', value: r.siglas },
+              { label: 'Expediente', value: r.expediente_correlative },
               { label: 'Relocalizacion SIDUNEA', value: r.sidunea_reference ?? 'Pendiente' },
-              {
-                label: 'Planilla 84 / Pase Salida',
-                value: `${r.planilla84_number ?? 'N/A'} / ${r.exit_pass_number ?? 'N/A'}`,
-              },
+              { label: 'Planilla 84', value: r.planilla84_number ?? 'N/A' },
+              { label: 'Pase de Salida SIDUNEA', value: r.sidunea_exit_pass_number ?? 'N/A' },
+              { label: 'Pase de Salida Interno', value: r.exit_pass_number ?? 'N/A' },
               { label: 'Estatus Actual', value: CONTAINER_STATUS_LABELS[r.status] ?? r.status },
             ],
           };

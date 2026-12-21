@@ -32,3 +32,12 @@ export const PositioningBatchParamsSchema = z.strictObject({
 });
 
 export type PositioningBatchParamsDTO = z.infer<typeof PositioningBatchParamsSchema>;
+
+export const ImportPositioningFileRequestSchema = z.strictObject({
+  warehouseId: z.uuid().optional(),
+  scheduledFor: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD.'),
+  fileName: z.string().trim().min(3, 'El nombre del archivo es obligatorio.').max(180),
+  contentBase64: z.string().min(4, 'El contenido del archivo es obligatorio.').max(16_000_000),
+});
+
+export type ImportPositioningFileRequestDTO = z.infer<typeof ImportPositioningFileRequestSchema>;

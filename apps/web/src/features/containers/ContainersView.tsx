@@ -8,8 +8,13 @@ import {
   ChevronRight,
   Clock,
   Container,
+  DollarSign,
+  FileCheck2,
+  LogOut,
   Plus,
+  Printer,
   Search,
+  Settings2,
   ShieldAlert,
   CheckCircle2,
   TriangleAlert,
@@ -18,6 +23,7 @@ import {
 import {
   CONTAINER_STATUSES,
   CUSTOMS_CHANNELS,
+  type ContainerAccruedChargesContract,
   type ContainerContract,
   type ContainersPageContract,
   type ContainerStatus,
@@ -28,7 +34,8 @@ import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
-import { formatInt } from '@/shared/format/number';
+import { formatInt, formatMoney } from '@/shared/format/number';
+import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 
 const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string }> = {
   GREEN: {
@@ -54,6 +61,7 @@ const STATUS_LABELS: Record<ContainerStatus, string> = {
   RELEASED: 'Liberado',
   WITHDRAWN: 'Retirado',
   LEGAL_ABANDONMENT: 'Abandono Legal',
+  CANCELLED: 'Anulado',
 };
 
 const receiveSchema = z.object({
@@ -67,6 +75,7 @@ type ReceiveFormValues = z.infer<typeof receiveSchema>;
 const registerContainerSchema = z.object({
   expedienteId: z.uuid('Selecciona un expediente válido.'),
   siglas: z.string().trim().min(4, 'Las siglas del contenedor son obligatorias (ej. CMAU1234567).'),
+  merchandiseType: z.string().trim().min(2, 'Indica el tipo de mercancía.').max(120),
   expectedSealCode: z.string().trim().min(3, 'El precinto de origen es obligatorio.'),
 });
 
@@ -89,6 +98,16 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     canReceiveNow: boolean;
   } | null>(null);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [chargesContainer, setChargesContainer] = useState<ContainerContract | null>(null);
+  const [manageContainer, setManageContainer] = useState<ContainerContract | null>(null);
+  const [bolipuertosRef, setBolipuertosRef] = useState('');
+  const [siduneaRefInput, setSiduneaRefInput] = useState('');
+  const [planilla84Input, setPlanilla84Input] = useState('');
+  const [siduneaExitPassInput, setSiduneaExitPassInput] = useState('');
+  const [internalExitPassInput, setInternalExitPassInput] = useState('');
+  const [reassignExpedienteId, setReassignExpedienteId] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -105,7 +124,18 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     queryKey: ['expedientes', 'selector'],
     queryFn: ({ signal }) =>
       apiClient.get<ExpedientesPageContract>('/expedientes?limit=100', signal),
-    enabled: isAuthenticated && showRegisterModal,
+    enabled: isAuthenticated && (showRegisterModal || Boolean(manageContainer)),
+    retry: false,
+  });
+
+  const accruedChargesQuery = useQuery({
+    queryKey: ['containers', 'accrued-charges', chargesContainer?.id],
+    queryFn: ({ signal }) =>
+      apiClient.get<ContainerAccruedChargesContract>(
+        `/containers/${chargesContainer?.id ?? ''}/accrued-charges`,
+        signal,
+      ),
+    enabled: isAuthenticated && Boolean(chargesContainer),
     retry: false,
   });
 
@@ -114,7 +144,138 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     defaultValues: {
       expedienteId: '',
       siglas: '',
+      merchandiseType: 'GENERAL',
       expectedSealCode: '',
+    },
+  });
+
+  const bolipuertosMutation = useMutation({
+    mutationFn: (payload: { containerId: string; paymentReference: string }) =>
+      apiClient.request<ContainerContract>(
+        `/containers/${payload.containerId}/bolipuertos-payment`,
+        { method: 'PATCH', body: { paymentReference: payload.paymentReference } },
+      ),
+    onSuccess: (updated) => {
+      setActionError(null);
+      setManageContainer(updated);
+      setBolipuertosRef('');
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo confirmar el pago Bolipuertos.',
+      );
+    },
+  });
+
+  const siduneaMutation = useMutation({
+    mutationFn: (payload: { containerId: string; siduneaReference: string }) =>
+      apiClient.request<ContainerContract>(
+        `/containers/${payload.containerId}/sidunea-relocation`,
+        { method: 'PATCH', body: { siduneaReference: payload.siduneaReference } },
+      ),
+    onSuccess: (updated) => {
+      setActionError(null);
+      setManageContainer(updated);
+      setSiduneaRefInput('');
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError
+          ? err.detail
+          : 'No se pudo registrar la relocalización SIDUNEA.',
+      );
+    },
+  });
+
+  const exitPassMutation = useMutation({
+    mutationFn: (payload: {
+      containerId: string;
+      planilla84Number: string;
+      siduneaExitPassNumber?: string;
+      exitPassNumber: string;
+    }) =>
+      apiClient.post<ContainerContract>(
+        `/containers/${payload.containerId}/exit-pass`,
+        {
+          planilla84Number: payload.planilla84Number,
+          ...(payload.siduneaExitPassNumber
+            ? { siduneaExitPassNumber: payload.siduneaExitPassNumber }
+            : {}),
+          exitPassNumber: payload.exitPassNumber,
+        },
+        { idempotencyKey: crypto.randomUUID() },
+      ),
+    onSuccess: (updated) => {
+      setActionError(null);
+      setManageContainer(updated);
+      setPlanilla84Input('');
+      setSiduneaExitPassInput('');
+      setInternalExitPassInput('');
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo emitir el Pase de Salida.',
+      );
+    },
+  });
+
+  const withdrawMutation = useMutation({
+    mutationFn: (containerId: string) =>
+      apiClient.post<ContainerContract>(
+        `/containers/${containerId}/withdraw`,
+        {},
+        { idempotencyKey: crypto.randomUUID() },
+      ),
+    onSuccess: (updated) => {
+      setActionError(null);
+      if (manageContainer?.id === updated.id) setManageContainer(updated);
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo registrar el retiro definitivo.',
+      );
+    },
+  });
+
+  const reassignMutation = useMutation({
+    mutationFn: (payload: { containerId: string; targetExpedienteId: string }) =>
+      apiClient.request<ContainerContract>(`/containers/${payload.containerId}/reassign`, {
+        method: 'PATCH',
+        body: { targetExpedienteId: payload.targetExpedienteId },
+      }),
+    onSuccess: (updated) => {
+      setActionError(null);
+      setManageContainer(updated);
+      setReassignExpedienteId('');
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo reasignar el contenedor.',
+      );
+    },
+  });
+
+  const cancelContainerMutation = useMutation({
+    mutationFn: (payload: { containerId: string; reason: string }) =>
+      apiClient.request<ContainerContract>(`/containers/${payload.containerId}/cancel`, {
+        method: 'PATCH',
+        body: { reason: payload.reason },
+      }),
+    onSuccess: (updated) => {
+      setActionError(null);
+      setManageContainer(updated);
+      setCancelReason('');
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo anular el contenedor.',
+      );
     },
   });
 
@@ -464,19 +625,55 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                         </span>
                       </td>
                       <td className="py-3 pr-1 pl-3 text-right">
-                        {canReceive ? (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {canReceive && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openReceiveModal(c);
+                              }}
+                              className="inline-flex min-h-8 items-center rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90"
+                            >
+                              Ingresar
+                            </button>
+                          )}
+                          {c.status === 'RELEASED' && (
+                            <button
+                              type="button"
+                              disabled={withdrawMutation.isPending}
+                              onClick={() => {
+                                withdrawMutation.mutate(c.id);
+                              }}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
+                            >
+                              <LogOut className="h-3 w-3" />
+                              <span>Retirar</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
-                              openReceiveModal(c);
+                              setChargesContainer(c);
                             }}
-                            className="inline-flex min-h-8.5 items-center rounded-ctrl border border-t1 bg-t1 px-3 text-[0.6875rem] font-semibold text-card hover:opacity-90"
+                            title="Ver cargos acumulados (RF-07)"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
                           >
-                            Ingresar a Patio
+                            <DollarSign className="h-3 w-3" />
+                            <span>Cargos</span>
                           </button>
-                        ) : (
-                          <span className="text-[0.6875rem] text-muted">—</span>
-                        )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError(null);
+                              setManageContainer(c);
+                            }}
+                            title="Gestionar flujo del contenedor"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                          >
+                            <Settings2 className="h-3 w-3" />
+                            <span>Gestionar</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -587,6 +784,22 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 {registerForm.formState.errors.siglas && (
                   <p className="mt-0.5 text-[0.6875rem] text-red-700">
                     {registerForm.formState.errors.siglas.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Tipo de mercancía (RF-08)
+                </label>
+                <input
+                  {...registerForm.register('merchandiseType')}
+                  placeholder="GENERAL / ALIMENTOS / REPUESTOS / REFRIGERADA"
+                  className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs uppercase text-t1"
+                />
+                {registerForm.formState.errors.merchandiseType && (
+                  <p className="mt-0.5 text-[0.6875rem] text-red-700">
+                    {registerForm.formState.errors.merchandiseType.message}
                   </p>
                 )}
               </div>
@@ -792,6 +1005,387 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 >
                   Recibir en Patio ahora
                 </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Cargos Acumulados previo al retiro (RF-07) */}
+      {chargesContainer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Cargos Acumulados · {chargesContainer.siglas}
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Detalle estimado previo al retiro (RF-07)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setChargesContainer(null);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {accruedChargesQuery.isLoading ? (
+              <TableSkeleton rows={4} columns={2} />
+            ) : accruedChargesQuery.data ? (
+              <div className="flex flex-col gap-2 text-xs">
+                <div className="rounded-ctrl bg-sub p-3">
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Permanencia en patio</span>
+                    <strong className="text-t1">
+                      {formatInt(accruedChargesQuery.data.daysInYard)}d (
+                      {formatInt(accruedChargesQuery.data.extraDays)}d extra)
+                    </strong>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Almacenaje base</span>
+                    <span className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.storageUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Almacenaje días extra (&gt;21d)</span>
+                    <span className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.extraStorageUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Servicios de patio</span>
+                    <span className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.servicesUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Gastos Bolipuertos</span>
+                    <span className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.bolipuertosUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-t2">Descuento autorizado</span>
+                    <span className="tabular-nums text-t1">
+                      -{formatMoney(accruedChargesQuery.data.discountUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex justify-between border-t border-hairline pt-2 font-semibold">
+                    <span className="text-t1">Total a pagar (USD)</span>
+                    <span className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.totalUsd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-1 text-[0.6875rem] text-muted">
+                    <span>
+                      Equivalente Bs (BCV {accruedChargesQuery.data.exchangeRateBcv.toFixed(2)})
+                    </span>
+                    <strong className="tabular-nums text-t1">
+                      {formatMoney(accruedChargesQuery.data.totalVes, 'VES')}
+                    </strong>
+                  </div>
+                </div>
+                {accruedChargesQuery.data.preliquidationCorrelative && (
+                  <p className="text-[0.6875rem] text-muted">
+                    Preliquidación asociada:{' '}
+                    <strong className="text-t1">
+                      {accruedChargesQuery.data.preliquidationCorrelative}
+                    </strong>{' '}
+                    ({accruedChargesQuery.data.preliquidationStatus})
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-muted">No se pudieron cargar los cargos acumulados.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Gestión integral del Contenedor (RF-04, RF-10, RF-11, RF-14, RF-15) */}
+      {manageContainer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex max-h-[88vh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Gestión de Contenedor · {manageContainer.siglas}
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Mercancía: {manageContainer.merchandiseType} · Estatus:{' '}
+                  {STATUS_LABELS[manageContainer.status]}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setManageContainer(null);
+                }}
+                className="rounded-ctrl p-1 text-muted hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {actionError && (
+              <div className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                {actionError}
+              </div>
+            )}
+
+            {/* RF-10: Bolipuertos y Acta de Recepción */}
+            <div className="rounded-ctrl border border-hairline bg-canvas p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-t1">
+                  1. Soporte Bolipuertos y Acta de Recepción (RF-10)
+                </span>
+                {manageContainer.receivedAt && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void openOfficialPdf('RECEIPT_ACT', manageContainer.id);
+                    }}
+                    className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                  >
+                    <Printer className="h-3 w-3" />
+                    <span>Acta Recepción PDF</span>
+                  </button>
+                )}
+              </div>
+              {manageContainer.bolipuertosPaymentRef ? (
+                <p className="text-[0.6875rem] text-t2">
+                  Soporte confirmado:{' '}
+                  <strong className="text-t1">{manageContainer.bolipuertosPaymentRef}</strong>
+                </p>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={bolipuertosRef}
+                    onChange={(e) => {
+                      setBolipuertosRef(e.target.value);
+                    }}
+                    placeholder="Ref. pago/gastos Bolipuertos (ej. BP-2026-881)"
+                    className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <button
+                    type="button"
+                    disabled={bolipuertosMutation.isPending || bolipuertosRef.trim().length < 3}
+                    onClick={() => {
+                      bolipuertosMutation.mutate({
+                        containerId: manageContainer.id,
+                        paymentReference: bolipuertosRef.trim(),
+                      });
+                    }}
+                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* RF-11: Relocalización SIDUNEA */}
+            <div className="rounded-ctrl border border-hairline bg-canvas p-3">
+              <span className="mb-2 block text-xs font-semibold text-t1">
+                2. Relocalización SIDUNEA (RF-11)
+              </span>
+              {manageContainer.siduneaReference ? (
+                <p className="text-[0.6875rem] text-t2">
+                  Referencia SIDUNEA:{' '}
+                  <strong className="text-t1">{manageContainer.siduneaReference}</strong>
+                </p>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={siduneaRefInput}
+                    onChange={(e) => {
+                      setSiduneaRefInput(e.target.value);
+                    }}
+                    placeholder="Nro. relocalización SIDUNEA"
+                    className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <button
+                    type="button"
+                    disabled={siduneaMutation.isPending || siduneaRefInput.trim().length < 3}
+                    onClick={() => {
+                      siduneaMutation.mutate({
+                        containerId: manageContainer.id,
+                        siduneaReference: siduneaRefInput.trim(),
+                      });
+                    }}
+                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
+                  >
+                    Registrar
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* RF-14 & RF-15: Pase de Salida y Retiro Definitivo */}
+            <div className="rounded-ctrl border border-hairline bg-canvas p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-t1">
+                  3. Pase de Salida y Retiro Definitivo (RF-14 / RF-15)
+                </span>
+                {manageContainer.exitPassNumber && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void openOfficialPdf('EXIT_PASS', manageContainer.id);
+                    }}
+                    className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                  >
+                    <FileCheck2 className="h-3 w-3" />
+                    <span>Pase de Salida PDF</span>
+                  </button>
+                )}
+              </div>
+              {manageContainer.exitPassNumber ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-t2">
+                  <span>
+                    Planilla 84:{' '}
+                    <strong className="text-t1">{manageContainer.planilla84Number}</strong> ·
+                    SIDUNEA:{' '}
+                    <strong className="text-t1">
+                      {manageContainer.siduneaExitPassNumber ?? '—'}
+                    </strong>{' '}
+                    · Interno: <strong className="text-t1">{manageContainer.exitPassNumber}</strong>
+                  </span>
+                  {manageContainer.status === 'RELEASED' && (
+                    <button
+                      type="button"
+                      disabled={withdrawMutation.isPending}
+                      onClick={() => {
+                        withdrawMutation.mutate(manageContainer.id);
+                      }}
+                      className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
+                    >
+                      Registrar Retiro Definitivo
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <input
+                    type="text"
+                    value={planilla84Input}
+                    onChange={(e) => {
+                      setPlanilla84Input(e.target.value);
+                    }}
+                    placeholder="Planilla 84"
+                    className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <input
+                    type="text"
+                    value={siduneaExitPassInput}
+                    onChange={(e) => {
+                      setSiduneaExitPassInput(e.target.value);
+                    }}
+                    placeholder="Pase Salida SIDUNEA"
+                    className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <input
+                    type="text"
+                    value={internalExitPassInput}
+                    onChange={(e) => {
+                      setInternalExitPassInput(e.target.value);
+                    }}
+                    placeholder="Pase Interno (ej. PS-001)"
+                    className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      exitPassMutation.isPending ||
+                      planilla84Input.trim().length < 3 ||
+                      internalExitPassInput.trim().length < 3
+                    }
+                    onClick={() => {
+                      exitPassMutation.mutate({
+                        containerId: manageContainer.id,
+                        planilla84Number: planilla84Input.trim(),
+                        siduneaExitPassNumber: siduneaExitPassInput.trim() || undefined,
+                        exitPassNumber: internalExitPassInput.trim(),
+                      });
+                    }}
+                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50 sm:col-span-3"
+                  >
+                    Emitir Pase de Salida (requiere preliquidación saldada)
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* RF-04: Reasignar o Anular contenedor */}
+            <div className="rounded-ctrl border border-hairline bg-canvas p-3">
+              <span className="mb-2 block text-xs font-semibold text-t1">
+                4. Control de Carga: Reasignar o Anular (RF-04)
+              </span>
+              <div className="mb-2 flex gap-2">
+                <select
+                  value={reassignExpedienteId}
+                  onChange={(e) => {
+                    setReassignExpedienteId(e.target.value);
+                  }}
+                  className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
+                >
+                  <option value="">Reasignar a otro expediente...</option>
+                  {(expedientesQuery.data?.items ?? [])
+                    .filter((exp) => exp.id !== manageContainer.expedienteId)
+                    .map((exp) => (
+                      <option key={exp.id} value={exp.id}>
+                        {exp.correlative} · {exp.masterBl}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={reassignMutation.isPending || !reassignExpedienteId}
+                  onClick={() => {
+                    reassignMutation.mutate({
+                      containerId: manageContainer.id,
+                      targetExpedienteId: reassignExpedienteId,
+                    });
+                  }}
+                  className="h-8 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+                >
+                  Reasignar
+                </button>
+              </div>
+              {manageContainer.status !== 'WITHDRAWN' && manageContainer.status !== 'CANCELLED' && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={cancelReason}
+                    onChange={(e) => {
+                      setCancelReason(e.target.value);
+                    }}
+                    placeholder="Motivo de anulación..."
+                    className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                  />
+                  <button
+                    type="button"
+                    disabled={cancelContainerMutation.isPending || cancelReason.trim().length < 3}
+                    onClick={() => {
+                      cancelContainerMutation.mutate({
+                        containerId: manageContainer.id,
+                        reason: cancelReason.trim(),
+                      });
+                    }}
+                    className="h-8 rounded-ctrl border border-red-700 bg-red-700 px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    Anular Contenedor
+                  </button>
+                </div>
               )}
             </div>
           </div>

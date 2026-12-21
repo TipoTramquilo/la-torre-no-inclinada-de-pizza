@@ -8,22 +8,27 @@ import {
   ClipboardCheck,
   ClipboardList,
   DollarSign,
+  Lock,
   PenLine,
   Plus,
   Printer,
   Search,
+  Settings2,
   Upload,
+  X,
 } from 'lucide-react';
 import type {
   ContainerContract,
   ContainersPageContract,
   ContainerStatus,
+  SealingActContract,
   ServiceProviderType,
   ServiceSheetContract,
   ServiceSheetsPageContract,
   ServiceSheetsPageSummaryContract,
   ServiceSheetStatus,
   SignatureRole,
+  YardServiceCatalogItemContract,
 } from '@almacen/contracts';
 import { formatInt, formatMoney } from '@/shared/format/number';
 
@@ -38,6 +43,7 @@ const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   RELEASED: 'Liberado',
   WITHDRAWN: 'Retirado',
   LEGAL_ABANDONMENT: 'Abandono Legal',
+  CANCELLED: 'Anulado',
 };
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
@@ -147,6 +153,85 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const [customProviderType, setCustomProviderType] = useState<ServiceProviderType>('OWN');
   const [customProviderName, setCustomProviderName] = useState('FNP Patio');
   const [registerFeedback, setRegisterFeedback] = useState<string | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [newSvcCode, setNewSvcCode] = useState('');
+  const [newSvcName, setNewSvcName] = useState('');
+  const [newSvcProviderType, setNewSvcProviderType] = useState<ServiceProviderType>('OWN');
+  const [newSvcProviderName, setNewSvcProviderName] = useState('FNP Patio');
+  const [newSvcPriceUsd, setNewSvcPriceUsd] = useState('0');
+  const [sealingOpen, setSealingOpen] = useState(false);
+  const [sealContainerId, setSealContainerId] = useState('');
+  const [previousSealCode, setPreviousSealCode] = useState('');
+  const [newSealCode, setNewSealCode] = useState('');
+  const [sealReason, setSealReason] = useState('Reconocimiento aduanero');
+
+  const catalogQuery = useQuery({
+    queryKey: ['yard-services', 'catalog', catalogOpen ? 'all' : 'active'],
+    queryFn: ({ signal }) =>
+      apiClient.get<YardServiceCatalogItemContract[]>(
+        catalogOpen ? '/yard-services/catalog?includeInactive=true' : '/yard-services/catalog',
+        signal,
+      ),
+    enabled: isAuthenticated && (showPicker || catalogOpen),
+    retry: false,
+  });
+
+  const sealingActsQuery = useQuery({
+    queryKey: ['yard-services', 'sealing-acts'],
+    queryFn: ({ signal }) =>
+      apiClient.get<SealingActContract[]>('/yard-services/sealing-acts', signal),
+    enabled: isAuthenticated && sealingOpen,
+    retry: false,
+  });
+
+  const createCatalogMutation = useMutation({
+    mutationFn: () =>
+      apiClient.post<YardServiceCatalogItemContract>('/yard-services/catalog', {
+        code: newSvcCode.trim().toUpperCase(),
+        name: newSvcName.trim(),
+        providerType: newSvcProviderType,
+        defaultProviderName: newSvcProviderName.trim(),
+        priceUsd: Number(newSvcPriceUsd) || 0,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
+      setNewSvcCode('');
+      setNewSvcName('');
+      setNewSvcPriceUsd('0');
+    },
+  });
+
+  const toggleCatalogMutation = useMutation({
+    mutationFn: (payload: { id: string; isActive: boolean }) =>
+      apiClient.request<YardServiceCatalogItemContract>(`/yard-services/catalog/${payload.id}`, {
+        method: 'PATCH',
+        body: { isActive: payload.isActive },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
+    },
+  });
+
+  const createSealingActMutation = useMutation({
+    mutationFn: () =>
+      apiClient.post<SealingActContract>(
+        '/yard-services/sealing-acts',
+        {
+          containerId: sealContainerId,
+          previousSealCode: previousSealCode.trim().toUpperCase(),
+          newSealCode: newSealCode.trim().toUpperCase(),
+          reason: sealReason.trim(),
+        },
+        { idempotencyKey: crypto.randomUUID() },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['yard-services', 'sealing-acts'] });
+      void qc.invalidateQueries({ queryKey: ['containers'] });
+      setSealContainerId('');
+      setPreviousSealCode('');
+      setNewSealCode('');
+    },
+  });
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -161,7 +246,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const containersQuery = useQuery({
     queryKey: ['containers', 'selector'],
     queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
-    enabled: isAuthenticated && showPicker,
+    enabled: isAuthenticated && (showPicker || sealingOpen),
     retry: false,
   });
 
@@ -197,6 +282,19 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     }
   }, [sheetsQuery.data?.summary]);
 
+  const catalogPresets: ReadonlyArray<QuickServicePreset> =
+    (catalogQuery.data ?? []).filter((c) => c.isActive).length > 0
+      ? (catalogQuery.data ?? [])
+          .filter((c) => c.isActive)
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            providerType: c.providerType,
+            providerName: c.defaultProviderName,
+            defaultPriceUsd: c.priceUsd,
+          }))
+      : QUICK_SERVICES;
+
   const registerMutation = useMutation({
     mutationFn: async () => {
       const payloads: Array<{
@@ -208,7 +306,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
         unitPriceUsd: number;
       }> = [];
 
-      for (const preset of QUICK_SERVICES) {
+      for (const preset of catalogPresets) {
         if (selectedServiceIds.includes(preset.id)) {
           payloads.push({
             containerId: selectedContainerId,
@@ -462,7 +560,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
               Servicios frecuentes (clic para marcar)
             </span>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {QUICK_SERVICES.map((svc) => {
+              {catalogPresets.map((svc) => {
                 const active = selectedServiceIds.includes(svc.id);
                 return (
                   <button
@@ -633,16 +731,38 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowPicker((prev) => !prev);
-            }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Registrar servicios</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCatalogOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              <span>Catálogo (RF-22)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSealingOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>Actas de Precintaje</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowPicker((prev) => !prev);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Registrar servicios</span>
+            </button>
+          </div>
         </div>
 
         {!isAuthenticated ? (
@@ -816,6 +936,280 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
           </div>
         )}
       </section>
+
+      {/* Modal Catálogo Operativo de Servicios (RF-22) */}
+      {catalogOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Catálogo Operativo de Servicios de Patio (RF-22)
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Crea, modifica o desactiva servicios diferenciando propios y terceros.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-6">
+              <input
+                value={newSvcCode}
+                onChange={(e) => {
+                  setNewSvcCode(e.target.value);
+                }}
+                placeholder="Código"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs uppercase text-t1"
+              />
+              <input
+                value={newSvcName}
+                onChange={(e) => {
+                  setNewSvcName(e.target.value);
+                }}
+                placeholder="Nombre del servicio"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1 sm:col-span-2"
+              />
+              <select
+                value={newSvcProviderType}
+                onChange={(e) => {
+                  const next = e.target.value as ServiceProviderType;
+                  setNewSvcProviderType(next);
+                  setNewSvcProviderName(next === 'OWN' ? 'FNP Patio' : 'Proveedor Externo');
+                }}
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
+              >
+                <option value="OWN">Propio</option>
+                <option value="THIRD_PARTY">Tercero</option>
+              </select>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={newSvcPriceUsd}
+                onChange={(e) => {
+                  setNewSvcPriceUsd(e.target.value);
+                }}
+                placeholder="USD"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
+              />
+              <button
+                type="button"
+                disabled={
+                  createCatalogMutation.isPending ||
+                  newSvcCode.trim().length < 2 ||
+                  newSvcName.trim().length < 3
+                }
+                onClick={() => {
+                  createCatalogMutation.mutate();
+                }}
+                className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
+              >
+                Crear
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                    <th className="px-3 py-2">Código</th>
+                    <th className="px-3 py-2">Servicio</th>
+                    <th className="px-3 py-2">Tipo</th>
+                    <th className="px-3 py-2 text-right">Precio USD</th>
+                    <th className="px-3 py-2 text-right">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(catalogQuery.data ?? []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-4 text-center text-muted">
+                        Aún no hay servicios en el catálogo. Crea el primero arriba.
+                      </td>
+                    </tr>
+                  ) : (
+                    (catalogQuery.data ?? []).map((item) => (
+                      <tr key={item.id} className="border-b border-hairline last:border-b-0">
+                        <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
+                          {item.code}
+                        </td>
+                        <td className="px-3 py-2 text-t1">
+                          <span className="block font-medium">{item.name}</span>
+                          <span className="text-[10px] text-muted">{item.defaultProviderName}</span>
+                        </td>
+                        <td className="px-3 py-2 text-t2">
+                          {item.providerType === 'OWN' ? 'Propio' : 'Tercero'}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-t1">
+                          {formatMoney(item.priceUsd, 'USD')}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            disabled={toggleCatalogMutation.isPending}
+                            onClick={() => {
+                              toggleCatalogMutation.mutate({
+                                id: item.id,
+                                isActive: !item.isActive,
+                              });
+                            }}
+                            className="h-7 rounded-ctrl border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-t2 hover:bg-sub"
+                          >
+                            {item.isActive ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Actas de Precintaje (RF-25) */}
+      {sealingOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">Actas de Precintaje (RF-25)</h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Registra el nuevo precinto aportado por el agente aduanal tras reconocimiento e
+                  imprime el Acta oficial.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSealingOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-2">
+              <select
+                value={sealContainerId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSealContainerId(id);
+                  const found = containers.find((c) => c.id === id);
+                  if (found) {
+                    setPreviousSealCode(found.physicalSealCode ?? found.expectedSealCode);
+                  }
+                }}
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
+              >
+                <option value="">Selecciona contenedor...</option>
+                {containers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.siglas} (Precinto actual: {c.physicalSealCode ?? c.expectedSealCode})
+                  </option>
+                ))}
+              </select>
+              <input
+                value={previousSealCode}
+                onChange={(e) => {
+                  setPreviousSealCode(e.target.value);
+                }}
+                placeholder="Precinto anterior"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs uppercase text-t1"
+              />
+              <input
+                value={newSealCode}
+                onChange={(e) => {
+                  setNewSealCode(e.target.value);
+                }}
+                placeholder="Nuevo precinto (agente aduanal)"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs uppercase text-t1"
+              />
+              <div className="flex gap-2">
+                <input
+                  value={sealReason}
+                  onChange={(e) => {
+                    setSealReason(e.target.value);
+                  }}
+                  placeholder="Motivo"
+                  className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
+                />
+                <button
+                  type="button"
+                  disabled={
+                    createSealingActMutation.isPending ||
+                    !sealContainerId ||
+                    previousSealCode.trim().length < 3 ||
+                    newSealCode.trim().length < 3
+                  }
+                  onClick={() => {
+                    createSealingActMutation.mutate();
+                  }}
+                  className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
+                >
+                  Emitir Acta
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                    <th className="px-3 py-2">Contenedor</th>
+                    <th className="px-3 py-2">Precinto Anterior</th>
+                    <th className="px-3 py-2">Nuevo Precinto</th>
+                    <th className="px-3 py-2">Motivo</th>
+                    <th className="px-3 py-2 text-right">PDF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(sealingActsQuery.data ?? []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-4 text-center text-muted">
+                        Aún no hay Actas de Precintaje emitidas.
+                      </td>
+                    </tr>
+                  ) : (
+                    (sealingActsQuery.data ?? []).map((act) => (
+                      <tr key={act.id} className="border-b border-hairline last:border-b-0">
+                        <td className="px-3 py-2 font-semibold text-t1">
+                          {act.containerSiglas ?? act.containerId}
+                        </td>
+                        <td className="px-3 py-2 text-t2">{act.previousSealCode}</td>
+                        <td className="px-3 py-2 font-semibold text-t1">{act.newSealCode}</td>
+                        <td className="px-3 py-2 text-t2">{act.reason}</td>
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void openOfficialPdf('SEALING_ACT', act.id);
+                            }}
+                            className="inline-flex h-7 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t1 hover:bg-sub"
+                          >
+                            <Printer className="h-3 w-3" />
+                            <span>PDF</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -29,9 +29,10 @@ import { IssueExitPassCommand } from './issue-exit-pass.command';
   resourceIdFrom: (cmd) => cmd.containerId,
 })
 @CommandHandler(IssueExitPassCommand)
-export class IssueExitPassHandler
-  implements ICommandHandler<IssueExitPassCommand, IssueExitPassResponse>
-{
+export class IssueExitPassHandler implements ICommandHandler<
+  IssueExitPassCommand,
+  IssueExitPassResponse
+> {
   public constructor(
     @Inject(CONTAINERS_TOKENS.REPOSITORY)
     private readonly containerRepository: IContainerRepository,
@@ -52,9 +53,18 @@ export class IssueExitPassHandler
     const relocated = this.mustHaveSiduneaRelocation(notAbandoned.getRight());
     if (relocated.isLeft()) return Either.left(relocated.getLeft());
 
+    const settledCheck = await this.containerRepository.hasSettledPreliquidation(
+      command.containerId,
+    );
+    if (settledCheck.isLeft()) return Either.left(settledCheck.getLeft());
+
+    const paid = this.mustHaveSettledPayment(relocated.getRight(), settledCheck.getRight());
+    if (paid.isLeft()) return Either.left(paid.getLeft());
+
     const updated = await this.containerRepository.issueExitPass(
       command.containerId,
       command.planilla84Number,
+      command.siduneaExitPassNumber,
       command.exitPassNumber,
     );
     if (updated.isLeft()) return Either.left(updated.getLeft());
@@ -109,6 +119,25 @@ export class IssueExitPassHandler
             resourceTargetId: container.siglas,
           }),
           APPLICATION_ERROR_MESSAGES.CONTAINER_SIDUNEA_REQUIRED_FOR_EXIT,
+          'CONTAINER_STATE_CONFLICT',
+        ),
+      );
+    }
+    return Either.right(container);
+  }
+
+  private mustHaveSettledPayment(
+    container: ContainerRecord,
+    hasSettled: boolean,
+  ): Either<ErrorData, ContainerRecord> {
+    if (!hasSettled) {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('issueExitPass', {
+            resourceType: 'Container',
+            resourceTargetId: container.siglas,
+          }),
+          APPLICATION_ERROR_MESSAGES.CONTAINER_PAYMENT_REQUIRED_FOR_EXIT,
           'CONTAINER_STATE_CONFLICT',
         ),
       );

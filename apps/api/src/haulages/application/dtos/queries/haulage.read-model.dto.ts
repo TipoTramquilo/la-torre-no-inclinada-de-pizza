@@ -15,6 +15,8 @@ export function toHaulageReadModel(record: HaulageRecord): HaulageReadModel {
     carrierName: record.carrierName,
     truckPlate: record.truckPlate,
     driverName: record.driverName,
+    origin: record.origin,
+    scheduledAt: record.scheduledAt.toISOString(),
     agreedCostUsd: record.agreedCostUsd,
     status: record.status,
     departedAt: record.departedAt ? record.departedAt.toISOString() : null,

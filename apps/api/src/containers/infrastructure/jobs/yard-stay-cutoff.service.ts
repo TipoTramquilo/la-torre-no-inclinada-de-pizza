@@ -8,9 +8,10 @@ import { CONTAINERS_TOKENS } from '../../application/dependency-tokens/container
 import type { IContainerRepository } from '../../application/ports/i-container-repository.interface';
 
 /**
- * Corte diario de permanencia en patio (RF-13):
- * Marca automáticamente como `LEGAL_ABANDONMENT` los contenedores con >35 días
- * en patio sin nacionalizar y registra trazabilidad ISO 9001 con actor `SYSTEM`.
+ * Cortes diarios de permanencia en patio (RF-12 y RF-13):
+ * 1. Alerta automática >21 días libres para activar almacenaje diario adicional (RF-12).
+ * 2. Cambio automático a `LEGAL_ABANDONMENT` con >35 días sin nacionalizar (RF-13).
+ * Ambos registran trazabilidad ISO 9001 con actor `SYSTEM`.
  */
 @Injectable()
 export class YardStayCutoffService {
@@ -27,9 +28,14 @@ export class YardStayCutoffService {
 
   @Cron('15 0 * * *', { timeZone: 'America/Caracas' })
   public async runDailyLegalAbandonmentCutoff(): Promise<void> {
+    await this.runOver21DaysAlertCheck();
+
     const result = await this.containerRepository.markOver35DaysAsLegalAbandonment();
     if (result.isLeft()) {
-      this.logger.error('Error ejecutando corte diario >35 días (Abandono Legal)', result.getLeft());
+      this.logger.error(
+        'Error ejecutando corte diario >35 días (Abandono Legal)',
+        result.getLeft(),
+      );
       return;
     }
 
@@ -56,6 +62,44 @@ export class YardStayCutoffService {
           errorCode: null,
           correlationId: 'worker-daily-cutoff',
           payload: { reason: 'OVER_35_DAYS_IN_YARD' },
+        }),
+      ),
+    );
+  }
+
+  public async runOver21DaysAlertCheck(): Promise<void> {
+    const result = await this.containerRepository.markOver21DaysAlerted();
+    if (result.isLeft()) {
+      this.logger.error(
+        'Error ejecutando alerta automática >21 días libres (RF-12)',
+        result.getLeft(),
+      );
+      return;
+    }
+
+    const alertedIds = result.getRight();
+    if (alertedIds.length === 0) return;
+
+    this.logger.log(
+      `Alerta >21 días libres: ${alertedIds.length} contenedores activaron almacenaje diario adicional`,
+    );
+
+    await Promise.all(
+      alertedIds.map((containerId) =>
+        this.auditRepository.record({
+          id: this.idGenerator.generateId(),
+          occurredAt: new Date(),
+          warehouseId: null,
+          actorType: 'SYSTEM',
+          actorId: null,
+          actorRole: null,
+          action: 'CONTAINER_OVER_FREE_DAYS_ALERT',
+          resourceType: 'Container',
+          resourceId: containerId,
+          outcome: 'SUCCESS',
+          errorCode: null,
+          correlationId: 'worker-daily-cutoff',
+          payload: { reason: 'OVER_21_FREE_DAYS_EXTRA_STORAGE_ACTIVE' },
         }),
       ),
     );

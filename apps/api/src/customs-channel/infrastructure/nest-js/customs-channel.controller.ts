@@ -10,6 +10,7 @@ import type { ErrorData } from '@core/errors';
 import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/application-error-messages';
 import type {
   AssignCustomsChannelResultContract,
+  ImportPositioningFileResultContract,
   PositioningBatchContract,
   PositioningBatchDetailContract,
   PositioningBatchesPageContract,
@@ -21,16 +22,19 @@ import {
 } from '../../../containers/infrastructure/dtos/container.params.dto';
 import { AssignCustomsChannelCommand } from '../../application/commands/assign-customs-channel/assign-customs-channel.command';
 import { CreatePositioningBatchCommand } from '../../application/commands/create-positioning-batch/create-positioning-batch.command';
+import { ImportPositioningFileCommand } from '../../application/commands/import-positioning-file/import-positioning-file.command';
 import { ListPositioningBatchesQuery } from '../../application/queries/list-positioning-batches/list-positioning-batches.query';
 import { GetPositioningBatchDetailQuery } from '../../application/queries/get-positioning-batch-detail/get-positioning-batch-detail.query';
 import {
   AssignCustomsChannelRequestSchema,
   CreatePositioningBatchRequestSchema,
   GetPositioningBatchesSchema,
+  ImportPositioningFileRequestSchema,
   PositioningBatchParamsSchema,
   type AssignCustomsChannelRequestDTO,
   type CreatePositioningBatchRequestDTO,
   type GetPositioningBatchesDTO,
+  type ImportPositioningFileRequestDTO,
   type PositioningBatchParamsDTO,
 } from '../dtos/customs-channel-request.dto';
 
@@ -107,6 +111,41 @@ export class CustomsChannelController {
         scheduledFor: body.scheduledFor,
         sourceFileName: body.sourceFileName ?? null,
         siglasList: body.siglasList,
+      }),
+    );
+  }
+
+  /** Importación real de archivos Excel (.xlsx), PDF o CSV/TXT del SENIAT (RF-21) */
+  @Post('positioning/import')
+  @HttpCode(201)
+  public importPositioningFile(
+    @ZodBody(ImportPositioningFileRequestSchema) body: ImportPositioningFileRequestDTO,
+  ): Promise<Either<ErrorData, ImportPositioningFileResultContract>> {
+    const actor = RequestContext.get()?.actor;
+    const warehouseId = body.warehouseId ?? actor?.warehouseId;
+    if (!warehouseId) {
+      return Promise.resolve(
+        Either.left(
+          AppErrorFactory.validation(
+            createApplicationContext('importPositioningFile', {
+              resourceType: 'Positioning',
+              actorId: actor?.id,
+            }),
+            { warehouseId: APPLICATION_ERROR_MESSAGES.EXPEDIENTE_WAREHOUSE_REQUIRED },
+          ),
+        ),
+      );
+    }
+
+    return this.commandBus.execute<
+      ImportPositioningFileCommand,
+      ImportPositioningFileResultContract
+    >(
+      new ImportPositioningFileCommand({
+        warehouseId,
+        scheduledFor: body.scheduledFor,
+        fileName: body.fileName,
+        contentBase64: body.contentBase64,
       }),
     );
   }

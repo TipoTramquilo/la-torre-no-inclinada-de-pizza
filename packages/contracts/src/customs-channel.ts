@@ -46,3 +46,9 @@ export interface PositioningBatchesPageContract {
   limit: number;
   summary?: PositioningBatchesPageSummaryContract;
 }
+
+export interface ImportPositioningFileResultContract {
+  batch: PositioningBatchContract;
+  extractedSiglas: string[];
+  unprocessableWarnings: string[];
+}

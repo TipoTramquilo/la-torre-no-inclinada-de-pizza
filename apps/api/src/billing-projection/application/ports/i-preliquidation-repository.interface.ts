@@ -1,6 +1,10 @@
 import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
-import type { PreliquidationStatus } from '@almacen/contracts';
+import type {
+  ContainerStatus,
+  PreliquidationStatus,
+  ProjectedBreakdownItemContract,
+} from '@almacen/contracts';
 
 export interface PreliquidationRecord {
   id: string;
@@ -20,6 +24,8 @@ export interface PreliquidationRecord {
   status: PreliquidationStatus;
   paymentReference: string | null;
   settledAt: Date | null;
+  cancelledAt: Date | null;
+  cancellationReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -79,21 +85,46 @@ export interface CreateTariffRateRecord {
   priceUsd: number;
 }
 
+export interface UpdateTariffRateRecord {
+  id: string;
+  name?: string;
+  priceUsd?: number;
+  isActive?: boolean;
+}
+
 export interface ProjectedBalanceSummary {
   projectedRevenueUsd: number;
   projectedExpenseUsd: number;
+  inTransitContainers: number;
+  inYardContainers: number;
+  preliquidatedContainers: number;
+  estimatedTransitAndYardRevenueUsd: number;
+  byConsignee: ProjectedBreakdownItemContract[];
+  byCustomsAgent: ProjectedBreakdownItemContract[];
+  byServiceType: ProjectedBreakdownItemContract[];
 }
 
 export interface IPreliquidationRepository {
   create(record: CreatePreliquidationRecord): Promise<Either<ErrorData, PreliquidationRecord>>;
+  findContainerStatus(containerId: string): Promise<Either<ErrorData, ContainerStatus | undefined>>;
   findById(id: string): Promise<Either<ErrorData, PreliquidationRecord | undefined>>;
   findAll(filter: ListPreliquidationsFilter): Promise<Either<ErrorData, PreliquidationsPageRecord>>;
   markSettled(
     preliquidationId: string,
     paymentReference: string,
   ): Promise<Either<ErrorData, PreliquidationRecord>>;
+  markCancelled(
+    preliquidationId: string,
+    reason: string,
+  ): Promise<Either<ErrorData, PreliquidationRecord>>;
   createTariffRate(record: CreateTariffRateRecord): Promise<Either<ErrorData, TariffRateRecord>>;
-  listTariffRates(warehouseId?: string): Promise<Either<ErrorData, TariffRateRecord[]>>;
+  updateTariffRate(
+    record: UpdateTariffRateRecord,
+  ): Promise<Either<ErrorData, TariffRateRecord | undefined>>;
+  listTariffRates(
+    warehouseId?: string,
+    includeInactive?: boolean,
+  ): Promise<Either<ErrorData, TariffRateRecord[]>>;
   getProjectedBalanceSummary(
     warehouseId?: string,
   ): Promise<Either<ErrorData, ProjectedBalanceSummary>>;

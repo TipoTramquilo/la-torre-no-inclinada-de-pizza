@@ -142,3 +142,10 @@ Para validaciones (422), incluir siempre `invalid-params`:
 - [ ] Todo nuevo `ErrorCode` está registrado en `CODE_TO_PROBLEM_TYPE` y `PROBLEM_CATALOG`.
 - [ ] Todo nuevo mensaje de aplicación/infraestructura está en su contrato centralizado.
 - [ ] Hay test unitario cubriendo al menos el camino `Either.left(...)` principal del handler.
+
+### Mensajes añadidos en completitud RF (consolidados en `0001-initial-schema.sql`)
+
+- **Contenedores (`RF-04`, `RF-10`, `RF-14`, `RF-15`):** `CONTAINER_PAYMENT_REQUIRED_FOR_EXIT`, `CONTAINER_MUST_BE_RELEASED_FOR_WITHDRAWAL`, `CONTAINER_CANNOT_CANCEL_IN_STATE`, `CONTAINER_MUST_BE_RECEIVED_FOR_BOLIPUERTOS`.
+- **Posicionamiento (`RF-21`):** `POSITIONING_FILE_UNPROCESSABLE` (reporta archivos Excel `.xlsx`, PDF escaneado o formatos sin siglas procesables).
+- **Catálogo de servicios de patio (`RF-22`):** `YARD_SERVICE_CATALOG_NOT_FOUND`, `YARD_SERVICE_CATALOG_ALREADY_EXISTS`.
+- **Tarifario y Preliquidaciones (`RF-26`):** `TARIFF_RATE_NOT_FOUND`, `TARIFF_RATE_ALREADY_EXISTS`, `PRELIQUIDATION_ALREADY_CANCELLED`, `PRELIQUIDATION_CANNOT_CANCEL_SETTLED`.

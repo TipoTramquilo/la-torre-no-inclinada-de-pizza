@@ -35,9 +35,10 @@ function round2(value: number): number {
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(GeneratePreliquidationCommand)
-export class GeneratePreliquidationHandler
-  implements ICommandHandler<GeneratePreliquidationCommand, GeneratePreliquidationResponse>
-{
+export class GeneratePreliquidationHandler implements ICommandHandler<
+  GeneratePreliquidationCommand,
+  GeneratePreliquidationResponse
+> {
   public constructor(
     @Inject(BILLING_PROJECTION_TOKENS.REPOSITORY)
     private readonly repository: IPreliquidationRepository,
@@ -51,14 +52,40 @@ export class GeneratePreliquidationHandler
     command: GeneratePreliquidationCommand,
   ): Promise<Either<ErrorData, GeneratePreliquidationResponse>> {
     const subtotalUsd = round2(
-      command.storageUsd +
-        command.extraStorageUsd +
-        command.servicesUsd +
-        command.bolipuertosUsd,
+      command.storageUsd + command.extraStorageUsd + command.servicesUsd + command.bolipuertosUsd,
     );
 
     const validDiscount = this.mustNotExceedSubtotal(subtotalUsd, command.discountUsd);
     if (validDiscount.isLeft()) return Either.left(validDiscount.getLeft());
+
+    const containerStatusResult = await this.repository.findContainerStatus(command.containerId);
+    if (containerStatusResult.isLeft()) return Either.left(containerStatusResult.getLeft());
+
+    const containerStatus = containerStatusResult.getRight();
+    if (!containerStatus) {
+      return Either.left(
+        AppErrorFactory.notFound(
+          createApplicationContext('generatePreliquidation', {
+            resourceType: 'Container',
+            resourceTargetId: command.containerId,
+          }),
+          APPLICATION_ERROR_MESSAGES.CONTAINER_NOT_FOUND,
+        ),
+      );
+    }
+
+    if (containerStatus === 'LEGAL_ABANDONMENT') {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('generatePreliquidation', {
+            resourceType: 'Container',
+            resourceTargetId: command.containerId,
+          }),
+          APPLICATION_ERROR_MESSAGES.CONTAINER_IN_LEGAL_ABANDONMENT(command.containerId),
+          'CONTAINER_LEGAL_ABANDONMENT',
+        ),
+      );
+    }
 
     const rateResult = await this.exchangeRateProvider.getCurrent();
     if (rateResult.isLeft()) return Either.left(rateResult.getLeft());

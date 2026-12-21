@@ -48,6 +48,7 @@ export class RegisterContainerHandler implements ICommandHandler<
       warehouseId: command.warehouseId,
       expedienteId: command.expedienteId,
       siglas: command.siglas,
+      merchandiseType: command.merchandiseType,
       expectedSealCode: command.expectedSealCode,
     });
 

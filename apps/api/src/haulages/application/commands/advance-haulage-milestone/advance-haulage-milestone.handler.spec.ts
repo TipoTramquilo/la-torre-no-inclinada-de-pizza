@@ -14,6 +14,8 @@ describe('AdvanceHaulageMilestoneHandler (RF-17)', () => {
     carrierName: 'Transporte La Guaira C.A.',
     truckPlate: 'A12BC34',
     driverName: 'Carlos Pérez',
+    origin: 'BOLIPUERTOS',
+    scheduledAt: new Date('2026-12-20T00:00:00Z'),
     agreedCostUsd: 280,
     status: 'SCHEDULED',
     departedAt: null,
@@ -36,6 +38,7 @@ describe('AdvanceHaulageMilestoneHandler (RF-17)', () => {
           departedAt: new Date(),
         }),
       ),
+      getSettlementSummary: vi.fn<IHaulageRepository['getSettlementSummary']>(),
     };
     return new AdvanceHaulageMilestoneHandler(repo);
   };

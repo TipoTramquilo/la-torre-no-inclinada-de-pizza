@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Ban,
   Banknote,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -10,6 +12,7 @@ import {
   Plus,
   Printer,
   Search,
+  Tags,
   X,
 } from 'lucide-react';
 import type {
@@ -17,6 +20,7 @@ import type {
   PreliquidationContract,
   PreliquidationsPageContract,
   PreliquidationStatus,
+  ProjectedBalanceContract,
   ServiceSheetsPageContract,
   TariffRateContract,
 } from '@almacen/contracts';
@@ -50,6 +54,14 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   const [showAdjustments, setShowAdjustments] = useState(false);
   const [bolipuertosUsd, setBolipuertosUsd] = useState('0');
   const [discountUsd, setDiscountUsd] = useState('0');
+  const [tariffsOpen, setTariffsOpen] = useState(false);
+  const [balanceOpen, setBalanceOpen] = useState(false);
+  const [newTariffCode, setNewTariffCode] = useState('');
+  const [newTariffName, setNewTariffName] = useState('');
+  const [newTariffPriceUsd, setNewTariffPriceUsd] = useState('0');
+  const [editingPrices, setEditingPrices] = useState<Record<string, string>>({});
+  const [cancelling, setCancelling] = useState<PreliquidationContract | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -78,11 +90,64 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   });
 
   const tariffsQuery = useQuery({
-    queryKey: ['preliquidations', 'tariffs'],
+    queryKey: ['preliquidations', 'tariffs', tariffsOpen ? 'all' : 'active'],
     queryFn: ({ signal }) =>
-      apiClient.get<TariffRateContract[]>('/preliquidations/tariffs', signal),
-    enabled: isAuthenticated && generateOpen,
+      apiClient.get<TariffRateContract[]>(
+        tariffsOpen ? '/preliquidations/tariffs?includeInactive=true' : '/preliquidations/tariffs',
+        signal,
+      ),
+    enabled: isAuthenticated && (generateOpen || tariffsOpen),
     retry: false,
+  });
+
+  const projectedBalanceQuery = useQuery({
+    queryKey: ['preliquidations', 'projected-balance'],
+    queryFn: ({ signal }) =>
+      apiClient.get<ProjectedBalanceContract>('/preliquidations/projected-balance', signal),
+    enabled: isAuthenticated && balanceOpen,
+    retry: false,
+  });
+
+  const createTariffMutation = useMutation({
+    mutationFn: () =>
+      apiClient.post<TariffRateContract>('/preliquidations/tariffs', {
+        code: newTariffCode.trim().toUpperCase(),
+        name: newTariffName.trim(),
+        priceUsd: Number(newTariffPriceUsd) || 0,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['preliquidations', 'tariffs'] });
+      setNewTariffCode('');
+      setNewTariffName('');
+      setNewTariffPriceUsd('0');
+    },
+  });
+
+  const updateTariffMutation = useMutation({
+    mutationFn: (payload: { id: string; priceUsd?: number; isActive?: boolean }) =>
+      apiClient.request<TariffRateContract>(`/preliquidations/tariffs/${payload.id}`, {
+        method: 'PATCH',
+        body: {
+          ...(payload.priceUsd !== undefined ? { priceUsd: payload.priceUsd } : {}),
+          ...(payload.isActive !== undefined ? { isActive: payload.isActive } : {}),
+        },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['preliquidations', 'tariffs'] });
+    },
+  });
+
+  const cancelPreliqMutation = useMutation({
+    mutationFn: (payload: { id: string; reason: string }) =>
+      apiClient.request<PreliquidationContract>(`/preliquidations/${payload.id}/cancel`, {
+        method: 'PATCH',
+        body: { reason: payload.reason },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['preliquidations'] });
+      setCancelling(null);
+      setCancelReason('');
+    },
   });
 
   const selectedContainer =
@@ -278,16 +343,38 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setGenerateOpen(true);
-            }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Generar Preliquidación</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTariffsOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+            >
+              <Tags className="h-3.5 w-3.5" />
+              <span>Tarifario (Bs/USD)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBalanceOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Balance Proyectado</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGenerateOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Generar Preliquidación</span>
+            </button>
+          </div>
         </div>
 
         {!isAuthenticated ? (
@@ -357,6 +444,19 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                           <Printer className="h-3 w-3" />
                           <span>PDF</span>
                         </button>
+                        {p.status === 'ISSUED' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCancelling(p);
+                              setCancelReason('');
+                            }}
+                            title="Anular preliquidación"
+                            className="inline-flex min-h-8.5 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t2 hover:bg-sub hover:text-t1"
+                          >
+                            <Ban className="h-3 w-3" />
+                          </button>
+                        )}
                         {p.status === 'ISSUED' ? (
                           <button
                             type="button"
@@ -667,6 +767,347 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 {settleMutation.isPending ? 'Registrando...' : 'Confirmar Pago'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Anular Preliquidación (RF-26) */}
+      {cancelling && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-t1">
+                Anular Preliquidación · {cancelling.correlative}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelling(null);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              value={cancelReason}
+              onChange={(e) => {
+                setCancelReason(e.target.value);
+              }}
+              placeholder="Motivo de anulación..."
+              className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+            />
+            {cancelPreliqMutation.isError && (
+              <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
+                {cancelPreliqMutation.error instanceof ApiProblemError
+                  ? cancelPreliqMutation.error.detail
+                  : 'No se pudo anular la preliquidación.'}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelling(null);
+                }}
+                className="h-9 rounded-ctrl border border-border-strong bg-card px-3.5 text-xs font-semibold text-t1 hover:bg-sub"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={cancelReason.trim().length < 3 || cancelPreliqMutation.isPending}
+                onClick={() => {
+                  cancelPreliqMutation.mutate({ id: cancelling.id, reason: cancelReason.trim() });
+                }}
+                className="h-9 rounded-ctrl border border-red-700 bg-red-700 px-4 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {cancelPreliqMutation.isPending ? 'Anulando...' : 'Confirmar Anulación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tarifario Bs / USD (RF-26) */}
+      {tariffsOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Tarifario Vigente en USD y Bs (RF-26)
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Administra precios base, almacenaje diario adicional y tarifas operativas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTariffsOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-4">
+              <input
+                value={newTariffCode}
+                onChange={(e) => {
+                  setNewTariffCode(e.target.value);
+                }}
+                placeholder="Código (ej. STORAGE_BASE)"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs uppercase text-t1"
+              />
+              <input
+                value={newTariffName}
+                onChange={(e) => {
+                  setNewTariffName(e.target.value);
+                }}
+                placeholder="Nombre del concepto"
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1 sm:col-span-2"
+              />
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={newTariffPriceUsd}
+                  onChange={(e) => {
+                    setNewTariffPriceUsd(e.target.value);
+                  }}
+                  placeholder="USD"
+                  className="h-8 w-24 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
+                />
+                <button
+                  type="button"
+                  disabled={
+                    createTariffMutation.isPending ||
+                    newTariffCode.trim().length < 2 ||
+                    newTariffName.trim().length < 3
+                  }
+                  onClick={() => {
+                    createTariffMutation.mutate();
+                  }}
+                  className="h-8 flex-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-xs font-semibold text-card disabled:opacity-50"
+                >
+                  Agregar
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto rounded-ctrl border border-hairline">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                    <th className="px-3 py-2">Código</th>
+                    <th className="px-3 py-2">Concepto</th>
+                    <th className="px-3 py-2 text-right">Precio USD</th>
+                    <th className="px-3 py-2 text-right">Equivalente Bs</th>
+                    <th className="px-3 py-2 text-right">Estado / Guardar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(tariffsQuery.data ?? []).map((t) => {
+                    const draftPrice = editingPrices[t.id] ?? String(t.priceUsd);
+                    return (
+                      <tr key={t.id} className="border-b border-hairline last:border-b-0">
+                        <td className="px-3 py-2 font-mono text-[11px] font-semibold text-t1">
+                          {t.code}
+                        </td>
+                        <td className="px-3 py-2 text-t1">{t.name}</td>
+                        <td className="px-3 py-2 text-right">
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={draftPrice}
+                            onChange={(e) => {
+                              setEditingPrices((prev) => ({ ...prev, [t.id]: e.target.value }));
+                            }}
+                            className="h-7 w-24 rounded-ctrl border border-border-strong bg-canvas px-2 text-right text-xs tabular-nums text-t1"
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-t2">
+                          {t.priceVes !== undefined ? formatMoney(t.priceVes, 'VES') : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={updateTariffMutation.isPending}
+                              onClick={() => {
+                                updateTariffMutation.mutate({
+                                  id: t.id,
+                                  priceUsd: Number(draftPrice) || 0,
+                                });
+                              }}
+                              className="h-7 rounded-ctrl border border-t1 bg-t1 px-2 text-[11px] font-semibold text-card disabled:opacity-50"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={updateTariffMutation.isPending}
+                              onClick={() => {
+                                updateTariffMutation.mutate({ id: t.id, isActive: !t.isActive });
+                              }}
+                              className="h-7 rounded-ctrl border border-border-strong bg-card px-2 text-[11px] font-semibold text-t2 hover:bg-sub"
+                            >
+                              {t.isActive ? 'Desactivar' : 'Activar'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Balance Proyectado desglosado (RF-26) */}
+      {balanceOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-t1/45 p-4">
+          <div className="flex max-h-[88vh] w-full max-w-4xl flex-col gap-3 rounded-card border border-t1 bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-t1">
+                  Balance e Ingresos/Egresos Proyectados (No Contable — RF-26)
+                </h3>
+                <p className="text-[0.6875rem] text-muted">
+                  Montos esperados a recibir/pagar por contenedores en tránsito, en patio y
+                  preliquidados.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBalanceOpen(false);
+                }}
+                className="rounded-ctrl p-1 text-t2 hover:bg-sub hover:text-t1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {projectedBalanceQuery.isLoading ? (
+              <TableSkeleton rows={5} columns={4} />
+            ) : projectedBalanceQuery.data ? (
+              <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2 rounded-ctrl bg-sub p-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="block text-[10px] text-muted">Ingresos Esperados (USD)</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatMoney(projectedBalanceQuery.data.projectedRevenueUsd, 'USD')}
+                    </strong>
+                    <span className="block text-[10px] text-muted">
+                      Tránsito/Patio:{' '}
+                      {formatMoney(
+                        projectedBalanceQuery.data.estimatedTransitAndYardRevenueUsd,
+                        'USD',
+                      )}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Egresos Terceros (USD)</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatMoney(projectedBalanceQuery.data.projectedExpenseUsd, 'USD')}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Utilidad Estimada (USD)</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatMoney(projectedBalanceQuery.data.projectedNetUsd, 'USD')}
+                    </strong>
+                    <span className="block text-[10px] text-muted">
+                      {formatMoney(projectedBalanceQuery.data.projectedNetVes, 'VES')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-muted">Base Operativa</span>
+                    <strong className="text-t1 tabular-nums">
+                      {formatInt(projectedBalanceQuery.data.inTransitContainers)} trán. ·{' '}
+                      {formatInt(projectedBalanceQuery.data.inYardContainers)} patio ·{' '}
+                      {formatInt(projectedBalanceQuery.data.preliquidatedContainers)} preliq.
+                    </strong>
+                  </div>
+                </div>
+
+                {(
+                  [
+                    {
+                      title: 'Desglose por Cliente (Consignatario)',
+                      rows: projectedBalanceQuery.data.byConsignee,
+                    },
+                    {
+                      title: 'Desglose por Agente Aduanal',
+                      rows: projectedBalanceQuery.data.byCustomsAgent,
+                    },
+                    {
+                      title: 'Desglose por Tipo de Servicio Prestado',
+                      rows: projectedBalanceQuery.data.byServiceType,
+                    },
+                  ] as const
+                ).map((section) => (
+                  <div key={section.title}>
+                    <h4 className="mb-1.5 text-xs font-semibold text-t1">{section.title}</h4>
+                    <div className="overflow-x-auto rounded-ctrl border border-hairline">
+                      <table className="w-full border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-hairline bg-sub/50 text-left text-[10px] text-muted">
+                            <th className="px-3 py-2">Concepto</th>
+                            <th className="px-3 py-2 text-right">Contenedores</th>
+                            <th className="px-3 py-2 text-right">Ingresos USD</th>
+                            <th className="px-3 py-2 text-right">Egresos USD</th>
+                            <th className="px-3 py-2 text-right">Utilidad Est. USD</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {section.rows.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-3 py-3 text-center text-muted">
+                                Sin registros en esta categoría.
+                              </td>
+                            </tr>
+                          ) : (
+                            section.rows.map((row) => (
+                              <tr
+                                key={row.label}
+                                className="border-b border-hairline last:border-b-0"
+                              >
+                                <td className="px-3 py-2 font-medium text-t1">{row.label}</td>
+                                <td className="px-3 py-2 text-right tabular-nums text-t2">
+                                  {formatInt(row.containersCount)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums text-t1">
+                                  {formatMoney(row.projectedRevenueUsd, 'USD')}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums text-t2">
+                                  {formatMoney(row.projectedExpenseUsd, 'USD')}
+                                </td>
+                                <td className="px-3 py-2 text-right font-semibold tabular-nums text-t1">
+                                  {formatMoney(row.projectedNetUsd, 'USD')}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted">
+                Solo Administración, Gerencia y Directiva pueden consultar el Balance Proyectado.
+              </p>
+            )}
           </div>
         </div>
       )}

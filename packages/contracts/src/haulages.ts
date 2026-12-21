@@ -1,3 +1,5 @@
+import type { HaulageOrigin } from './domain-enums';
+
 export const CARRIER_TYPES = ['OWN', 'THIRD_PARTY'] as const;
 export type CarrierType = (typeof CARRIER_TYPES)[number];
 
@@ -24,6 +26,8 @@ export interface HaulageContract {
   carrierName: string;
   truckPlate: string;
   driverName: string;
+  origin: HaulageOrigin;
+  scheduledAt: string;
   agreedCostUsd: number;
   status: HaulageStatus;
   departedAt: string | null;
@@ -34,10 +38,30 @@ export interface HaulageContract {
   updatedAt: string;
 }
 
+export interface HaulageSettlementEntryContract {
+  carrierType: CarrierType;
+  carrierName: string;
+  driverName: string | null;
+  completedTrips: number;
+  totalUsd: number;
+}
+
+export interface HaulageSettlementSummaryContract {
+  fromDate: string;
+  toDate: string;
+  ownTotalTrips: number;
+  ownTotalUsd: number;
+  thirdPartyTotalTrips: number;
+  thirdPartyTotalUsd: number;
+  ownByDriver: HaulageSettlementEntryContract[];
+  thirdPartyByCarrier: HaulageSettlementEntryContract[];
+}
+
 export interface HaulagesPageSummaryContract {
   total: number;
   active: number;
   own: number;
+  ownUsd: number;
   thirdParty: number;
   thirdPartyUsd: number;
 }

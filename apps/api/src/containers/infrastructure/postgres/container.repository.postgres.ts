@@ -5,6 +5,7 @@ import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } fro
 import type { ContainerStatus, CustomsChannel } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
+  ContainerAccruedChargesData,
   ContainerRecord,
   ContainersPageRecord,
   CreateContainerRecord,
@@ -19,16 +20,23 @@ interface ContainerRow {
   warehouse_id: string;
   expediente_id: string;
   siglas: string;
+  merchandise_type: string;
   expected_seal_code: string;
   physical_seal_code: string | null;
   status: ContainerStatus;
   customs_channel: CustomsChannel | null;
   received_at: Date | null;
+  bolipuertos_payment_ref: string | null;
+  bolipuertos_paid_at: Date | null;
+  over_free_days_alerted_at: Date | null;
   sidunea_relocated_at: Date | null;
   sidunea_reference: string | null;
+  sidunea_exit_pass_number: string | null;
   planilla84_number: string | null;
   exit_pass_number: string | null;
   withdrawn_at: Date | null;
+  cancelled_at: Date | null;
+  cancellation_reason: string | null;
   has_discrepancy: boolean;
   created_at: Date;
   updated_at: Date;
@@ -40,16 +48,25 @@ function mapContainerRow(row: ContainerRow): ContainerRecord {
     warehouseId: row.warehouse_id,
     expedienteId: row.expediente_id,
     siglas: row.siglas,
+    merchandiseType: row.merchandise_type,
     expectedSealCode: row.expected_seal_code,
     physicalSealCode: row.physical_seal_code,
     status: row.status,
     customsChannel: row.customs_channel,
     receivedAt: row.received_at ? new Date(row.received_at) : null,
+    bolipuertosPaymentRef: row.bolipuertos_payment_ref,
+    bolipuertosPaidAt: row.bolipuertos_paid_at ? new Date(row.bolipuertos_paid_at) : null,
+    overFreeDaysAlertedAt: row.over_free_days_alerted_at
+      ? new Date(row.over_free_days_alerted_at)
+      : null,
     siduneaRelocatedAt: row.sidunea_relocated_at ? new Date(row.sidunea_relocated_at) : null,
     siduneaReference: row.sidunea_reference,
+    siduneaExitPassNumber: row.sidunea_exit_pass_number,
     planilla84Number: row.planilla84_number,
     exitPassNumber: row.exit_pass_number,
     withdrawnAt: row.withdrawn_at ? new Date(row.withdrawn_at) : null,
+    cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+    cancellationReason: row.cancellation_reason,
     hasDiscrepancy: row.has_discrepancy,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -72,6 +89,7 @@ export class PostgresContainerRepository implements IContainerRepository {
           record.warehouseId,
           record.expedienteId,
           record.siglas,
+          record.merchandiseType,
           record.expectedSealCode,
         ]);
         return mapContainerRow(res.rows[0]);
@@ -172,6 +190,22 @@ export class PostgresContainerRepository implements IContainerRepository {
     );
   }
 
+  public confirmBolipuertosPayment(
+    containerId: string,
+    paymentReference: string,
+  ): Promise<Either<ErrorData, ContainerRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ContainerRow>(CONTAINER_SQL.UPDATE_BOLIPUERTOS_PAYMENT, [
+          containerId,
+          paymentReference,
+        ]);
+        return mapContainerRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('confirmBolipuertosPayment')),
+    );
+  }
+
   public registerSiduneaRelocation(
     containerId: string,
     siduneaReference: string,
@@ -188,9 +222,23 @@ export class PostgresContainerRepository implements IContainerRepository {
     );
   }
 
+  public hasSettledPreliquidation(containerId: string): Promise<Either<ErrorData, boolean>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ has_settled: boolean }>(
+          CONTAINER_SQL.HAS_SETTLED_PRELIQUIDATION,
+          [containerId],
+        );
+        return res.rows[0]?.has_settled ?? false;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('hasSettledPreliquidation')),
+    );
+  }
+
   public issueExitPass(
     containerId: string,
     planilla84Number: string,
+    siduneaExitPassNumber: string,
     exitPassNumber: string,
   ): Promise<Either<ErrorData, ContainerRecord>> {
     return Either.tryCatchAsync(
@@ -198,11 +246,48 @@ export class PostgresContainerRepository implements IContainerRepository {
         const res = await this.db.query<ContainerRow>(CONTAINER_SQL.UPDATE_EXIT_PASS, [
           containerId,
           planilla84Number,
+          siduneaExitPassNumber,
           exitPassNumber,
         ]);
         return mapContainerRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('issueExitPass')),
+    );
+  }
+
+  public withdrawContainer(containerId: string): Promise<Either<ErrorData, ContainerRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ContainerRow>(CONTAINER_SQL.UPDATE_WITHDRAW, [containerId]);
+        return mapContainerRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('withdrawContainer')),
+    );
+  }
+
+  public cancelContainer(
+    containerId: string,
+    reason: string,
+  ): Promise<Either<ErrorData, ContainerRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ContainerRow>(CONTAINER_SQL.UPDATE_CANCEL, [
+          containerId,
+          reason,
+        ]);
+        return mapContainerRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('cancelContainer')),
+    );
+  }
+
+  public markOver21DaysAlerted(): Promise<Either<ErrorData, string[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ id: string }>(CONTAINER_SQL.MARK_OVER_21_DAYS_ALERTED);
+        return res.rows.map((r) => r.id);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('markOver21DaysAlerted')),
     );
   }
 
@@ -232,6 +317,66 @@ export class PostgresContainerRepository implements IContainerRepository {
         return mapContainerRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('reassignExpediente')),
+    );
+  }
+
+  public getAccruedChargesData(
+    containerId: string,
+    customsAgentId?: string,
+  ): Promise<Either<ErrorData, ContainerAccruedChargesData | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const containerRes = await this.db.query<ContainerRow>(CONTAINER_SQL.FIND_BY_ID_FOR_AGENT, [
+          containerId,
+          customsAgentId ?? null,
+        ]);
+        const row = containerRes.rows[0];
+        if (!row) return undefined;
+
+        const container = mapContainerRow(row);
+        const [ctxRes, preRes] = await Promise.all([
+          this.db.query<{
+            base_storage_usd: number;
+            extra_day_usd: number;
+            services_usd: number;
+          }>(CONTAINER_SQL.GET_ACCRUED_CHARGES_CONTEXT, [container.warehouseId, container.id]),
+          this.db.query<{
+            id: string;
+            correlative: string;
+            status: string;
+            storage_usd: number;
+            extra_storage_usd: number;
+            services_usd: number;
+            bolipuertos_usd: number;
+            discount_usd: number;
+            total_usd: number;
+          }>(CONTAINER_SQL.GET_LATEST_PRELIQUIDATION, [container.id]),
+        ]);
+
+        const ctx = ctxRes.rows[0];
+        const pre = preRes.rows[0];
+
+        return {
+          container,
+          baseStorageUsd: ctx?.base_storage_usd ?? 0,
+          extraDayUsd: ctx?.extra_day_usd ?? 0,
+          servicesUsd: ctx?.services_usd ?? 0,
+          latestPreliquidation: pre
+            ? {
+                id: pre.id,
+                correlative: pre.correlative,
+                status: pre.status,
+                storageUsd: pre.storage_usd,
+                extraStorageUsd: pre.extra_storage_usd,
+                servicesUsd: pre.services_usd,
+                bolipuertosUsd: pre.bolipuertos_usd,
+                discountUsd: pre.discount_usd,
+                totalUsd: pre.total_usd,
+              }
+            : null,
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('getAccruedChargesData')),
     );
   }
 

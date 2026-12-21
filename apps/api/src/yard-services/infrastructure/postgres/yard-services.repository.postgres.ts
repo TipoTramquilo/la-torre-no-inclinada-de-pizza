@@ -7,11 +7,14 @@ import { PostgresClient } from '../../../database/infrastructure/postgres/client
 import type {
   CreateSealingActRecord,
   CreateServiceSheetRecord,
+  CreateYardServiceCatalogRecord,
   IYardServicesRepository,
   ListServiceSheetsFilter,
   SealingActRecord,
   ServiceSheetRecord,
   ServiceSheetsPageResult,
+  UpdateYardServiceCatalogRecord,
+  YardServiceCatalogRecord,
 } from '../../application/ports/i-yard-services-repository.interface';
 import { YARD_SERVICES_SQL } from './constants/yard-services.postgres-constants';
 
@@ -212,6 +215,149 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           };
         }),
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createSealingAct')),
+    );
+  }
+
+  public listSealingActs(warehouseId?: string): Promise<Either<ErrorData, SealingActRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<SealingActRow & { container_siglas: string }>(
+          YARD_SERVICES_SQL.LIST_SEALING_ACTS,
+          [warehouseId ?? null],
+        );
+        return res.rows.map((row) => ({
+          id: row.id,
+          warehouseId: row.warehouse_id,
+          containerId: row.container_id,
+          containerSiglas: row.container_siglas,
+          previousSealCode: row.previous_seal_code,
+          newSealCode: row.new_seal_code,
+          reason: row.reason,
+          issuedAt: new Date(row.issued_at),
+        }));
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('listSealingActs')),
+    );
+  }
+
+  public createCatalogItem(
+    record: CreateYardServiceCatalogRecord,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          provider_type: ServiceProviderType;
+          default_provider_name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+          updated_at: Date;
+        }>(YARD_SERVICES_SQL.INSERT_CATALOG_ITEM, [
+          record.id,
+          record.warehouseId,
+          record.code,
+          record.name,
+          record.providerType,
+          record.defaultProviderName,
+          record.priceUsd,
+        ]);
+        const r = res.rows[0];
+        return {
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          providerType: r.provider_type,
+          defaultProviderName: r.default_provider_name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+          updatedAt: new Date(r.updated_at),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createCatalogItem')),
+    );
+  }
+
+  public updateCatalogItem(
+    record: UpdateYardServiceCatalogRecord,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          provider_type: ServiceProviderType;
+          default_provider_name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+          updated_at: Date;
+        }>(YARD_SERVICES_SQL.UPDATE_CATALOG_ITEM, [
+          record.id,
+          record.name ?? null,
+          record.providerType ?? null,
+          record.defaultProviderName ?? null,
+          record.priceUsd ?? null,
+          record.isActive ?? null,
+        ]);
+        const r = res.rows[0];
+        if (!r) return undefined;
+        return {
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          providerType: r.provider_type,
+          defaultProviderName: r.default_provider_name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+          updatedAt: new Date(r.updated_at),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateCatalogItem')),
+    );
+  }
+
+  public listCatalogItems(
+    warehouseId?: string,
+    includeInactive = false,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          provider_type: ServiceProviderType;
+          default_provider_name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+          updated_at: Date;
+        }>(YARD_SERVICES_SQL.LIST_CATALOG_ITEMS, [warehouseId ?? null, includeInactive]);
+        return res.rows.map((r) => ({
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          providerType: r.provider_type,
+          defaultProviderName: r.default_provider_name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+          updatedAt: new Date(r.updated_at),
+        }));
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('listCatalogItems')),
     );
   }
 

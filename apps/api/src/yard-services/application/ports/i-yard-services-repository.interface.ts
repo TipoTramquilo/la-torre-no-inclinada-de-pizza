@@ -41,6 +41,7 @@ export interface SealingActRecord {
   id: string;
   warehouseId: string;
   containerId: string;
+  containerSiglas?: string;
   previousSealCode: string;
   newSealCode: string;
   reason: string;
@@ -54,6 +55,38 @@ export interface CreateSealingActRecord {
   previousSealCode: string;
   newSealCode: string;
   reason: string;
+}
+
+export interface YardServiceCatalogRecord {
+  id: string;
+  warehouseId: string;
+  code: string;
+  name: string;
+  providerType: ServiceProviderType;
+  defaultProviderName: string;
+  priceUsd: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateYardServiceCatalogRecord {
+  id: string;
+  warehouseId: string;
+  code: string;
+  name: string;
+  providerType: ServiceProviderType;
+  defaultProviderName: string;
+  priceUsd: number;
+}
+
+export interface UpdateYardServiceCatalogRecord {
+  id: string;
+  name?: string;
+  providerType?: ServiceProviderType;
+  defaultProviderName?: string;
+  priceUsd?: number;
+  isActive?: boolean;
 }
 
 export interface ListServiceSheetsFilter {
@@ -86,4 +119,15 @@ export interface IYardServicesRepository {
     role: SignatureRole,
   ): Promise<Either<ErrorData, ServiceSheetRecord>>;
   createSealingAct(record: CreateSealingActRecord): Promise<Either<ErrorData, SealingActRecord>>;
+  listSealingActs(warehouseId?: string): Promise<Either<ErrorData, SealingActRecord[]>>;
+  createCatalogItem(
+    record: CreateYardServiceCatalogRecord,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord>>;
+  updateCatalogItem(
+    record: UpdateYardServiceCatalogRecord,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>>;
+  listCatalogItems(
+    warehouseId?: string,
+    includeInactive?: boolean,
+  ): Promise<Either<ErrorData, YardServiceCatalogRecord[]>>;
 }

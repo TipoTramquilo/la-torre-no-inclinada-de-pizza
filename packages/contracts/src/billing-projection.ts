@@ -23,6 +23,8 @@ export interface PreliquidationContract {
   status: PreliquidationStatus;
   paymentReference: string | null;
   settledAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,8 +49,17 @@ export interface TariffRateContract {
   code: string;
   name: string;
   priceUsd: number;
+  priceVes?: number;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface ProjectedBreakdownItemContract {
+  label: string;
+  containersCount: number;
+  projectedRevenueUsd: number;
+  projectedExpenseUsd: number;
+  projectedNetUsd: number;
 }
 
 /** Balance proyectado operativo (no contable — RF-26). */
@@ -59,4 +70,11 @@ export interface ProjectedBalanceContract {
   exchangeRateBcv: number;
   exchangeRateDate: string;
   projectedNetVes: number;
+  inTransitContainers: number;
+  inYardContainers: number;
+  preliquidatedContainers: number;
+  estimatedTransitAndYardRevenueUsd: number;
+  byConsignee: ProjectedBreakdownItemContract[];
+  byCustomsAgent: ProjectedBreakdownItemContract[];
+  byServiceType: ProjectedBreakdownItemContract[];
 }

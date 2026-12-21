@@ -18,9 +18,10 @@ import { GetProjectedBalanceQuery } from './get-projected-balance.query';
 @Log()
 @Authorize(AdminOrManagementAuthorizer)
 @QueryHandler(GetProjectedBalanceQuery)
-export class GetProjectedBalanceHandler
-  implements IQueryHandler<GetProjectedBalanceQuery, ProjectedBalanceContract>
-{
+export class GetProjectedBalanceHandler implements IQueryHandler<
+  GetProjectedBalanceQuery,
+  ProjectedBalanceContract
+> {
   public constructor(
     @Inject(BILLING_PROJECTION_TOKENS.REPOSITORY)
     private readonly repository: IPreliquidationRepository,
@@ -42,7 +43,8 @@ export class GetProjectedBalanceHandler
 
     const summary = summaryResult.getRight();
     const bcv = rateResult.getRight();
-    const netUsd = Math.round((summary.projectedRevenueUsd - summary.projectedExpenseUsd) * 100) / 100;
+    const netUsd =
+      Math.round((summary.projectedRevenueUsd - summary.projectedExpenseUsd) * 100) / 100;
 
     return Either.right({
       projectedRevenueUsd: summary.projectedRevenueUsd,
@@ -51,6 +53,13 @@ export class GetProjectedBalanceHandler
       exchangeRateBcv: bcv.rate,
       exchangeRateDate: bcv.date,
       projectedNetVes: Math.round(netUsd * bcv.rate * 100) / 100,
+      inTransitContainers: summary.inTransitContainers,
+      inYardContainers: summary.inYardContainers,
+      preliquidatedContainers: summary.preliquidatedContainers,
+      estimatedTransitAndYardRevenueUsd: summary.estimatedTransitAndYardRevenueUsd,
+      byConsignee: summary.byConsignee,
+      byCustomsAgent: summary.byCustomsAgent,
+      byServiceType: summary.byServiceType,
     });
   }
 }

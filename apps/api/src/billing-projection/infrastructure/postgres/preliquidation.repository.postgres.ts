@@ -2,7 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
 import { DatabaseType, ERROR_TOKENS } from '@core/errors';
 import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } from '@core/errors';
-import type { PreliquidationStatus } from '@almacen/contracts';
+import type {
+  ContainerStatus,
+  PreliquidationStatus,
+  ProjectedBreakdownItemContract,
+} from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
   CreatePreliquidationRecord,
@@ -13,6 +17,7 @@ import type {
   PreliquidationsPageRecord,
   ProjectedBalanceSummary,
   TariffRateRecord,
+  UpdateTariffRateRecord,
 } from '../../application/ports/i-preliquidation-repository.interface';
 import { PRELIQUIDATION_SQL } from './constants/preliquidation.postgres-constants';
 
@@ -34,8 +39,35 @@ interface PreliquidationRow {
   status: PreliquidationStatus;
   payment_reference: string | null;
   settled_at: Date | null;
+  cancelled_at: Date | null;
+  cancellation_reason: string | null;
   created_at: Date;
   updated_at: Date;
+}
+
+interface BreakdownRow {
+  label: string;
+  containers_count: number;
+  projected_revenue_usd: number;
+  projected_expense_usd: number;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function mapBreakdown(rows: BreakdownRow[]): ProjectedBreakdownItemContract[] {
+  return rows.map((r) => {
+    const rev = round2(r.projected_revenue_usd);
+    const exp = round2(r.projected_expense_usd);
+    return {
+      label: r.label,
+      containersCount: r.containers_count,
+      projectedRevenueUsd: rev,
+      projectedExpenseUsd: exp,
+      projectedNetUsd: round2(rev - exp),
+    };
+  });
 }
 
 function mapRow(row: PreliquidationRow): PreliquidationRecord {
@@ -57,6 +89,8 @@ function mapRow(row: PreliquidationRow): PreliquidationRecord {
     status: row.status,
     paymentReference: row.payment_reference,
     settledAt: row.settled_at ? new Date(row.settled_at) : null,
+    cancelledAt: row.cancelled_at ? new Date(row.cancelled_at) : null,
+    cancellationReason: row.cancellation_reason,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
@@ -69,6 +103,21 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     @Inject(ERROR_TOKENS.MAPPERS.POSTGRES)
     private readonly pgErrorMapper: IInfrastructureErrorMapper<unknown, IDatabaseErrorContext>,
   ) {}
+
+  public findContainerStatus(
+    containerId: string,
+  ): Promise<Either<ErrorData, ContainerStatus | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ status: ContainerStatus }>(
+          PRELIQUIDATION_SQL.FIND_CONTAINER_STATUS,
+          [containerId],
+        );
+        return res.rows[0]?.status;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findContainerStatus')),
+    );
+  }
 
   public create(
     record: CreatePreliquidationRecord,
@@ -179,6 +228,22 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     );
   }
 
+  public markCancelled(
+    preliquidationId: string,
+    reason: string,
+  ): Promise<Either<ErrorData, PreliquidationRecord>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<PreliquidationRow>(PRELIQUIDATION_SQL.MARK_CANCELLED, [
+          preliquidationId,
+          reason,
+        ]);
+        return mapRow(res.rows[0]);
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('markCancelled')),
+    );
+  }
+
   public createTariffRate(
     record: CreateTariffRateRecord,
   ): Promise<Either<ErrorData, TariffRateRecord>> {
@@ -214,7 +279,9 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     );
   }
 
-  public listTariffRates(warehouseId?: string): Promise<Either<ErrorData, TariffRateRecord[]>> {
+  public updateTariffRate(
+    record: UpdateTariffRateRecord,
+  ): Promise<Either<ErrorData, TariffRateRecord | undefined>> {
     return Either.tryCatchAsync(
       async () => {
         const res = await this.db.query<{
@@ -225,7 +292,43 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           price_usd: number;
           is_active: boolean;
           created_at: Date;
-        }>(PRELIQUIDATION_SQL.LIST_TARIFFS, [warehouseId ?? null]);
+        }>(PRELIQUIDATION_SQL.UPDATE_TARIFF, [
+          record.id,
+          record.name ?? null,
+          record.priceUsd ?? null,
+          record.isActive ?? null,
+        ]);
+        const r = res.rows[0];
+        if (!r) return undefined;
+        return {
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateTariffRate')),
+    );
+  }
+
+  public listTariffRates(
+    warehouseId?: string,
+    includeInactive = false,
+  ): Promise<Either<ErrorData, TariffRateRecord[]>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+        }>(PRELIQUIDATION_SQL.LIST_TARIFFS, [warehouseId ?? null, includeInactive]);
         return res.rows.map((r) => ({
           id: r.id,
           warehouseId: r.warehouse_id,
@@ -245,14 +348,35 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
   ): Promise<Either<ErrorData, ProjectedBalanceSummary>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<{
-          projected_revenue_usd: number;
-          projected_expense_usd: number;
-        }>(PRELIQUIDATION_SQL.PROJECTED_BALANCE, [warehouseId ?? null]);
-        const r = res.rows[0];
+        const param = [warehouseId ?? null];
+        const [summaryRes, consigneeRes, agentRes, serviceRes] = await Promise.all([
+          this.db.query<{
+            preliquidated_revenue_usd: number;
+            estimated_transit_yard_usd: number;
+            projected_expense_usd: number;
+            in_transit_containers: number;
+            in_yard_containers: number;
+            preliquidated_containers: number;
+          }>(PRELIQUIDATION_SQL.PROJECTED_BALANCE, param),
+          this.db.query<BreakdownRow>(PRELIQUIDATION_SQL.PROJECTED_BY_CONSIGNEE, param),
+          this.db.query<BreakdownRow>(PRELIQUIDATION_SQL.PROJECTED_BY_AGENT, param),
+          this.db.query<BreakdownRow>(PRELIQUIDATION_SQL.PROJECTED_BY_SERVICE, param),
+        ]);
+
+        const r = summaryRes.rows[0];
+        const preliquidatedRevenueUsd = round2(r?.preliquidated_revenue_usd ?? 0);
+        const estimatedTransitAndYardRevenueUsd = round2(r?.estimated_transit_yard_usd ?? 0);
+
         return {
-          projectedRevenueUsd: r?.projected_revenue_usd ?? 0,
-          projectedExpenseUsd: r?.projected_expense_usd ?? 0,
+          projectedRevenueUsd: round2(preliquidatedRevenueUsd + estimatedTransitAndYardRevenueUsd),
+          projectedExpenseUsd: round2(r?.projected_expense_usd ?? 0),
+          inTransitContainers: r?.in_transit_containers ?? 0,
+          inYardContainers: r?.in_yard_containers ?? 0,
+          preliquidatedContainers: r?.preliquidated_containers ?? 0,
+          estimatedTransitAndYardRevenueUsd,
+          byConsignee: mapBreakdown(consigneeRes.rows),
+          byCustomsAgent: mapBreakdown(agentRes.rows),
+          byServiceType: mapBreakdown(serviceRes.rows),
         };
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('getProjectedBalanceSummary')),
