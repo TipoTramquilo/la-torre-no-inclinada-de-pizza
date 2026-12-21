@@ -277,9 +277,18 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
   const uploadSignedMutation = useMutation({
     mutationFn: async (payload: { sheet: ServiceSheetContract; file: File }) => {
-      const container =
-        containers.find((c) => c.id === payload.sheet.containerId) ??
-        (await apiClient.get<ContainerContract>(`/containers/${payload.sheet.containerId}`));
+      let container: ContainerContract | undefined = containers.find(
+        (c) => c.id === payload.sheet.containerId,
+      );
+      if (!container) {
+        const pageRes = await apiClient.get<ContainersPageContract>(
+          `/containers?search=${encodeURIComponent(payload.sheet.containerSiglas)}&limit=10`,
+        );
+        container = pageRes.items.find((c) => c.id === payload.sheet.containerId);
+      }
+      if (!container) {
+        throw new Error('No se encontró el expediente asociado a este contenedor.');
+      }
 
       const bytes = new Uint8Array(await payload.file.arrayBuffer());
       let binary = '';
