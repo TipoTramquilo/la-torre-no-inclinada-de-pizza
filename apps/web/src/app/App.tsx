@@ -108,6 +108,67 @@ function readStoredWarehouseId(): string {
   }
 }
 
+function SessionBootSkeleton() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 150);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) {
+    return <div className="min-h-screen bg-stage" />;
+  }
+
+  return (
+    <div
+      className="flex min-h-screen bg-stage"
+      role="status"
+      aria-label="Cargando aplicación"
+    >
+      {/* Sidebar skeleton */}
+      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-border bg-card/60 p-4 md:flex">
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="h-7 w-7 animate-pulse rounded-lg bg-border-strong/70" />
+          <div className="h-4 w-28 animate-pulse rounded bg-border-strong/60" />
+        </div>
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-8 w-full animate-pulse rounded-md bg-border-strong/40"
+              style={{ opacity: 1 - i * 0.08 }}
+            />
+          ))}
+        </div>
+      </aside>
+
+      {/* Main area skeleton */}
+      <div className="flex flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-6">
+          <div className="h-4 w-36 animate-pulse rounded bg-border-strong/50" />
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-32 animate-pulse rounded-md bg-border-strong/40" />
+            <div className="h-8 w-8 animate-pulse rounded-full bg-border-strong/50" />
+          </div>
+        </header>
+
+        <main className="flex flex-1 flex-col gap-5 p-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-shell border border-border bg-card/70"
+              />
+            ))}
+          </div>
+          <div className="flex-1 animate-pulse rounded-shell border border-border bg-card/70" />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -229,13 +290,9 @@ export function App() {
     ],
   );
 
-  // Pantalla de carga mientras valida sesión guardada
+  // Skeleton del shell con delay de 150ms mientras valida la cookie de sesión
   if (!effectiveUser && meQuery.isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-stage text-xs text-t2">
-        Verificando sesión…
-      </div>
-    );
+    return <SessionBootSkeleton />;
   }
 
   // Error de red o servidor al validar sesión guardada (no 401)
