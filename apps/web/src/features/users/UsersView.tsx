@@ -108,30 +108,30 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Total Usuarios</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {allUsers.length}
           </strong>
           <span className="text-[10.5px] text-t3">Cuentas registradas</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Personal Interno</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {internalCount}
           </strong>
           <span className="text-[10.5px] text-t3">Empresa y operación</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Agentes Aduanales</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {agentsCount}
           </strong>
           <span className="text-[10.5px] text-t3">Portal externo</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Activos</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {activeCount}
           </strong>
           <span className="text-[10.5px] text-t3">Con acceso habilitado</span>

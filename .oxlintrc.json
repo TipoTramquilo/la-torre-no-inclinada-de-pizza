@@ -126,5 +126,15 @@
     "vitest/prefer-to-have-length": "warn",
     "vitest/valid-expect": "error"
   },
-  "ignorePatterns": ["node_modules", "dist", "coverage", "*.d.ts", "*.js", "*.mjs", "*.cjs"]
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "coverage",
+    ".agent",
+    ".agents",
+    "*.d.ts",
+    "*.js",
+    "*.mjs",
+    "*.cjs"
+  ]
 }

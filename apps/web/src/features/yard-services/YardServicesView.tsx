@@ -240,30 +240,30 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
     <div className="flex flex-col gap-2.5">
       {/* KPI Strip */}
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Hojas de Servicios</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Registro digital de patio</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Pendientes de Firma</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {pendingSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Requieren 3 firmas (SENIAT/Agente/Patio)</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 lg:border-t-0 lg:border-l">
           <span className="text-[11px] text-muted">Completadas (3/3)</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {signedSheets}
           </strong>
           <span className="text-[10.5px] text-t3">Listas para preliquidación e impresión</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Servicios Proyectados</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             ${totalUsd.toFixed(0)}
           </strong>
           <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>

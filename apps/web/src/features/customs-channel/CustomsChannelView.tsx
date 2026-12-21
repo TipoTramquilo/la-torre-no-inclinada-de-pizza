@@ -47,23 +47,23 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
   return (
     <div className="flex flex-col gap-2.5">
       <section className="grid grid-cols-1 rounded-card border border-hairline bg-card sm:grid-cols-3">
-        <div className="flex min-h-24 flex-col justify-between p-4">
+        <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Lotes de Posicionamiento</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {batches.length}
           </strong>
           <span className="text-[10.5px] text-t3">Cruces diarios SENIAT</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Ubicados en Patio</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalMatched}
           </strong>
           <span className="text-[10.5px] text-t3">Listos para lista de trabajo</span>
         </div>
-        <div className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
+        <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">No Encontrados en Patio</span>
-          <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+          <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
             {totalNotInYard}
           </strong>
           <span className="text-[10.5px] text-t3">Pendientes por arribo o verificación</span>

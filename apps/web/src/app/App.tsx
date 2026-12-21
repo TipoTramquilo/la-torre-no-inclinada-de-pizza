@@ -325,7 +325,7 @@ export function App() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1.5">
-          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-t1">
+          <h1 className="pl-1.5 text-[26px] font-semibold leading-tight tracking-tight text-t1">
             {activeItem.label}
           </h1>
 
@@ -422,13 +422,13 @@ export function App() {
                   onClick={() => {
                     setActiveNav('expedientes');
                   }}
-                  className="flex min-h-24 flex-col justify-between p-4 text-left hover:bg-sub/40"
+                  className="flex min-h-26 flex-col justify-between p-4 text-left hover:bg-sub/40"
                 >
                   <span className="text-[11px] text-muted">Expedientes Activos</span>
                   {overviewExpedientes.isLoading ? (
                     <KpiValueSkeleton />
                   ) : (
-                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
                       {openExpedientesCount}
                     </strong>
                   )}
@@ -439,13 +439,13 @@ export function App() {
                   onClick={() => {
                     setActiveNav('containers');
                   }}
-                  className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-t-0 sm:border-l"
+                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-t-0 sm:border-l"
                 >
                   <span className="text-[11px] text-muted">Contenedores en Patio</span>
                   {overviewContainers.isLoading ? (
                     <KpiValueSkeleton />
                   ) : (
-                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
                       {inYardCount}
                     </strong>
                   )}
@@ -456,13 +456,13 @@ export function App() {
                   onClick={() => {
                     setActiveNav('haulages');
                   }}
-                  className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 lg:border-t-0 lg:border-l"
+                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 lg:border-t-0 lg:border-l"
                 >
                   <span className="text-[11px] text-muted">Acarreos en Curso</span>
                   {overviewHaulages.isLoading ? (
                     <KpiValueSkeleton />
                   ) : (
-                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
                       {activeHaulagesCount}
                     </strong>
                   )}
@@ -473,13 +473,13 @@ export function App() {
                   onClick={() => {
                     setActiveNav('billing');
                   }}
-                  className="flex min-h-24 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-l lg:border-t-0"
+                  className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 text-left hover:bg-sub/40 sm:border-l lg:border-t-0"
                 >
                   <span className="text-[11px] text-muted">Preliquidaciones Pendientes</span>
                   {overviewPreliquidations.isLoading ? (
                     <KpiValueSkeleton />
                   ) : (
-                    <strong className="text-[28px] font-semibold leading-tight tracking-tight text-t1 tabular-nums">
+                    <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
                       {pendingPreliquidationsCount}
                     </strong>
                   )}
