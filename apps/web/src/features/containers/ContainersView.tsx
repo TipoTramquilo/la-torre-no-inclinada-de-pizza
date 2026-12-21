@@ -41,17 +41,20 @@ import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
   GREEN: {
     label: 'Verde',
-    badge: 'bg-channel-green/15 text-[#14532d] dark:bg-channel-green/14 dark:text-[#6ee7a0]',
+    badge:
+      'bg-channel-green/22 text-[#14532d] hover:bg-channel-green/30 dark:bg-channel-green/14 dark:text-[#6ee7a0] dark:hover:bg-channel-green/22',
     dot: 'bg-channel-green',
   },
   YELLOW: {
     label: 'Amarillo',
-    badge: 'bg-channel-yellow/18 text-[#783f04] dark:bg-channel-yellow/14 dark:text-[#f8c66c]',
+    badge:
+      'bg-channel-yellow/26 text-[#783f04] hover:bg-channel-yellow/34 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22',
     dot: 'bg-channel-yellow',
   },
   RED: {
     label: 'Rojo',
-    badge: 'bg-channel-red/15 text-[#991b1b] dark:bg-channel-red/16 dark:text-[#fca5a5]',
+    badge:
+      'bg-channel-red/20 text-[#991b1b] hover:bg-channel-red/28 dark:bg-channel-red/16 dark:text-[#fca5a5] dark:hover:bg-channel-red/24',
     dot: 'bg-channel-red',
   },
 };
@@ -608,10 +611,10 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                             label: CHANNEL_META[ch].label,
                             dotClassName: CHANNEL_META[ch].dot,
                           }))}
-                          className={`h-7 w-24 rounded-chip border border-transparent px-2.5 text-[0.65625rem] font-semibold ${
+                          className={`h-7 w-24 rounded-ctrl border border-transparent px-2.5 text-[0.65625rem] font-semibold ${
                             c.customsChannel
                               ? CHANNEL_META[c.customsChannel].badge
-                              : 'bg-sub text-muted hover:text-t1'
+                              : 'bg-sub text-t2 hover:bg-act hover:text-t1'
                           }`}
                         />
                       </td>
@@ -665,7 +668,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 setManageContainer(c);
                               }}
                               title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
-                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-channel-yellow/50 bg-channel-yellow/18 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/28 dark:border-channel-yellow/35 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22"
+                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-transparent bg-channel-yellow/26 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/34 dark:bg-channel-yellow/14 dark:text-[#f8c66c] dark:hover:bg-channel-yellow/22"
                             >
                               <LogOut className="h-3 w-3" />
                               <span>Emitir Pase</span>
