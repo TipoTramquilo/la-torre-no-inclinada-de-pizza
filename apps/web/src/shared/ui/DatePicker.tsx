@@ -169,7 +169,9 @@ export function DatePicker({
         onClick={() => {
           setOpen((v) => !v);
         }}
-        className={`inline-flex items-center justify-between gap-2 text-left tabular-nums transition-colors ${className}`}
+        className={`inline-flex items-center justify-between gap-2 text-left tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          open ? 'border-t1' : ''
+        } ${className}`}
       >
         <span className={display ? 'truncate text-t1' : 'truncate text-t3'}>
           {display || placeholder}
@@ -183,14 +185,14 @@ export function DatePicker({
           <div
             ref={popoverRef}
             style={{ top: pos.top, left: pos.left, width: 264 }}
-            className="fixed z-50 rounded-card border border-border-strong bg-card p-3 shadow-(--shadow-menu)"
+            className="select-menu-enter select-menu-surface fixed z-50 rounded-card border border-border-strong bg-card p-3"
           >
             <div className="mb-2 flex items-center justify-between">
               <button
                 type="button"
                 onClick={prevMonth}
                 aria-label="Mes anterior"
-                className="inline-flex size-7 items-center justify-center rounded-ctrl text-t2 hover:bg-sub hover:text-t1"
+                className="inline-flex size-7 items-center justify-center rounded-ctrl text-t2 transition-colors hover:bg-sub hover:text-t1"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -201,7 +203,7 @@ export function DatePicker({
                 type="button"
                 onClick={nextMonth}
                 aria-label="Mes siguiente"
-                className="inline-flex size-7 items-center justify-center rounded-ctrl text-t2 hover:bg-sub hover:text-t1"
+                className="inline-flex size-7 items-center justify-center rounded-ctrl text-t2 transition-colors hover:bg-sub hover:text-t1"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -267,7 +269,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={selectToday}
-                className="rounded-ctrl px-2 py-1 text-[0.6875rem] font-semibold text-t2 hover:bg-sub hover:text-t1"
+                className="rounded-ctrl px-2 py-1 text-[0.6875rem] font-semibold text-t2 transition-colors hover:bg-sub hover:text-t1"
               >
                 Hoy
               </button>
@@ -276,7 +278,7 @@ export function DatePicker({
                 onClick={() => {
                   setOpen(false);
                 }}
-                className="rounded-ctrl px-2 py-1 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+                className="rounded-ctrl px-2 py-1 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
               >
                 Listo
               </button>

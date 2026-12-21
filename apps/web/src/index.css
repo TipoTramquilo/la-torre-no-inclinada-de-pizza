@@ -104,17 +104,25 @@ body {
   color: var(--t1);
   caret-color: var(--t1);
   text-underline-offset: 2px;
+  scroll-padding-top: 1rem;
   min-height: 100vh;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 button:not(:disabled) {
   cursor: pointer;
 }
 
-button:not(:disabled):active {
-  transform: translateY(0.5px);
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active {
+    transform: translateY(0.5px);
+  }
 }
 
 :where(button, a, [tabindex]):focus-visible {
@@ -186,6 +194,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
 :where(input, select, textarea):focus-visible {
   outline: none;
   border-color: var(--t1);
+  box-shadow: 0 0 0 1px var(--t1);
 }
 
 input[type='search'],

@@ -450,7 +450,7 @@ export function ExpedientesView({
                   setSelectedVesselGroup(null);
                   setConsolidatedOpen(true);
                 }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-50"
               >
                 <ListChecks className="h-3.5 w-3.5" />
                 <span>Solicitud Consolidada SENIAT</span>
@@ -463,7 +463,7 @@ export function ExpedientesView({
               onClick={() => {
                 setModalOpen(true);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Nuevo Expediente</span>
@@ -518,9 +518,14 @@ export function ExpedientesView({
                         {exp.masterBl}
                       </span>
                     </td>
-                    <td className="px-2 py-3 text-t2 2xl:px-3">
-                      <span className="block font-medium text-t1">{exp.vesselName}</span>
-                      <span className="mt-0.5 block text-[0.65625rem] text-muted">
+                    <td className="max-w-44 px-2 py-3 text-t2 2xl:max-w-52 2xl:px-3">
+                      <span className="block truncate font-medium text-t1" title={exp.vesselName}>
+                        {exp.vesselName}
+                      </span>
+                      <span
+                        className="mt-0.5 block truncate text-[0.65625rem] text-muted"
+                        title={`Viaje ${exp.voyageNumber} · ${exp.shippingLine}`}
+                      >
                         Viaje {exp.voyageNumber} · {exp.shippingLine}
                       </span>
                     </td>
@@ -578,7 +583,7 @@ export function ExpedientesView({
                 onClick={() => {
                   setCursorStack((prev) => prev.slice(0, -1));
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -591,7 +596,7 @@ export function ExpedientesView({
                     setCursorStack((prev) => [...prev, page.nextCursor!]);
                   }
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub disabled:opacity-45"
+                className="inline-flex h-8 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-45"
               >
                 <span>Siguiente</span>
                 <ChevronRight className="h-3.5 w-3.5" />

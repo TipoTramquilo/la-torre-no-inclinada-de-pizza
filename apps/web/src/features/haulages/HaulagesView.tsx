@@ -361,20 +361,9 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               type="button"
               disabled={!isAuthenticated}
               onClick={() => {
-                setCreateOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90 disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Nuevo Acarreo</span>
-            </button>
-            <button
-              type="button"
-              disabled={!isAuthenticated}
-              onClick={() => {
                 setSettlementOpen(true);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-50"
             >
               <Calculator className="h-3.5 w-3.5" />
               <span>Corte / Liquidación</span>
@@ -385,10 +374,21 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               onClick={() => {
                 setReportOpen(true);
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub disabled:opacity-50"
             >
               <FileText className="h-3.5 w-3.5" />
               <span>Reporte Diario</span>
+            </button>
+            <button
+              type="button"
+              disabled={!isAuthenticated}
+              onClick={() => {
+                setCreateOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nuevo Acarreo</span>
             </button>
           </div>
         </div>

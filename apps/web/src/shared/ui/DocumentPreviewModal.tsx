@@ -63,11 +63,11 @@ export function DocumentPreviewModal() {
       }}
     >
       <div
-        className={`flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden bg-card shadow-2xl ${
+        className={`flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden border border-border-strong bg-card shadow-2xl ${
           isPdf ? 'rounded-t-card rounded-b-none' : 'rounded-card'
         }`}
       >
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted" />
             <strong className="truncate text-xs font-semibold text-t1">{doc.fileName}</strong>

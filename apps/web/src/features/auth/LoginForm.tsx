@@ -15,10 +15,7 @@ const loginFormSchema = z.object({
     .string()
     .transform(stripWhitespace)
     .pipe(z.email('Ingresa un correo electrónico válido.')),
-  password: z
-    .string()
-    .transform(stripWhitespace)
-    .pipe(z.string().min(1, 'Ingresa tu contraseña.')),
+  password: z.string().transform(stripWhitespace).pipe(z.string().min(1, 'Ingresa tu contraseña.')),
 });
 
 type LoginFormValues = z.infer<typeof loginFormSchema>;
@@ -141,7 +138,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               setShowPassword((prev) => !prev);
             }}
             aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-ctrl p-1 text-t3 transition-colors hover:bg-sub hover:text-t1"
+            className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-ctrl p-1.5 text-t3 transition-colors hover:bg-sub hover:text-t1"
           >
             {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
@@ -154,7 +151,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       </div>
 
       {loginMutation.isError && (
-        <div className="rounded-ctrl border border-border-strong bg-sub px-3 py-2 text-[0.6875rem] text-t1">
+        <div
+          role="alert"
+          className="rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-[0.6875rem] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+        >
           {loginMutation.error instanceof ApiProblemError
             ? loginMutation.error.detail
             : 'No fue posible conectar con el servidor.'}

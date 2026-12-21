@@ -125,7 +125,7 @@ function SessionBootSkeleton() {
   return (
     <div className="flex min-h-screen bg-stage" role="status" aria-label="Cargando aplicación">
       {/* Sidebar skeleton */}
-      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-border bg-card/60 p-4 md:flex">
+      <aside className="hidden w-52 shrink-0 flex-col gap-6 border-r border-hairline bg-card/60 p-4 md:flex">
         <div className="flex items-center gap-2.5 px-1">
           <div className="h-7 w-7 animate-pulse rounded-lg bg-border-strong/70" />
           <div className="h-4 w-28 animate-pulse rounded bg-border-strong/60" />
@@ -143,7 +143,7 @@ function SessionBootSkeleton() {
 
       {/* Main area skeleton */}
       <div className="flex flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-6">
+        <header className="flex h-14 items-center justify-between border-b border-hairline bg-card/60 px-6">
           <div className="h-4 w-36 animate-pulse rounded bg-border-strong/50" />
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-32 animate-pulse rounded-md bg-border-strong/40" />
@@ -156,11 +156,11 @@ function SessionBootSkeleton() {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-20 animate-pulse rounded-shell border border-border bg-card/70"
+                className="h-20 animate-pulse rounded-shell border border-hairline bg-card/70"
               />
             ))}
           </div>
-          <div className="flex-1 animate-pulse rounded-shell border border-border bg-card/70" />
+          <div className="flex-1 animate-pulse rounded-shell border border-hairline bg-card/70" />
         </main>
       </div>
     </div>
@@ -317,7 +317,7 @@ export function App() {
               onClick={() => {
                 void meQuery.refetch();
               }}
-              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card hover:opacity-90"
+              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90"
             >
               Reintentar
             </button>
@@ -328,7 +328,7 @@ export function App() {
                 setCurrentUser(null);
                 qc.clear();
               }}
-              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-border-strong bg-card px-4 text-xs font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-9.5 items-center justify-center rounded-ctrl border border-border-strong bg-card px-4 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
             >
               Ir al inicio de sesión
             </button>
@@ -361,7 +361,7 @@ export function App() {
       {!tabletMode && (
         <aside
           className={`sticky top-0 flex h-dvh shrink-0 flex-col justify-between overflow-hidden border-r border-hairline bg-card p-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-            collapsed ? 'w-[calc(3.5rem+3px)]' : 'w-49'
+            collapsed ? 'w-[calc(3.5rem+3px)]' : 'w-52'
           }`}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-2.5">
