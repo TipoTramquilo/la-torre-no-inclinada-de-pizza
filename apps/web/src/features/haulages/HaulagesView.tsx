@@ -16,18 +16,17 @@ import {
   X,
 } from 'lucide-react';
 import {
-  HAULAGE_ORIGINS,
   HAULAGE_STATUSES,
   type CarrierType,
   type ContainersPageContract,
   type ContainerStatus,
   type HaulageContract,
   type HaulageMilestone,
-  type HaulageOrigin,
   type HaulageSettlementSummaryContract,
   type HaulagesPageContract,
   type HaulagesPageSummaryContract,
   type HaulageStatus,
+  type PortContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiStrip } from '@/shared/ui/KpiStrip';
@@ -110,7 +109,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const [newCarrierName, setNewCarrierName] = useState('Flota Propia AGD');
   const [newTruckPlate, setNewTruckPlate] = useState('');
   const [newDriverName, setNewDriverName] = useState('');
-  const [newOrigin, setNewOrigin] = useState<HaulageOrigin>('BOLIPUERTOS');
+  const [newOrigin, setNewOrigin] = useState('Bolipuertos — Puerto de La Guaira');
+  const [customAgdOrigin, setCustomAgdOrigin] = useState('');
   const [newScheduledAt, setNewScheduledAt] = useState(() => new Date().toISOString().slice(0, 16));
   const [newAgreedCostUsd, setNewAgreedCostUsd] = useState('0');
 
@@ -189,6 +189,15 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
     retry: false,
   });
 
+  const portsQuery = useQuery({
+    queryKey: ['ports'],
+    queryFn: ({ signal }) => apiClient.get<PortContract[]>('/ports', signal),
+    enabled: isAuthenticated && createOpen,
+    staleTime: 60_000,
+  });
+
+  const activePorts = (portsQuery.data ?? []).filter((p) => p.isActive);
+
   const createHaulageMutation = useMutation({
     mutationFn: () =>
       apiClient.post<HaulageContract>('/haulages', {
@@ -197,7 +206,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         carrierName: newCarrierName.trim(),
         truckPlate: newTruckPlate.trim().toUpperCase(),
         driverName: newDriverName.trim(),
-        origin: newOrigin,
+        origin: newOrigin === '__OTHER_AGD__' ? customAgdOrigin.trim() || 'Otro AGD' : newOrigin,
         scheduledAt: new Date(newScheduledAt).toISOString(),
         agreedCostUsd: Number(newAgreedCostUsd) || 0,
       }),
@@ -207,6 +216,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       setNewContainerId('');
       setNewTruckPlate('');
       setNewDriverName('');
+      setCustomAgdOrigin('');
       setNewAgreedCostUsd('0');
     },
   });
@@ -845,16 +855,41 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 <Select
                   aria-label="Origen"
                   value={newOrigin}
-                  onChange={(val) => {
-                    setNewOrigin(val as HaulageOrigin);
-                  }}
-                  options={HAULAGE_ORIGINS.map((o) => ({
-                    value: o,
-                    label: o === 'BOLIPUERTOS' ? 'Bolipuertos' : 'Otro AGD',
-                  }))}
+                  onChange={setNewOrigin}
+                  options={[
+                    ...(activePorts.length > 0
+                      ? activePorts.map((p) => ({
+                          value: p.name,
+                          label: p.city ? `${p.name} (${p.city})` : p.name,
+                        }))
+                      : [
+                          {
+                            value: 'Bolipuertos — Puerto de La Guaira',
+                            label: 'Bolipuertos — Puerto de La Guaira',
+                          },
+                        ]),
+                    { value: '__OTHER_AGD__', label: 'Otro AGD (especificar nombre)' },
+                  ]}
                   className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
                 />
               </div>
+
+              {newOrigin === '__OTHER_AGD__' && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                    Nombre del otro AGD
+                  </label>
+                  <input
+                    required
+                    value={customAgdOrigin}
+                    onChange={(e) => {
+                      setCustomAgdOrigin(e.target.value);
+                    }}
+                    placeholder="Ej. AGD Gonavi, Ocean Caribbean..."
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">

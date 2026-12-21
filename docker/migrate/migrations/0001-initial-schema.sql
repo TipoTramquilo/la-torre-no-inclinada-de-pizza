@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS haulages (
   carrier_name        TEXT NOT NULL,
   truck_plate         TEXT NOT NULL,
   driver_name         TEXT NOT NULL,
-  origin              TEXT NOT NULL DEFAULT 'BOLIPUERTOS' CHECK (origin IN ('BOLIPUERTOS', 'OTHER_AGD')),
+  origin              TEXT NOT NULL DEFAULT 'Bolipuertos — Puerto de La Guaira' CHECK (LENGTH(TRIM(origin)) > 0),
   scheduled_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   agreed_cost_usd     NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (agreed_cost_usd >= 0),
   status              TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK (

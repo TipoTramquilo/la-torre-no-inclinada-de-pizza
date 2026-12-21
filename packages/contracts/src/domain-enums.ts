@@ -35,7 +35,7 @@ export const CONTAINER_STATUSES = [
 export type ContainerStatus = (typeof CONTAINER_STATUSES)[number];
 
 export const HAULAGE_ORIGINS = ['BOLIPUERTOS', 'OTHER_AGD'] as const;
-export type HaulageOrigin = (typeof HAULAGE_ORIGINS)[number];
+export type HaulageOrigin = string;
 
 export const CUSTOMS_CHANNELS = ['GREEN', 'YELLOW', 'RED'] as const;
 export type CustomsChannel = (typeof CUSTOMS_CHANNELS)[number];

@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  CARRIER_TYPES,
-  HAULAGE_MILESTONES,
-  HAULAGE_ORIGINS,
-  HAULAGE_STATUSES,
-} from '@almacen/contracts';
+import { CARRIER_TYPES, HAULAGE_MILESTONES, HAULAGE_STATUSES } from '@almacen/contracts';
 
 export const CreateHaulageRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
@@ -17,7 +12,7 @@ export const CreateHaulageRequestSchema = z.strictObject({
     .max(140),
   truckPlate: z.string().trim().min(4, 'La placa de la gandola es obligatoria.').max(20),
   driverName: z.string().trim().min(2, 'El nombre del chofer es obligatorio.').max(120),
-  origin: z.enum(HAULAGE_ORIGINS).default('BOLIPUERTOS'),
+  origin: z.string().trim().min(2).max(160).default('Bolipuertos — Puerto de La Guaira'),
   scheduledAt: z.iso.datetime({ offset: true }).optional(),
   agreedCostUsd: z.coerce.number().min(0, 'El costo acordado no puede ser negativo.').default(0),
 });
