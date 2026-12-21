@@ -221,7 +221,8 @@ export class OfficialPdfAccessAuthorizer implements IAuthorizer<OfficialPdfInput
          FROM sealing_acts a
          INNER JOIN containers c ON c.id = a.container_id
          INNER JOIN expedientes e ON e.id = c.expediente_id
-         WHERE a.act_number = $1 OR a.id::text = $1
+         WHERE a.id::text = $1 OR c.siglas = $1
+         ORDER BY a.issued_at DESC
          LIMIT 1`,
         [referenceId],
       );
