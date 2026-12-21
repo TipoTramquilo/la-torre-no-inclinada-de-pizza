@@ -16,6 +16,9 @@
   --t3: #6e675c;
   --t4: #beb6aa;
   --muted: #716a60;
+  --channel-green: #22c55e;
+  --channel-yellow: #f5a524;
+  --channel-red: #ef4444;
   --r-shell: 12px;
   --r-card: 8px;
   --r-ctrl: 4px;
@@ -54,6 +57,9 @@
   --color-t3: var(--t3);
   --color-t4: var(--t4);
   --color-muted: var(--muted);
+  --color-channel-green: var(--channel-green);
+  --color-channel-yellow: var(--channel-yellow);
+  --color-channel-red: var(--channel-red);
   --radius-shell: var(--r-shell);
   --radius-card: var(--r-card);
   --radius-ctrl: var(--r-ctrl);

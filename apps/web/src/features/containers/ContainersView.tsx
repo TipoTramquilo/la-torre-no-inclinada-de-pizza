@@ -41,18 +41,18 @@ import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 const CHANNEL_META: Record<CustomsChannel, { label: string; badge: string; dot: string }> = {
   GREEN: {
     label: 'Verde',
-    badge: 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
-    dot: 'bg-emerald-600 dark:bg-emerald-400',
+    badge: 'bg-channel-green/15 text-[#14532d] dark:bg-channel-green/20 dark:text-channel-green',
+    dot: 'bg-channel-green',
   },
   YELLOW: {
     label: 'Amarillo',
-    badge: 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
-    dot: 'bg-amber-500 dark:bg-amber-400',
+    badge: 'bg-channel-yellow/18 text-[#783f04] dark:bg-channel-yellow/20 dark:text-channel-yellow',
+    dot: 'bg-channel-yellow',
   },
   RED: {
     label: 'Rojo',
-    badge: 'bg-red-100/80 text-red-800 dark:bg-red-950/60 dark:text-red-300',
-    dot: 'bg-red-600 dark:bg-red-400',
+    badge: 'bg-channel-red/15 text-[#991b1b] dark:bg-channel-red/20 dark:text-channel-red',
+    dot: 'bg-channel-red',
   },
 };
 
@@ -552,11 +552,15 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   return (
                     <tr key={c.id} className="transition-colors hover:bg-sub/40">
                       <td className="py-3 pr-3 pl-5">
-                        <span className="flex items-center gap-1.5 font-semibold text-t1">
+                        <span
+                          className={`flex items-center gap-1.5 font-semibold ${
+                            c.hasDiscrepancy ? 'text-channel-red' : 'text-t1'
+                          }`}
+                        >
                           {c.siglas}
                           {c.hasDiscrepancy && (
                             <span title="Discrepancia de precinto/siglas detectada">
-                              <ShieldAlert className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                              <ShieldAlert className="h-4 w-4 shrink-0 text-channel-red" />
                             </span>
                           )}
                         </span>
@@ -632,7 +636,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                               onClick={() => {
                                 openReceiveModal(c);
                               }}
-                              className="inline-flex min-h-8 items-center rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90"
+                              className="inline-flex min-h-8 w-26 items-center justify-center rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90"
                             >
                               Ingresar
                             </button>
@@ -645,7 +649,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 withdrawMutation.mutate(c.id);
                               }}
                               title={`Registrar salida definitiva con Pase ${c.exitPassNumber} (RF-15)`}
-                              className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
+                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-t1 bg-t1 px-2.5 text-[0.6875rem] font-semibold text-card hover:opacity-90 disabled:opacity-50"
                             >
                               <LogOut className="h-3 w-3" />
                               <span>Retirar</span>
@@ -659,7 +663,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                                 setManageContainer(c);
                               }}
                               title="Falta emitir el Pase de Salida interno (RF-14) antes de retirar (RF-15)"
-                              className="inline-flex min-h-8 items-center gap-1 rounded-ctrl border border-amber-400/70 bg-amber-50 px-2.5 text-[0.6875rem] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
+                              className="inline-flex min-h-8 w-26 items-center justify-center gap-1 rounded-ctrl border border-channel-yellow/50 bg-channel-yellow/18 px-2.5 text-[0.6875rem] font-semibold text-[#783f04] transition-colors hover:bg-channel-yellow/28 dark:border-channel-yellow/45 dark:bg-channel-yellow/20 dark:text-channel-yellow dark:hover:bg-channel-yellow/30"
                             >
                               <LogOut className="h-3 w-3" />
                               <span>Emitir Pase</span>
