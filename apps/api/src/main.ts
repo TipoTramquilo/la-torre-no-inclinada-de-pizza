@@ -25,10 +25,7 @@ async function mountSwaggerIfEnabled(app: NestNodeApplication, enabled: boolean)
   const mergedPath = path.resolve(process.cwd(), 'api', 'openapi-merged.yaml');
   if (!fs.existsSync(mergedPath)) return;
 
-  const [{ SwaggerModule }, yaml] = await Promise.all([
-    import('@nestjs/swagger'),
-    import('yaml'),
-  ]);
+  const [{ SwaggerModule }, yaml] = await Promise.all([import('@nestjs/swagger'), import('yaml')]);
   const document = yaml.parse(fs.readFileSync(mergedPath, 'utf8'));
   SwaggerModule.setup('api/docs', app, document);
 }
@@ -38,6 +35,7 @@ async function bootstrap(): Promise<void> {
   await loadEnvironment();
 
   const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeRouteAdapter());
+  app.useBodyParser('json', { limit: '25mb' });
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') ?? 3000;

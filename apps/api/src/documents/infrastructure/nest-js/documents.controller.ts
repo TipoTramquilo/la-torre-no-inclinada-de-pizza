@@ -16,15 +16,18 @@ import { GenerateOfficialPdfQuery } from '../../application/queries/generate-off
 import { ListAttachmentsQuery } from '../../application/queries/list-attachments/list-attachments.query';
 import { UploadAttachmentCommand } from '../../application/commands/upload-attachment/upload-attachment.command';
 import type { UploadAttachmentResponse } from '../../application/commands/upload-attachment/upload-attachment.handler';
-import { OfficialPdfParamsSchema, type OfficialPdfParamsDTO } from '../dtos/official-pdf.params.dto';
+import {
+  OfficialPdfParamsSchema,
+  type OfficialPdfParamsDTO,
+} from '../dtos/official-pdf.params.dto';
 
-const MAX_BASE64_LENGTH = 14_000_000;
+const MAX_BASE64_LENGTH = 24_000_000;
 const GLOBAL_WAREHOUSE_ROLES = new Set(['ADMINISTRATION', 'MANAGEMENT', 'EXECUTIVE']);
 
 const UploadAttachmentRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   documentKind: z.enum(['LETTER', 'MASTER_BL', 'HOUSE_BL', 'SENIAT_LIST', 'OTHER']),
-  fileName: z.string().trim().min(3).max(160),
+  fileName: z.string().trim().min(3).max(255),
   contentBase64: z.string().min(4).max(MAX_BASE64_LENGTH),
 });
 

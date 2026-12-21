@@ -268,6 +268,10 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   };
 
   const [uploadedSheetIds, setUploadedSheetIds] = useState<string[]>([]);
+  const [uploadFeedback, setUploadFeedback] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   const signMutation = useMutation({
     mutationFn: (payload: { sheetId: string; signatureRole: SignatureRole }) =>
@@ -282,6 +286,11 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
   const uploadSignedMutation = useMutation({
     mutationFn: async (payload: { sheet: ServiceSheetContract; file: File }) => {
+      const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+      if (payload.file.size > MAX_UPLOAD_BYTES) {
+        throw new Error('El archivo supera el límite permitido de 15 MB.');
+      }
+
       let container: ContainerContract | undefined = containers.find(
         (c) => c.id === payload.sheet.containerId,
       );
@@ -304,7 +313,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
       const safeFileName = `HojaFirmada-${payload.sheet.sheetNumber}-${payload.file.name}`.slice(
         0,
-        160,
+        255,
       );
       await apiClient.post(`/documents/expedientes/${container.expedienteId}/attachments`, {
         warehouseId: payload.sheet.warehouseId,
@@ -315,16 +324,27 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
       return payload.sheet.id;
     },
+    onMutate: () => {
+      setUploadFeedback(null);
+    },
     onSuccess: (sheetId) => {
       setUploadedSheetIds((prev) => (prev.includes(sheetId) ? prev : [...prev, sheetId]));
-      setRegisterFeedback('Hoja firmada subida como respaldo en el expediente.');
+      setUploadFeedback({
+        kind: 'success',
+        message: 'Hoja firmada subida correctamente como respaldo en el expediente.',
+      });
     },
     onError: (err) => {
-      setRegisterFeedback(
-        err instanceof ApiProblemError
-          ? err.detail
-          : 'No se pudo subir la hoja firmada (usa PDF, JPG o PNG).',
-      );
+      let message = 'No se pudo subir la hoja firmada (usa PDF, JPG o PNG).';
+      if (err instanceof ApiProblemError) {
+        message =
+          err.status === 413
+            ? 'El archivo es demasiado grande para el servidor (máximo 15 MB).'
+            : err.detail || err.title;
+      } else if (err instanceof Error && err.message) {
+        message = err.message;
+      }
+      setUploadFeedback({ kind: 'error', message });
     },
   });
 
@@ -545,6 +565,27 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
 
       {/* Tabla Hojas de Servicios + 3 Firmas */}
       <section className="rounded-card border border-hairline bg-card p-4">
+        {uploadFeedback && (
+          <div
+            role={uploadFeedback.kind === 'error' ? 'alert' : 'status'}
+            className={`mb-3 flex items-center justify-between gap-2 rounded-ctrl border px-3 py-2 text-xs font-medium ${
+              uploadFeedback.kind === 'error'
+                ? 'border-red-300 bg-red-50 text-red-800'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            <span>{uploadFeedback.message}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setUploadFeedback(null);
+              }}
+              className="text-[11px] font-semibold underline-offset-2 hover:underline"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
