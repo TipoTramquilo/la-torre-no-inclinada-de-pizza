@@ -13,9 +13,10 @@ import { ListExpedientesQuery } from './list-expedientes.query';
 @Injectable()
 @Log()
 @QueryHandler(ListExpedientesQuery)
-export class ListExpedientesHandler
-  implements IQueryHandler<ListExpedientesQuery, ExpedientesPageReadModel>
-{
+export class ListExpedientesHandler implements IQueryHandler<
+  ListExpedientesQuery,
+  ExpedientesPageReadModel
+> {
   public constructor(
     @Inject(EXPEDIENTES_TOKENS.REPOSITORY)
     private readonly expedienteRepository: IExpedienteRepository,
@@ -38,6 +39,7 @@ export class ListExpedientesHandler
       warehouseId,
       customsAgentId: isCustomsAgent ? actor.id : undefined,
       status: query.status,
+      sortOrder: query.sortOrder,
       search: query.search,
       cursor: query.cursor,
       limit: query.limit,

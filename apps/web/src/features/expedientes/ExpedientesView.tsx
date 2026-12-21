@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Eye, FileText, Plus, Search, Upload, X } fro
 import {
   CARGO_TYPES,
   ENTRY_MODALITIES,
+  EXPEDIENTE_STATUSES,
   type ContainersPageContract,
   type ContainerStatus,
   type ExpedienteContract,
@@ -110,6 +111,7 @@ export function ExpedientesView({
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ExpedienteStatus | 'ALL'>('ALL');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedExpedienteId, setSelectedExpedienteId] = useState<string | null>(null);
@@ -188,10 +190,11 @@ export function ExpedientesView({
   });
 
   const expedientesQuery = useQuery({
-    queryKey: ['expedientes', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
+    queryKey: ['expedientes', statusFilter, sortOrder, debouncedSearch, currentCursor ?? 'FIRST'],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
+      params.set('sortOrder', sortOrder);
       if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (debouncedSearch) params.set('search', debouncedSearch);
@@ -253,6 +256,7 @@ export function ExpedientesView({
   const firstPageCached = qc.getQueryData<ExpedientesPageContract>([
     'expedientes',
     statusFilter,
+    sortOrder,
     debouncedSearch,
     'FIRST',
   ]);
@@ -338,23 +342,35 @@ export function ExpedientesView({
               />
             </div>
 
-            {(['ALL', 'OPEN', 'SENIAT_SUBMITTED', 'IN_OPERATION'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(status);
-                  setCursorStack([]);
-                }}
-                className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
-                  statusFilter === status
-                    ? 'border-t1 bg-act text-t1'
-                    : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
-                }`}
-              >
-                {status === 'ALL' ? 'Todos' : STATUS_LABELS[status]}
-              </button>
-            ))}
+            <select
+              aria-label="Filtrar expedientes por estatus"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as ExpedienteStatus | 'ALL');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="ALL">Todos los estatus</option>
+              {EXPEDIENTE_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Ordenar expedientes por fecha"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'desc' | 'asc');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="desc">Más recientes</option>
+              <option value="asc">Más antiguos</option>
+            </select>
           </div>
 
           <button

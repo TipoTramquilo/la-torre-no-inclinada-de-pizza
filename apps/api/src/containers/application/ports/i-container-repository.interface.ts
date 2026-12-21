@@ -50,6 +50,8 @@ export interface ListContainersFilter {
   expedienteId?: string;
   customsAgentId?: string;
   status?: ContainerStatus;
+  customsChannel?: CustomsChannel | 'NONE';
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   cursor?: string;
   limit: number;

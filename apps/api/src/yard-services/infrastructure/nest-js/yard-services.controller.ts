@@ -60,6 +60,7 @@ export class YardServicesController {
       new ListServiceSheetsQuery({
         warehouseId: query.warehouseId,
         status: query.status,
+        sortOrder: query.sortOrder,
         search: query.search,
         limit: query.limit,
         cursor: query.cursor,

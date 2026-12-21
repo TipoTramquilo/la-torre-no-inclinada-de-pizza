@@ -102,12 +102,10 @@ export class PostgresHaulageRepository implements IHaulageRepository {
           filter.search ?? null,
         ];
 
+        const querySql =
+          filter.sortOrder === 'asc' ? HAULAGE_SQL.FIND_ALL_ASC : HAULAGE_SQL.FIND_ALL_DESC;
         const [pageRes, summaryRes] = await Promise.all([
-          this.db.query<HaulageRow>(HAULAGE_SQL.FIND_ALL, [
-            ...baseParams,
-            filter.cursor ?? null,
-            limit + 1,
-          ]),
+          this.db.query<HaulageRow>(querySql, [...baseParams, filter.cursor ?? null, limit + 1]),
           includeSummary
             ? this.db.query<{
                 total: number;

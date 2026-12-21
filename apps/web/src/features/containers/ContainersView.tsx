@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CONTAINER_STATUSES,
   CUSTOMS_CHANNELS,
   type ContainerContract,
   type ContainersPageContract,
@@ -78,6 +79,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ContainerStatus | 'ALL'>('ALL');
+  const [channelFilter, setChannelFilter] = useState<CustomsChannel | 'NONE' | 'ALL'>('ALL');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [receivingContainer, setReceivingContainer] = useState<ContainerContract | null>(null);
   const [channelBlockModal, setChannelBlockModal] = useState<{
@@ -151,12 +154,21 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   });
 
   const containersQuery = useQuery({
-    queryKey: ['containers', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
+    queryKey: [
+      'containers',
+      statusFilter,
+      channelFilter,
+      sortOrder,
+      debouncedSearch,
+      currentCursor ?? 'FIRST',
+    ],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
+      params.set('sortOrder', sortOrder);
       if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (channelFilter !== 'ALL') params.set('customsChannel', channelFilter);
       if (debouncedSearch) params.set('search', debouncedSearch);
       return apiClient.get<ContainersPageContract>(`/containers?${params.toString()}`, signal);
     },
@@ -187,6 +199,8 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
   const firstPageCached = qc.getQueryData<ContainersPageContract>([
     'containers',
     statusFilter,
+    channelFilter,
+    sortOrder,
     debouncedSearch,
     'FIRST',
   ]);
@@ -284,25 +298,53 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
               />
             </div>
 
-            {(['ALL', 'AT_PORT', 'IN_YARD', 'RELEASED', 'LEGAL_ABANDONMENT'] as const).map(
-              (status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(status);
-                    setCursorStack([]);
-                  }}
-                  className={`rounded-chip border px-3 py-1.5 text-[11px] font-semibold ${
-                    statusFilter === status
-                      ? 'border-t1 bg-act text-t1'
-                      : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
-                  }`}
-                >
-                  {status === 'ALL' ? 'Todos' : STATUS_LABELS[status]}
-                </button>
-              ),
-            )}
+            <select
+              aria-label="Filtrar contenedores por estatus"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as ContainerStatus | 'ALL');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="ALL">Todos los estatus</option>
+              {CONTAINER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filtrar contenedores por semáforo"
+              value={channelFilter}
+              onChange={(e) => {
+                setChannelFilter(e.target.value as CustomsChannel | 'NONE' | 'ALL');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="ALL">Todos los semáforos</option>
+              {CUSTOMS_CHANNELS.map((ch) => (
+                <option key={ch} value={ch}>
+                  Canal {CHANNEL_META[ch].label}
+                </option>
+              ))}
+              <option value="NONE">Sin canal</option>
+            </select>
+
+            <select
+              aria-label="Ordenar contenedores por fecha"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'desc' | 'asc');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="desc">Más recientes</option>
+              <option value="asc">Más antiguos</option>
+            </select>
           </div>
 
           <button

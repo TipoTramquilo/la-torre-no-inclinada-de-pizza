@@ -63,6 +63,7 @@ export class BillingProjectionController {
       new ListPreliquidationsQuery({
         warehouseId: query.warehouseId,
         status: query.status,
+        sortOrder: query.sortOrder,
         search: query.search,
         cursor: query.cursor,
         limit: query.limit,

@@ -4,6 +4,7 @@ import type { PreliquidationStatus } from '@almacen/contracts';
 export interface ListPreliquidationsProps {
   warehouseId?: string;
   status?: PreliquidationStatus;
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   cursor?: string;
   limit?: number;
@@ -12,6 +13,7 @@ export interface ListPreliquidationsProps {
 export class ListPreliquidationsQuery implements IQuery {
   public readonly warehouseId?: string;
   public readonly status?: PreliquidationStatus;
+  public readonly sortOrder: 'desc' | 'asc';
   public readonly search?: string;
   public readonly cursor?: string;
   public readonly limit: number;
@@ -19,6 +21,7 @@ export class ListPreliquidationsQuery implements IQuery {
   public constructor(props: ListPreliquidationsProps = {}) {
     this.warehouseId = props.warehouseId;
     this.status = props.status;
+    this.sortOrder = props.sortOrder ?? 'desc';
     const trimmed = props.search?.trim();
     this.search = trimmed && trimmed.length > 0 ? trimmed : undefined;
     this.cursor = props.cursor;

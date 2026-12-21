@@ -96,12 +96,18 @@ export class PostgresContainerRepository implements IContainerRepository {
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const rowsPromise = this.db.query<ContainerRow>(CONTAINER_SQL.FIND_ALL, [
+        const querySql =
+          filter.sortOrder === 'asc' ? CONTAINER_SQL.FIND_ALL_ASC : CONTAINER_SQL.FIND_ALL_DESC;
+        const baseParams = [
           filter.warehouseId ?? null,
           filter.expedienteId ?? null,
           filter.customsAgentId ?? null,
           filter.status ?? null,
+          filter.customsChannel ?? null,
           filter.search ?? null,
+        ];
+        const rowsPromise = this.db.query<ContainerRow>(querySql, [
+          ...baseParams,
           filter.cursor ?? null,
           limit + 1,
         ]);
@@ -113,13 +119,7 @@ export class PostgresContainerRepository implements IContainerRepository {
               in_yard: number;
               over_free_days: number;
               with_discrepancy: number;
-            }>(CONTAINER_SQL.COUNT_SUMMARY, [
-              filter.warehouseId ?? null,
-              filter.expedienteId ?? null,
-              filter.customsAgentId ?? null,
-              filter.status ?? null,
-              filter.search ?? null,
-            ]);
+            }>(CONTAINER_SQL.COUNT_SUMMARY, baseParams);
 
         const [rowsRes, summaryRes] = await Promise.all([rowsPromise, summaryPromise]);
         const hasMore = rowsRes.rows.length > limit;

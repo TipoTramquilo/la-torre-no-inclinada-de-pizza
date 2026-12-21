@@ -76,7 +76,7 @@ export const PRELIQUIDATION_SQL = {
     INNER JOIN containers c ON c.id = p.container_id
     WHERE p.id = $1
   `,
-  FIND_ALL: `
+  FIND_ALL_DESC: `
     SELECT
       p.id,
       p.warehouse_id,
@@ -110,6 +110,42 @@ export const PRELIQUIDATION_SQL = {
       )
       AND ($5::uuid IS NULL OR p.id < $5)
     ORDER BY p.id DESC
+    LIMIT $6
+  `,
+  FIND_ALL_ASC: `
+    SELECT
+      p.id,
+      p.warehouse_id,
+      p.container_id,
+      c.siglas AS container_siglas,
+      p.correlative,
+      p.storage_usd::float8 AS storage_usd,
+      p.extra_storage_usd::float8 AS extra_storage_usd,
+      p.services_usd::float8 AS services_usd,
+      p.bolipuertos_usd::float8 AS bolipuertos_usd,
+      p.discount_usd::float8 AS discount_usd,
+      p.total_usd::float8 AS total_usd,
+      p.exchange_rate_bcv::float8 AS exchange_rate_bcv,
+      TO_CHAR(p.exchange_rate_date, 'YYYY-MM-DD') AS exchange_rate_date,
+      p.total_ves::float8 AS total_ves,
+      p.status,
+      p.payment_reference,
+      p.settled_at,
+      p.created_at,
+      p.updated_at
+    FROM preliquidations p
+    INNER JOIN containers c ON c.id = p.container_id
+    INNER JOIN expedientes e ON e.id = c.expediente_id
+    WHERE ($1::uuid IS NULL OR p.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR e.customs_agent_id = $2)
+      AND ($3::text IS NULL OR p.status = $3)
+      AND (
+        $4::text IS NULL
+        OR (p.correlative || ' ' || COALESCE(p.payment_reference, '')) ILIKE '%' || $4 || '%'
+        OR c.siglas ILIKE '%' || $4 || '%'
+      )
+      AND ($5::uuid IS NULL OR p.id > $5)
+    ORDER BY p.id ASC
     LIMIT $6
   `,
   COUNT_SUMMARY: `

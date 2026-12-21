@@ -119,8 +119,12 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           filter.search ?? null,
         ];
 
+        const querySql =
+          filter.sortOrder === 'asc'
+            ? YARD_SERVICES_SQL.FIND_ALL_SHEETS_ASC
+            : YARD_SERVICES_SQL.FIND_ALL_SHEETS_DESC;
         const [pageRes, summaryRes] = await Promise.all([
-          this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_ALL_SHEETS, [
+          this.db.query<ServiceSheetRow>(querySql, [
             ...baseParams,
             filter.cursor ?? null,
             limit + 1,

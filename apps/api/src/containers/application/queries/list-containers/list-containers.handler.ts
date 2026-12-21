@@ -41,6 +41,8 @@ export class ListContainersHandler implements IQueryHandler<
       expedienteId: query.expedienteId,
       customsAgentId: isCustomsAgent ? actor.id : undefined,
       status: query.status,
+      customsChannel: query.customsChannel,
+      sortOrder: query.sortOrder,
       search: query.search,
       cursor: query.cursor,
       limit: query.limit,

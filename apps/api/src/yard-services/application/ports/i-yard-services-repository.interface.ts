@@ -59,6 +59,7 @@ export interface CreateSealingActRecord {
 export interface ListServiceSheetsFilter {
   warehouseId?: string;
   status?: ServiceSheetStatus;
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   limit?: number;
   cursor?: string;

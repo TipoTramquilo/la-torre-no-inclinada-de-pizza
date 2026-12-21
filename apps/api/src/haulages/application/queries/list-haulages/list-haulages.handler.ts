@@ -28,6 +28,7 @@ export class ListHaulagesHandler implements IQueryHandler<ListHaulagesQuery, Hau
       warehouseId,
       carrierType: query.carrierType,
       status: query.status,
+      sortOrder: query.sortOrder,
       search: query.search,
       limit: query.limit,
       cursor: query.cursor,

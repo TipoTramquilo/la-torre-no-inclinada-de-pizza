@@ -40,6 +40,7 @@ export class ListPreliquidationsHandler implements IQueryHandler<
       warehouseId,
       customsAgentId: isCustomsAgent ? actor.id : undefined,
       status: query.status,
+      sortOrder: query.sortOrder,
       search: query.search,
       cursor: query.cursor,
       limit: query.limit,

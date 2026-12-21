@@ -51,7 +51,7 @@ export const HAULAGE_SQL = {
     INNER JOIN containers c ON c.id = h.container_id
     WHERE h.id = $1
   `,
-  FIND_ALL: `
+  FIND_ALL_DESC: `
     SELECT
       h.id,
       h.warehouse_id,
@@ -83,6 +83,40 @@ export const HAULAGE_SQL = {
       )
       AND ($5::uuid IS NULL OR h.id < $5)
     ORDER BY h.id DESC
+    LIMIT $6
+  `,
+  FIND_ALL_ASC: `
+    SELECT
+      h.id,
+      h.warehouse_id,
+      h.container_id,
+      c.siglas AS container_siglas,
+      h.carrier_type,
+      h.carrier_name,
+      h.truck_plate,
+      h.driver_name,
+      h.agreed_cost_usd::float8 AS agreed_cost_usd,
+      h.status,
+      h.departed_at,
+      h.loaded_at,
+      h.returning_at,
+      h.arrived_at_yard_at,
+      h.created_at,
+      h.updated_at
+    FROM haulages h
+    INNER JOIN containers c ON c.id = h.container_id
+    WHERE ($1::uuid IS NULL OR h.warehouse_id = $1)
+      AND ($2::text IS NULL OR h.carrier_type = $2)
+      AND ($3::text IS NULL OR h.status = $3)
+      AND (
+        $4::text IS NULL
+        OR c.siglas ILIKE '%' || $4 || '%'
+        OR h.truck_plate ILIKE '%' || $4 || '%'
+        OR h.driver_name ILIKE '%' || $4 || '%'
+        OR h.carrier_name ILIKE '%' || $4 || '%'
+      )
+      AND ($5::uuid IS NULL OR h.id > $5)
+    ORDER BY h.id ASC
     LIMIT $6
   `,
   COUNT_SUMMARY: `

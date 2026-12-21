@@ -6,7 +6,7 @@ import type {
   PreliquidationContract,
   PreliquidationsPageContract,
   PreliquidationStatus,
-  ServiceSheetContract,
+  ServiceSheetsPageContract,
   TariffRateContract,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
@@ -29,6 +29,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<PreliquidationStatus | 'ALL'>('ALL');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [settling, setSettling] = useState<PreliquidationContract | null>(null);
   const [paymentReference, setPaymentReference] = useState('');
@@ -57,8 +58,9 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   });
 
   const sheetsQuery = useQuery({
-    queryKey: ['yard-services', 'sheets', 'ALL', ''],
-    queryFn: ({ signal }) => apiClient.get<ServiceSheetContract[]>('/yard-services/sheets', signal),
+    queryKey: ['yard-services', 'sheets', 'selector'],
+    queryFn: ({ signal }) =>
+      apiClient.get<ServiceSheetsPageContract>('/yard-services/sheets?limit=100', signal),
     enabled: isAuthenticated && generateOpen,
     retry: false,
   });
@@ -73,7 +75,9 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
   const selectedContainer =
     (containersQuery.data?.items ?? []).find((c) => c.id === containerId) ?? null;
-  const containerSheets = (sheetsQuery.data ?? []).filter((s) => s.containerId === containerId);
+  const containerSheets = (sheetsQuery.data?.items ?? []).filter(
+    (s) => s.containerId === containerId,
+  );
   const tariffs = tariffsQuery.data ?? [];
   const baseStorageTariff = tariffs.find((t) => t.code === 'STORAGE_BASE')?.priceUsd ?? 0;
   const extraDayTariff = tariffs.find((t) => t.code === 'STORAGE_EXTRA_DAY')?.priceUsd ?? 0;
@@ -118,10 +122,17 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   });
 
   const listQuery = useQuery({
-    queryKey: ['preliquidations', statusFilter, debouncedSearch, currentCursor ?? 'FIRST'],
+    queryKey: [
+      'preliquidations',
+      statusFilter,
+      sortOrder,
+      debouncedSearch,
+      currentCursor ?? 'FIRST',
+    ],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
+      params.set('sortOrder', sortOrder);
       if (currentCursor) params.set('cursor', currentCursor);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (debouncedSearch) params.set('search', debouncedSearch);
@@ -150,6 +161,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
   const firstPageCached = qc.getQueryData<PreliquidationsPageContract>([
     'preliquidations',
     statusFilter,
+    sortOrder,
     debouncedSearch,
     'FIRST',
   ]);
@@ -249,6 +261,19 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 {status === 'ALL' ? 'Todas' : STATUS_LABELS[status]}
               </button>
             ))}
+
+            <select
+              aria-label="Ordenar preliquidaciones por fecha"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'desc' | 'asc');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="desc">Más recientes</option>
+              <option value="asc">Más antiguos</option>
+            </select>
           </div>
 
           <button

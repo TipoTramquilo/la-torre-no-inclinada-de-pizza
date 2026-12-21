@@ -72,6 +72,8 @@ export class ContainersController {
         warehouseId: query.warehouseId,
         expedienteId: query.expedienteId,
         status: query.status,
+        customsChannel: query.customsChannel,
+        sortOrder: query.sortOrder,
         search: query.search,
         cursor: query.cursor,
         limit: query.limit,

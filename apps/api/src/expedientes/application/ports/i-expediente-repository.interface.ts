@@ -55,6 +55,7 @@ export interface ListExpedientesFilter {
   warehouseId?: string;
   customsAgentId?: string;
   status?: ExpedienteStatus;
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   cursor?: string;
   limit: number;

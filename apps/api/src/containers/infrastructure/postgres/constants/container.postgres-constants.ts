@@ -53,7 +53,7 @@ export const CONTAINER_SQL = {
     FROM containers c
     WHERE c.id = $1
   `,
-  FIND_ALL: `
+  FIND_ALL_DESC: `
     SELECT
       c.id,
       c.warehouse_id,
@@ -83,11 +83,57 @@ export const CONTAINER_SQL = {
       AND ($4::text IS NULL OR c.status = $4)
       AND (
         $5::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $5 || '%'
+        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
+        OR ($5 <> 'NONE' AND c.customs_channel = $5)
       )
-      AND ($6::uuid IS NULL OR c.id < $6)
+      AND (
+        $6::text IS NULL
+        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
+      )
+      AND ($7::uuid IS NULL OR c.id < $7)
     ORDER BY c.id DESC
-    LIMIT $7
+    LIMIT $8
+  `,
+  FIND_ALL_ASC: `
+    SELECT
+      c.id,
+      c.warehouse_id,
+      c.expediente_id,
+      c.siglas,
+      c.expected_seal_code,
+      c.physical_seal_code,
+      c.yard_slot,
+      c.status,
+      c.customs_channel,
+      c.received_at,
+      c.sidunea_relocated_at,
+      c.sidunea_reference,
+      c.planilla84_number,
+      c.exit_pass_number,
+      c.withdrawn_at,
+      EXISTS (
+        SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = c.id
+      ) AS has_discrepancy,
+      c.created_at,
+      c.updated_at
+    FROM containers c
+    INNER JOIN expedientes e ON e.id = c.expediente_id
+    WHERE ($1::uuid IS NULL OR c.warehouse_id = $1)
+      AND ($2::uuid IS NULL OR c.expediente_id = $2)
+      AND ($3::uuid IS NULL OR e.customs_agent_id = $3)
+      AND ($4::text IS NULL OR c.status = $4)
+      AND (
+        $5::text IS NULL
+        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
+        OR ($5 <> 'NONE' AND c.customs_channel = $5)
+      )
+      AND (
+        $6::text IS NULL
+        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
+      )
+      AND ($7::uuid IS NULL OR c.id > $7)
+    ORDER BY c.id ASC
+    LIMIT $8
   `,
   COUNT_SUMMARY: `
     SELECT
@@ -109,7 +155,12 @@ export const CONTAINER_SQL = {
       AND ($4::text IS NULL OR c.status = $4)
       AND (
         $5::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $5 || '%'
+        OR ($5 = 'NONE' AND c.customs_channel IS NULL)
+        OR ($5 <> 'NONE' AND c.customs_channel = $5)
+      )
+      AND (
+        $6::text IS NULL
+        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
       )
   `,
   UPDATE_RECEIVE_IN_YARD: `

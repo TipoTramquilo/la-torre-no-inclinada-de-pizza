@@ -36,6 +36,7 @@ export type CreateSealingActRequestDTO = z.infer<typeof CreateSealingActRequestS
 export const GetServiceSheetsSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   status: z.enum(SERVICE_SHEET_STATUSES).optional(),
+  sortOrder: z.enum(['desc', 'asc']).default('desc'),
   search: z.string().trim().max(120).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.uuid().optional(),

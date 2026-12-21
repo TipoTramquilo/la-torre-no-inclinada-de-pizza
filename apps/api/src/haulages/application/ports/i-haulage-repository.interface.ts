@@ -41,6 +41,7 @@ export interface ListHaulagesFilter {
   warehouseId?: string;
   carrierType?: CarrierType;
   status?: HaulageStatus;
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   limit?: number;
   cursor?: string;

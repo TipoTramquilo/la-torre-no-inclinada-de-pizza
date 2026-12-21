@@ -68,6 +68,7 @@ export class ExpedientesController {
       new ListExpedientesQuery({
         warehouseId: query.warehouseId,
         status: query.status,
+        sortOrder: query.sortOrder,
         search: query.search,
         cursor: query.cursor,
         limit: query.limit,
@@ -79,10 +80,9 @@ export class ExpedientesController {
   public listConsolidated(
     @ZodQuery(GetExpedientesSchema) query: GetExpedientesDTO,
   ): Promise<Either<ErrorData, ConsolidatedRequestGroupContract[]>> {
-    return this.queryBus.execute<
-      ListConsolidatedRequestsQuery,
-      ConsolidatedRequestGroupContract[]
-    >(new ListConsolidatedRequestsQuery(query.warehouseId));
+    return this.queryBus.execute<ListConsolidatedRequestsQuery, ConsolidatedRequestGroupContract[]>(
+      new ListConsolidatedRequestsQuery(query.warehouseId),
+    );
   }
 
   @Get(':expedienteId')

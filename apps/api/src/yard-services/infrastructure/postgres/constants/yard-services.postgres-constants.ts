@@ -62,7 +62,7 @@ export const YARD_SERVICES_SQL = {
     INNER JOIN containers c ON c.id = s.container_id
     WHERE s.id = $1
   `,
-  FIND_ALL_SHEETS: `
+  FIND_ALL_SHEETS_DESC: `
     SELECT
       s.id,
       s.warehouse_id,
@@ -92,6 +92,38 @@ export const YARD_SERVICES_SQL = {
       )
       AND ($4::uuid IS NULL OR s.id < $4)
     ORDER BY s.id DESC
+    LIMIT $5
+  `,
+  FIND_ALL_SHEETS_ASC: `
+    SELECT
+      s.id,
+      s.warehouse_id,
+      s.container_id,
+      c.siglas AS container_siglas,
+      s.sheet_number,
+      s.service_name,
+      s.provider_type,
+      s.provider_name,
+      s.quantity,
+      s.unit_price_usd::float8 AS unit_price_usd,
+      s.status,
+      s.signed_by_seniat_at,
+      s.signed_by_agent_at,
+      s.signed_by_yard_at,
+      s.created_at,
+      s.updated_at
+    FROM service_sheets s
+    INNER JOIN containers c ON c.id = s.container_id
+    WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
+      AND ($2::text IS NULL OR s.status = $2)
+      AND (
+        $3::text IS NULL
+        OR s.sheet_number ILIKE '%' || $3 || '%'
+        OR c.siglas ILIKE '%' || $3 || '%'
+        OR s.service_name ILIKE '%' || $3 || '%'
+      )
+      AND ($4::uuid IS NULL OR s.id > $4)
+    ORDER BY s.id ASC
     LIMIT $5
   `,
   COUNT_SUMMARY: `

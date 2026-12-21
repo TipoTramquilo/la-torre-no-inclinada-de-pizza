@@ -128,6 +128,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ServiceSheetStatus | 'ALL'>('ALL');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [cachedSummary, setCachedSummary] = useState<ServiceSheetsPageSummaryContract | undefined>(
     undefined,
@@ -160,10 +161,18 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
   });
 
   const sheetsQuery = useQuery({
-    queryKey: ['yard-services', 'sheets', statusFilter, debouncedSearch, currentCursor ?? 'first'],
+    queryKey: [
+      'yard-services',
+      'sheets',
+      statusFilter,
+      sortOrder,
+      debouncedSearch,
+      currentCursor ?? 'first',
+    ],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
+      params.set('sortOrder', sortOrder);
       if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (currentCursor) params.set('cursor', currentCursor);
@@ -564,6 +573,19 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                 {status === 'ALL' ? 'Todas' : STATUS_LABELS[status]}
               </button>
             ))}
+
+            <select
+              aria-label="Ordenar hojas de servicios por fecha"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'desc' | 'asc');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="desc">Más recientes</option>
+              <option value="asc">Más antiguos</option>
+            </select>
           </div>
 
           <button
@@ -676,10 +698,17 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                           <Printer className="h-3 w-3" />
                           <span>Imprimir</span>
                         </button>
-                        <label className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub">
+                        <label
+                          title={
+                            uploadedSheetIds.includes(sheet.id)
+                              ? 'Subir una nueva copia firmada para reemplazar la anterior'
+                              : 'Subir copia firmada (PDF, JPG o PNG)'
+                          }
+                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 py-1 text-[10px] font-semibold text-t1 hover:bg-sub"
+                        >
                           <Upload className="h-3 w-3" />
                           <span>
-                            {uploadedSheetIds.includes(sheet.id) ? 'Subida' : 'Subir firmada'}
+                            {uploadedSheetIds.includes(sheet.id) ? 'Reemplazar' : 'Subir firmada'}
                           </span>
                           <input
                             type="file"

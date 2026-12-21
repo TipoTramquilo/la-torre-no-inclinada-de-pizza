@@ -111,7 +111,11 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     return Either.tryCatchAsync(
       async () => {
         const limit = Math.min(Math.max(filter.limit, 1), 100);
-        const rowsPromise = this.db.query<PreliquidationRow>(PRELIQUIDATION_SQL.FIND_ALL, [
+        const querySql =
+          filter.sortOrder === 'asc'
+            ? PRELIQUIDATION_SQL.FIND_ALL_ASC
+            : PRELIQUIDATION_SQL.FIND_ALL_DESC;
+        const rowsPromise = this.db.query<PreliquidationRow>(querySql, [
           filter.warehouseId ?? null,
           filter.customsAgentId ?? null,
           filter.status ?? null,

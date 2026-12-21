@@ -32,6 +32,7 @@ export class ListServiceSheetsHandler implements IQueryHandler<
     const loaded = await this.repository.findAllServiceSheets({
       warehouseId,
       status: query.status,
+      sortOrder: query.sortOrder,
       search: query.search,
       limit: query.limit,
       cursor: query.cursor,

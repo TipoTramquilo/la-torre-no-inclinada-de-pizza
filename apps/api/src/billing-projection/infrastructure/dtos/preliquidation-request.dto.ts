@@ -22,6 +22,7 @@ export type SettlePreliquidationRequestDTO = z.infer<typeof SettlePreliquidation
 export const GetPreliquidationsSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   status: z.enum(PRELIQUIDATION_STATUSES).optional(),
+  sortOrder: z.enum(['desc', 'asc']).default('desc'),
   search: z.string().trim().max(120).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),

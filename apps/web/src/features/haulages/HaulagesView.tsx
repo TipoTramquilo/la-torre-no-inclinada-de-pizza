@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import type {
-  CarrierType,
-  HaulageContract,
-  HaulageMilestone,
-  HaulagesPageContract,
-  HaulagesPageSummaryContract,
-  HaulageStatus,
+import {
+  HAULAGE_STATUSES,
+  type CarrierType,
+  type HaulageContract,
+  type HaulageMilestone,
+  type HaulagesPageContract,
+  type HaulagesPageSummaryContract,
+  type HaulageStatus,
 } from '@almacen/contracts';
 import { apiClient } from '@/shared/http/http-client';
 import { KpiValueSkeleton, TableSkeleton } from '@/shared/ui/Skeleton';
@@ -15,6 +16,14 @@ import { ApiProblemError } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
 
 const PAGE_SIZE = 20;
+
+const HAULAGE_STATUS_LABELS: Record<HaulageStatus, string> = {
+  SCHEDULED: 'Programado',
+  DEPARTED: '1. Salida',
+  LOADED: '2. Carga',
+  RETURNING: '3. Regreso',
+  ARRIVED_AT_YARD: '4. En Patio',
+};
 
 const STAGES: ReadonlyArray<{
   key: HaulageMilestone;
@@ -45,6 +54,8 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [carrierFilter, setCarrierFilter] = useState<CarrierType | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<HaulageStatus | 'ALL'>('ALL');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [cachedSummary, setCachedSummary] = useState<HaulagesPageSummaryContract | undefined>(
     undefined,
@@ -62,11 +73,20 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
   }, [search]);
 
   const haulagesQuery = useQuery({
-    queryKey: ['haulages', carrierFilter, debouncedSearch, currentCursor ?? 'first'],
+    queryKey: [
+      'haulages',
+      carrierFilter,
+      statusFilter,
+      sortOrder,
+      debouncedSearch,
+      currentCursor ?? 'first',
+    ],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       params.set('limit', String(PAGE_SIZE));
+      params.set('sortOrder', sortOrder);
       if (carrierFilter !== 'ALL') params.set('carrierType', carrierFilter);
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (currentCursor) params.set('cursor', currentCursor);
       return apiClient.get<HaulagesPageContract>(`/haulages?${params.toString()}`, signal);
@@ -189,6 +209,36 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 {type === 'ALL' ? 'Todos' : type === 'OWN' ? 'Flota Propia' : 'Terceros'}
               </button>
             ))}
+
+            <select
+              aria-label="Filtrar acarreos por estatus"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as HaulageStatus | 'ALL');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="ALL">Todos los estatus</option>
+              {HAULAGE_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {HAULAGE_STATUS_LABELS[st]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Ordenar acarreos por fecha"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(e.target.value as 'desc' | 'asc');
+                setCursorStack([]);
+              }}
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+            >
+              <option value="desc">Más recientes</option>
+              <option value="asc">Más antiguos</option>
+            </select>
           </div>
         </div>
 

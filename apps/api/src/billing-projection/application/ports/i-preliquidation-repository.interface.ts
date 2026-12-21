@@ -43,6 +43,7 @@ export interface ListPreliquidationsFilter {
   warehouseId?: string;
   customsAgentId?: string;
   status?: PreliquidationStatus;
+  sortOrder?: 'desc' | 'asc';
   search?: string;
   cursor?: string;
   limit: number;
