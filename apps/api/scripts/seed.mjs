@@ -45,6 +45,7 @@ async function main() {
 
     const adminHash = await hashScrypt(process.env.SEED_ADMIN_PASSWORD ?? 'Admin1234!');
     const agentHash = await hashScrypt(process.env.SEED_AGENT_PASSWORD ?? 'Agente1234!');
+    const testHash = await hashScrypt('12345678');
 
     await client.query(
       `INSERT INTO users (id, email, full_name, password_hash, role, warehouse_id)
@@ -59,6 +60,24 @@ async function main() {
        ON CONFLICT (email) DO NOTHING`,
       [AGENT_USER_ID, agentHash, WAREHOUSE_ID],
     );
+
+    const testUsers = [
+      ['01950000-0000-7000-8000-000000000021', 'operaciones@test.com', 'Operaciones Demo', 'OPERATIONS'],
+      ['01950000-0000-7000-8000-000000000022', 'agente@test.com', 'Agente Aduanal Test', 'CUSTOMS_AGENT'],
+      ['01950000-0000-7000-8000-000000000023', 'patio@test.com', 'Personal de Patio Demo', 'YARD_STAFF'],
+      ['01950000-0000-7000-8000-000000000024', 'admin@test.com', 'Administración Demo', 'ADMINISTRATION'],
+      ['01950000-0000-7000-8000-000000000025', 'gerencia@test.com', 'Gerencia Demo', 'MANAGEMENT'],
+      ['01950000-0000-7000-8000-000000000026', 'directiva@test.com', 'Directiva Demo', 'EXECUTIVE'],
+    ];
+
+    for (const [id, email, fullName, role] of testUsers) {
+      await client.query(
+        `INSERT INTO users (id, email, full_name, password_hash, role, warehouse_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (email) DO NOTHING`,
+        [id, email, fullName, testHash, role, WAREHOUSE_ID],
+      );
+    }
 
     await client.query(
       `INSERT INTO yard_service_catalog (id, warehouse_id, code, name, provider_type, default_provider_name, price_usd, is_active)
