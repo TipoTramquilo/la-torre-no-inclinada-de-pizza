@@ -18,11 +18,14 @@ import { UploadAttachmentCommand } from '../../application/commands/upload-attac
 import type { UploadAttachmentResponse } from '../../application/commands/upload-attachment/upload-attachment.handler';
 import { OfficialPdfParamsSchema, type OfficialPdfParamsDTO } from '../dtos/official-pdf.params.dto';
 
+const MAX_BASE64_LENGTH = 14_000_000;
+const GLOBAL_WAREHOUSE_ROLES = new Set(['ADMINISTRATION', 'MANAGEMENT', 'EXECUTIVE']);
+
 const UploadAttachmentRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
   documentKind: z.enum(['LETTER', 'MASTER_BL', 'HOUSE_BL', 'SENIAT_LIST', 'OTHER']),
   fileName: z.string().trim().min(3).max(160),
-  contentBase64: z.string().min(4),
+  contentBase64: z.string().min(4).max(MAX_BASE64_LENGTH),
 });
 
 const ExpedienteAttachmentParamsSchema = z.strictObject({
@@ -61,7 +64,10 @@ export class DocumentsController {
     },
   ): Promise<Either<ErrorData, UploadAttachmentResponse>> {
     const actor = RequestContext.get()?.actor;
-    const warehouseId = body.warehouseId ?? actor?.warehouseId;
+    const isGlobalWarehouseRole = actor?.role ? GLOBAL_WAREHOUSE_ROLES.has(actor.role) : false;
+    const warehouseId = isGlobalWarehouseRole
+      ? (body.warehouseId ?? actor?.warehouseId)
+      : (actor?.warehouseId ?? body.warehouseId);
     if (!warehouseId) {
       return Promise.resolve(
         Either.left(
@@ -105,8 +111,9 @@ export class DocumentsController {
     }
 
     const pdf = result.getRight();
+    const safeFileName = pdf.fileName.replaceAll(/["\r\n\\]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${pdf.fileName}"`);
+    res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
     return res.status(200).send(Buffer.from(pdf.bytes));
   }
 }

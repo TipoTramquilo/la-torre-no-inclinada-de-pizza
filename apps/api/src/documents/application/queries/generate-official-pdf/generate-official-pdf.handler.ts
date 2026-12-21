@@ -4,6 +4,8 @@ import type { ErrorData } from '@core/errors';
 import type { IQueryHandler } from '@core/application/cqrs/query-handler.interface';
 import { QueryHandler } from '@core/infrastructure/cqrs/decorators/query-handler.decorator';
 import { Log } from '@core/application/aspects/log/log.decorator';
+import { Authorize } from '@core/application/aspects/auth/authorize.decorator';
+import { OfficialPdfAccessAuthorizer } from '../../authorizers/document.authorizers';
 import { DOCUMENTS_TOKENS } from '../../dependency-tokens/documents.tokens';
 import type {
   GeneratedPdf,
@@ -47,6 +49,7 @@ const DOC_META: Record<
 
 @Injectable()
 @Log()
+@Authorize(OfficialPdfAccessAuthorizer)
 @QueryHandler(GenerateOfficialPdfQuery)
 export class GenerateOfficialPdfHandler
   implements IQueryHandler<GenerateOfficialPdfQuery, GeneratedPdf>

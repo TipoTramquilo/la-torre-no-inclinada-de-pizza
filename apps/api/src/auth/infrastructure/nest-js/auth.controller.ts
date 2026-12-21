@@ -17,6 +17,7 @@ import type { CommandBusPort } from '@core/application/cqrs/command-bus.port';
 import type { QueryBusPort } from '@core/application/cqrs/query-bus.port';
 import { ZodBody } from '@core/infrastructure/pipes/zod-validation.pipe';
 import { RequestContext } from '@core/infrastructure/context/request-context';
+import { RealtimeEventsService } from '@core/infrastructure/realtime/realtime-events.service';
 import type { Either } from '@core/types';
 import type { ErrorData } from '@core/errors';
 import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/application-error-messages';
@@ -54,6 +55,7 @@ export class AuthController {
     private readonly queryBus: QueryBusPort,
     private readonly oauthClient: OAuthProviderClient,
     private readonly config: ConfigService,
+    private readonly realtime: RealtimeEventsService,
   ) {}
 
   @Get('oauth/:provider')
@@ -130,6 +132,13 @@ export class AuthController {
   public logout(@Req() req: Request): Promise<Either<ErrorData, void>> {
     const token = extractBearerToken(req) ?? '';
     return this.commandBus.execute<LogoutCommand, void>(new LogoutCommand(token));
+  }
+
+  @Post('sse-ticket')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  public createSseTicket(): { ticket: string } {
+    return { ticket: this.realtime.issueTicket() };
   }
 
   @Get('me')

@@ -5,6 +5,8 @@ import type { ErrorData, IDatabaseErrorContext, IInfrastructureErrorMapper } fro
 import type { IQueryHandler } from '@core/application/cqrs/query-handler.interface';
 import { QueryHandler } from '@core/infrastructure/cqrs/decorators/query-handler.decorator';
 import { Log } from '@core/application/aspects/log/log.decorator';
+import { Authorize } from '@core/application/aspects/auth/authorize.decorator';
+import { ExpedienteAttachmentAuthorizer } from '../../authorizers/document.authorizers';
 import { PostgresClient } from '../../../../database/infrastructure/postgres/client/postgres.client';
 import type { UploadAttachmentResponse } from '../../commands/upload-attachment/upload-attachment.handler';
 import { ListAttachmentsQuery } from './list-attachments.query';
@@ -21,6 +23,7 @@ interface AttachmentRow {
 
 @Injectable()
 @Log()
+@Authorize(ExpedienteAttachmentAuthorizer)
 @QueryHandler(ListAttachmentsQuery)
 export class ListAttachmentsHandler
   implements IQueryHandler<ListAttachmentsQuery, UploadAttachmentResponse[]>

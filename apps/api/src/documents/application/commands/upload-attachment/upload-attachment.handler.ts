@@ -6,6 +6,8 @@ import type { ICommandHandler } from '@core/application/cqrs/command-handler.int
 import { CommandHandler } from '@core/infrastructure/cqrs/decorators/command-handler.decorator';
 import { Log } from '@core/application/aspects/log/log.decorator';
 import { Audit } from '@core/application/aspects/audit/audit.decorator';
+import { Authorize } from '@core/application/aspects/auth/authorize.decorator';
+import { ExpedienteAttachmentAuthorizer } from '../../authorizers/document.authorizers';
 import { APPLICATION_CORE_TOKENS } from '@core/application/dependency-tokens/core.tokens';
 import type { IIdGenerator } from '@core/application/ports/i-id-generator.interface';
 import { PostgresClient } from '../../../../database/infrastructure/postgres/client/postgres.client';
@@ -15,6 +17,13 @@ import { detectMimeByMagicBytes } from '../../../infrastructure/validation/magic
 import { UploadAttachmentCommand } from './upload-attachment.command';
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const MIME_TO_EXTENSION: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+};
 
 export interface UploadAttachmentResponse {
   id: string;
@@ -28,6 +37,7 @@ export interface UploadAttachmentResponse {
 
 @Injectable()
 @Log()
+@Authorize(ExpedienteAttachmentAuthorizer)
 @Audit<UploadAttachmentCommand>({
   action: 'ATTACHMENT_UPLOADED',
   resourceType: 'Expediente',
@@ -78,8 +88,8 @@ export class UploadAttachmentHandler
     }
 
     const id = this.idGenerator.generateId();
-    const safeName = command.fileName.replaceAll(/[^A-Za-z0-9._-]/g, '_');
-    const storageKey = `${command.warehouseId}/${command.expedienteId}/${id}-${safeName}`;
+    const ext = MIME_TO_EXTENSION[mimeType] ?? 'bin';
+    const storageKey = `${command.warehouseId}/${command.expedienteId}/${id}.${ext}`;
 
     const written = await this.storage.write(storageKey, buffer);
     if (written.isLeft()) return Either.left(written.getLeft());

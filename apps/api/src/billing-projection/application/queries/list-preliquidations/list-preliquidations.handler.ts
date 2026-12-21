@@ -29,7 +29,13 @@ export class ListPreliquidationsHandler
   ): Promise<Either<ErrorData, PreliquidationReadModel[]>> {
     const actor = RequestContext.get()?.actor;
     const isCustomsAgent = actor?.role === 'CUSTOMS_AGENT';
-    const warehouseId = query.warehouseId ?? actor?.warehouseId;
+    const isGlobalWarehouseRole =
+      actor?.role === 'ADMINISTRATION' ||
+      actor?.role === 'MANAGEMENT' ||
+      actor?.role === 'EXECUTIVE';
+    const warehouseId = isGlobalWarehouseRole
+      ? (query.warehouseId ?? actor?.warehouseId)
+      : (actor?.warehouseId ?? query.warehouseId);
 
     const loaded = await this.repository.findAll({
       warehouseId,

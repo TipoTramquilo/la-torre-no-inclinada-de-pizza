@@ -50,14 +50,14 @@ export class LoginHandler implements ICommandHandler<LoginCommand, LoginResponse
     const existing = this.mustExistUser(loaded.getRight(), command.email);
     if (existing.isLeft()) return Either.left(existing.getLeft());
 
-    const active = this.mustBeActiveUser(existing.getRight());
-    if (active.isLeft()) return Either.left(active.getLeft());
-
-    const user = active.getRight();
+    const user = existing.getRight();
     const verified = await this.mustMatchPassword(command.password, user);
     if (verified.isLeft()) return Either.left(verified.getLeft());
 
-    return this.createSessionInPostgres(user);
+    const active = this.mustBeActiveUser(user);
+    if (active.isLeft()) return Either.left(active.getLeft());
+
+    return this.createSessionInPostgres(active.getRight());
   }
 
   private mustExistUser(

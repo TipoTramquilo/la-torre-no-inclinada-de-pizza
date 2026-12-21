@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { apiClient, getApiBaseUrl } from './http-client';
 
 const RESOURCE_TO_QUERY_KEYS: Record<string, readonly string[]> = {
   Expediente: ['expedientes'],
@@ -12,6 +13,8 @@ const RESOURCE_TO_QUERY_KEYS: Record<string, readonly string[]> = {
   Warehouse: ['warehouses'],
 };
 
+const RECONNECT_DELAY_MS = 5_000;
+
 /**
  * Suscripción SSE (RNF-01) para reflejar cambios en tiempo real entre patio y oficina
  * invalidando únicamente las query keys afectadas en TanStack Query.
@@ -22,9 +25,10 @@ export function useRealtimeSync(enabled: boolean): void {
   useEffect(() => {
     if (!enabled || typeof EventSource === 'undefined') return undefined;
 
-    const rawBase: string = import.meta.env.VITE_API_BASE_URL ?? '/api';
-    const baseUrl = rawBase.replace(/\/+$/, '');
-    const source = new EventSource(`${baseUrl}/events/stream`, { withCredentials: true });
+    let cancelled = false;
+    let source: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const baseUrl = getApiBaseUrl();
 
     const onDomainEvent = (event: MessageEvent<string>) => {
       try {
@@ -41,10 +45,45 @@ export function useRealtimeSync(enabled: boolean): void {
       }
     };
 
-    source.addEventListener('domain-event', onDomainEvent as EventListener);
+    const connect = async (): Promise<void> => {
+      try {
+        const { ticket } = await apiClient.post<{ ticket: string }>('/auth/sse-ticket', {});
+        if (cancelled) return;
+
+        const onError = () => {
+          source?.removeEventListener('domain-event', onDomainEvent as EventListener);
+          source?.close();
+          source = null;
+          if (!cancelled) {
+            reconnectTimer = setTimeout(() => {
+              void connect();
+            }, RECONNECT_DELAY_MS);
+          }
+        };
+
+        source = new EventSource(`${baseUrl}/events/stream?ticket=${encodeURIComponent(ticket)}`, {
+          withCredentials: true,
+        });
+        source.addEventListener('domain-event', onDomainEvent as EventListener);
+        source.addEventListener('error', onError, { once: true });
+      } catch {
+        if (!cancelled) {
+          reconnectTimer = setTimeout(() => {
+            void connect();
+          }, RECONNECT_DELAY_MS);
+        }
+      }
+    };
+
+    void connect();
+
     return () => {
-      source.removeEventListener('domain-event', onDomainEvent as EventListener);
-      source.close();
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (source) {
+        source.removeEventListener('domain-event', onDomainEvent as EventListener);
+        source.close();
+      }
     };
   }, [enabled, qc]);
 }
