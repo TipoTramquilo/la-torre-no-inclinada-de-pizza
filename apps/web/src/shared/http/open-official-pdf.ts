@@ -10,6 +10,7 @@ export type OfficialPdfDocType =
   | 'PRELIQUIDATION';
 
 async function openAuthenticatedBlob(path: string, fallbackDetail: string): Promise<void> {
+  const opened = window.open('', '_blank');
   const baseUrl = getApiBaseUrl();
   const token = getStoredAccessToken();
   const headers: Record<string, string> = {};
@@ -17,9 +18,16 @@ async function openAuthenticatedBlob(path: string, fallbackDetail: string): Prom
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, { headers, credentials: 'include' });
+  } catch (err) {
+    opened?.close();
+    throw err;
+  }
 
   if (!response.ok) {
+    opened?.close();
     try {
       const raw: unknown = await response.json();
       if (isProblemDetails(raw)) {
@@ -40,12 +48,14 @@ async function openAuthenticatedBlob(path: string, fallbackDetail: string): Prom
 
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
-  const opened = window.open(objectUrl, '_blank', 'noopener,noreferrer');
-  if (!opened) {
-    URL.revokeObjectURL(objectUrl);
-    throw new Error(
-      'El navegador bloqueó la ventana emergente del documento. Permite ventanas emergentes e intenta nuevamente.',
-    );
+  if (opened) {
+    opened.location.href = objectUrl;
+  } else {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
   }
   setTimeout(() => {
     URL.revokeObjectURL(objectUrl);
