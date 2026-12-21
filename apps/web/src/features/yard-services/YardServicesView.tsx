@@ -698,7 +698,33 @@ export function YardServicesView({
               </thead>
               <tbody>
                 {items.map((sheet) => (
-                  <tr key={sheet.id} className="transition-colors hover:bg-sub/40">
+                  <tr
+                    key={sheet.id}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'copy';
+                      if (!uploadSignedMutation.isPending) setDraggingSheetId(sheet.id);
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setDraggingSheetId((cur) => (cur === sheet.id ? null : cur));
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDraggingSheetId(null);
+                      if (uploadSignedMutation.isPending) return;
+                      const file = e.dataTransfer.files[0];
+                      if (file) {
+                        uploadSignedMutation.mutate({ sheet, file });
+                      }
+                    }}
+                    className={`transition-colors ${
+                      draggingSheetId === sheet.id
+                        ? 'bg-sub/80 ring-1 ring-inset ring-t1'
+                        : 'hover:bg-sub/40'
+                    }`}
+                  >
                     <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
                       <span className="block font-semibold tabular-nums text-t1">
                         {sheet.sheetNumber}
