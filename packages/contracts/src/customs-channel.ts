@@ -15,7 +15,6 @@ export interface PositioningItemContract {
   id: string;
   siglas: string;
   containerId: string | null;
-  yardSlot: string | null;
   matchStatus: PositioningItemStatus;
 }
 

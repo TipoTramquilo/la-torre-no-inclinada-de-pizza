@@ -15,7 +15,6 @@ export const CONTAINER_SQL = {
       siglas,
       expected_seal_code,
       physical_seal_code,
-      yard_slot,
       status,
       customs_channel,
       received_at,
@@ -36,7 +35,6 @@ export const CONTAINER_SQL = {
       c.siglas,
       c.expected_seal_code,
       c.physical_seal_code,
-      c.yard_slot,
       c.status,
       c.customs_channel,
       c.received_at,
@@ -61,7 +59,6 @@ export const CONTAINER_SQL = {
       c.siglas,
       c.expected_seal_code,
       c.physical_seal_code,
-      c.yard_slot,
       c.status,
       c.customs_channel,
       c.received_at,
@@ -88,7 +85,7 @@ export const CONTAINER_SQL = {
       )
       AND (
         $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
+        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
       )
       AND ($7::uuid IS NULL OR c.id < $7)
     ORDER BY c.id DESC
@@ -102,7 +99,6 @@ export const CONTAINER_SQL = {
       c.siglas,
       c.expected_seal_code,
       c.physical_seal_code,
-      c.yard_slot,
       c.status,
       c.customs_channel,
       c.received_at,
@@ -129,7 +125,7 @@ export const CONTAINER_SQL = {
       )
       AND (
         $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
+        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
       )
       AND ($7::uuid IS NULL OR c.id > $7)
     ORDER BY c.id ASC
@@ -160,13 +156,12 @@ export const CONTAINER_SQL = {
       )
       AND (
         $6::text IS NULL
-        OR (c.siglas || ' ' || c.expected_seal_code || ' ' || COALESCE(c.yard_slot, '')) ILIKE '%' || $6 || '%'
+        OR (c.siglas || ' ' || c.expected_seal_code) ILIKE '%' || $6 || '%'
       )
   `,
   UPDATE_RECEIVE_IN_YARD: `
     UPDATE containers
     SET physical_seal_code = $2,
-        yard_slot = $3,
         status = 'IN_YARD',
         received_at = NOW(),
         updated_at = NOW()
@@ -178,7 +173,6 @@ export const CONTAINER_SQL = {
       siglas,
       expected_seal_code,
       physical_seal_code,
-      yard_slot,
       status,
       customs_channel,
       received_at,
@@ -187,7 +181,7 @@ export const CONTAINER_SQL = {
       planilla84_number,
       exit_pass_number,
       withdrawn_at,
-      $4::boolean AS has_discrepancy,
+      $3::boolean AS has_discrepancy,
       created_at,
       updated_at
   `,
@@ -217,7 +211,6 @@ export const CONTAINER_SQL = {
       siglas,
       expected_seal_code,
       physical_seal_code,
-      yard_slot,
       status,
       customs_channel,
       received_at,
@@ -244,7 +237,6 @@ export const CONTAINER_SQL = {
       siglas,
       expected_seal_code,
       physical_seal_code,
-      yard_slot,
       status,
       customs_channel,
       received_at,
@@ -278,7 +270,6 @@ export const CONTAINER_SQL = {
       siglas,
       expected_seal_code,
       physical_seal_code,
-      yard_slot,
       status,
       customs_channel,
       received_at,

@@ -126,7 +126,6 @@ export class ContainersController {
         containerId: params.containerId,
         observedSiglas: body.observedSiglas,
         observedSealCode: body.observedSealCode,
-        yardSlot: body.yardSlot,
         notes: body.notes ?? null,
       }),
     );

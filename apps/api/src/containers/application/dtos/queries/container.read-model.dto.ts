@@ -24,7 +24,6 @@ export function toContainerReadModel(record: ContainerRecord): ContainerReadMode
     siglas: record.siglas,
     expectedSealCode: record.expectedSealCode,
     physicalSealCode: record.physicalSealCode,
-    yardSlot: record.yardSlot,
     status: record.status,
     customsChannel: record.customsChannel,
     receivedAt: record.receivedAt ? record.receivedAt.toISOString() : null,

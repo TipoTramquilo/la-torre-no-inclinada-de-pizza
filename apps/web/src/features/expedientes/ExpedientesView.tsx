@@ -781,7 +781,7 @@ export function ExpedientesView({
                             </span>
                           </div>
                           <span className="rounded-chip bg-sub px-2 py-0.5 text-[10px] font-semibold text-t2">
-                            {c.yardSlot ? `Slot ${c.yardSlot}` : CONTAINER_STATUS_LABELS[c.status]}
+                            {CONTAINER_STATUS_LABELS[c.status]}
                           </span>
                         </div>
                       ))}

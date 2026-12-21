@@ -18,7 +18,6 @@ export interface ContainerContract {
   siglas: string;
   expectedSealCode: string;
   physicalSealCode: string | null;
-  yardSlot: string | null;
   status: ContainerStatus;
   customsChannel: CustomsChannel | null;
   receivedAt: string | null;

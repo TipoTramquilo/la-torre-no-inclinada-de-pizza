@@ -58,7 +58,6 @@ const STATUS_LABELS: Record<ContainerStatus, string> = {
 const receiveSchema = z.object({
   observedSiglas: z.string().trim().min(4, 'Las siglas observadas son obligatorias.'),
   observedSealCode: z.string().trim().min(3, 'El precinto físico es obligatorio.'),
-  yardSlot: z.string().trim().min(2, 'La ubicación en patio es obligatoria.'),
   notes: z.string().trim().max(300).optional(),
 });
 
@@ -220,7 +219,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
     reset({
       observedSiglas: container.siglas,
       observedSealCode: container.expectedSealCode,
-      yardSlot: '',
       notes: '',
     });
   };
@@ -382,7 +380,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 <tr className="border-b border-hairline text-left text-[10px] font-semibold text-muted">
                   <th className="px-2.5 py-2">Siglas</th>
                   <th className="px-2.5 py-2">Precinto BL / Físico</th>
-                  <th className="px-2.5 py-2">Ubicación Patio</th>
                   <th className="px-2.5 py-2 text-right">Días en Patio</th>
                   <th className="px-2.5 py-2">Semáforo</th>
                   <th className="px-2.5 py-2">SIDUNEA</th>
@@ -415,7 +412,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           Físico: {c.physicalSealCode ?? 'Pendiente'}
                         </span>
                       </td>
-                      <td className="px-2.5 py-3 text-t2">{c.yardSlot ?? '—'}</td>
                       <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
                         {formatInt(c.daysInYard)}d
                         {c.isOverFreeDays && (
@@ -712,20 +708,6 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   <p className="mt-0.5 text-[11px] text-red-700">
                     {errors.observedSealCode.message}
                   </p>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-t2">
-                  Ubicación asignada en patio (Slot)
-                </label>
-                <input
-                  {...register('yardSlot')}
-                  placeholder="A-04"
-                  className="h-11 w-full rounded-ctrl border border-border-strong bg-canvas px-3 text-xs text-t1"
-                />
-                {errors.yardSlot && (
-                  <p className="mt-0.5 text-[11px] text-red-700">{errors.yardSlot.message}</p>
                 )}
               </div>
 

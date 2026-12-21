@@ -141,7 +141,6 @@ CREATE TABLE IF NOT EXISTS containers (
   siglas                TEXT NOT NULL,
   expected_seal_code    TEXT NOT NULL,
   physical_seal_code    TEXT NULL,
-  yard_slot             TEXT NULL,
   status                TEXT NOT NULL DEFAULT 'AT_PORT' CHECK (
     status IN (
       'ON_VESSEL',
@@ -264,7 +263,6 @@ CREATE TABLE IF NOT EXISTS positioning_items (
   batch_id      UUID NOT NULL REFERENCES positioning_batches (id) ON DELETE CASCADE,
   siglas        TEXT NOT NULL,
   container_id  UUID NULL REFERENCES containers (id) ON DELETE SET NULL,
-  yard_slot     TEXT NULL,
   match_status  TEXT NOT NULL CHECK (match_status IN ('MATCHED_IN_YARD', 'NOT_IN_YARD')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -394,7 +392,7 @@ CREATE INDEX IF NOT EXISTS idx_containers_warehouse_id_desc
 
 CREATE INDEX IF NOT EXISTS idx_containers_search_trgm
   ON containers USING gin (
-    (siglas || ' ' || expected_seal_code || ' ' || COALESCE(yard_slot, '')) gin_trgm_ops
+    (siglas || ' ' || expected_seal_code) gin_trgm_ops
   );
 
 CREATE INDEX IF NOT EXISTS idx_containers_abandonment_check

@@ -33,9 +33,10 @@ const RECEIVABLE_STATUSES = new Set(['ON_VESSEL', 'AT_PORT', 'IN_HAULAGE']);
   resourceIdFrom: (cmd) => cmd.containerId,
 })
 @CommandHandler(ReceiveContainerInYardCommand)
-export class ReceiveContainerInYardHandler
-  implements ICommandHandler<ReceiveContainerInYardCommand, ReceiveContainerInYardResponse>
-{
+export class ReceiveContainerInYardHandler implements ICommandHandler<
+  ReceiveContainerInYardCommand,
+  ReceiveContainerInYardResponse
+> {
   public constructor(
     @Inject(CONTAINERS_TOKENS.REPOSITORY)
     private readonly containerRepository: IContainerRepository,
@@ -64,7 +65,6 @@ export class ReceiveContainerInYardHandler
       containerId: container.id,
       observedSiglas: command.observedSiglas,
       observedSealCode: command.observedSealCode,
-      yardSlot: command.yardSlot,
       discrepancy: hasMismatch
         ? {
             id: this.idGenerator.generateId(),

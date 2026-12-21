@@ -17,7 +17,6 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
     siglas: 'MSKU1234567',
     expectedSealCode: 'SEAL-001',
     physicalSealCode: null,
-    yardSlot: null,
     status: 'AT_PORT',
     customsChannel: null,
     receivedAt: null,
@@ -38,7 +37,6 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
       Either.right({
         ...(container ?? pendingContainer),
         physicalSealCode: input.observedSealCode,
-        yardSlot: input.yardSlot,
         status: 'IN_YARD',
         receivedAt: new Date(),
         hasDiscrepancy: Boolean(input.discrepancy),
@@ -72,7 +70,6 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
         containerId: pendingContainer.id,
         observedSiglas: 'MSKU1234567',
         observedSealCode: 'SEAL-999-BROKEN',
-        yardSlot: 'A-04',
         notes: 'Precinto sustituido en puerto',
       }),
     );
@@ -92,7 +89,6 @@ describe('ReceiveContainerInYardHandler (RF-08 / RF-09)', () => {
         containerId: pendingContainer.id,
         observedSiglas: 'MSKU1234567',
         observedSealCode: 'SEAL-001',
-        yardSlot: 'A-04',
         notes: null,
       }),
     );

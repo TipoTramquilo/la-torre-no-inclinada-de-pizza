@@ -21,7 +21,6 @@ interface ContainerRow {
   siglas: string;
   expected_seal_code: string;
   physical_seal_code: string | null;
-  yard_slot: string | null;
   status: ContainerStatus;
   customs_channel: CustomsChannel | null;
   received_at: Date | null;
@@ -43,7 +42,6 @@ function mapContainerRow(row: ContainerRow): ContainerRecord {
     siglas: row.siglas,
     expectedSealCode: row.expected_seal_code,
     physicalSealCode: row.physical_seal_code,
-    yardSlot: row.yard_slot,
     status: row.status,
     customsChannel: row.customs_channel,
     receivedAt: row.received_at ? new Date(row.received_at) : null,
@@ -166,7 +164,6 @@ export class PostgresContainerRepository implements IContainerRepository {
           const res = await client.query<ContainerRow>(CONTAINER_SQL.UPDATE_RECEIVE_IN_YARD, [
             input.containerId,
             input.observedSealCode,
-            input.yardSlot,
             Boolean(input.discrepancy),
           ]);
           return mapContainerRow(res.rows[0]);

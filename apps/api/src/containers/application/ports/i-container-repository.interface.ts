@@ -9,7 +9,6 @@ export interface ContainerRecord {
   siglas: string;
   expectedSealCode: string;
   physicalSealCode: string | null;
-  yardSlot: string | null;
   status: ContainerStatus;
   customsChannel: CustomsChannel | null;
   receivedAt: Date | null;
@@ -35,7 +34,6 @@ export interface ReceiveContainerInput {
   containerId: string;
   observedSiglas: string;
   observedSealCode: string;
-  yardSlot: string;
   discrepancy?: {
     id: string;
     warehouseId: string;

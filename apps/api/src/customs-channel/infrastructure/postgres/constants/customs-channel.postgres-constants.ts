@@ -18,15 +18,15 @@ export const CUSTOMS_CHANNEL_SQL = {
     RETURNING id, warehouse_id, TO_CHAR(scheduled_for, 'YYYY-MM-DD') AS scheduled_for, source_file_name, created_at
   `,
   FIND_IN_YARD_BY_SIGLAS: `
-    SELECT id, siglas, yard_slot
+    SELECT id, siglas
     FROM containers
     WHERE warehouse_id = $1
       AND siglas = ANY($2::text[])
       AND status IN ('IN_YARD', 'IN_INSPECTION')
   `,
   INSERT_ITEM: `
-    INSERT INTO positioning_items (id, batch_id, siglas, container_id, yard_slot, match_status)
-    VALUES ($1, $2, $3, $4, $5, $6)
+    INSERT INTO positioning_items (id, batch_id, siglas, container_id, match_status)
+    VALUES ($1, $2, $3, $4, $5)
   `,
   LIST_BATCHES: `
     WITH page AS (

@@ -25,7 +25,6 @@ interface ContainerStateRow {
 interface MatchedContainerRow {
   id: string;
   siglas: string;
-  yard_slot: string | null;
 }
 
 interface BatchRow {
@@ -132,7 +131,6 @@ export class PostgresCustomsChannelRepository implements ICustomsChannelReposito
                 input.batchId,
                 item.siglas,
                 found?.id ?? null,
-                found?.yard_slot ?? null,
                 found ? 'MATCHED_IN_YARD' : 'NOT_IN_YARD',
               ]);
             }),
