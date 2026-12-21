@@ -787,9 +787,21 @@ export function YardServicesView({
                       </div>
                     </td>
                     <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
-                      <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
-                        {STATUS_LABELS[sheet.status]}
-                      </span>
+                      {(() => {
+                        const signedCount =
+                          Number(Boolean(sheet.signedBySeniatAt)) +
+                          Number(Boolean(sheet.signedByAgentAt)) +
+                          Number(Boolean(sheet.signedByYardAt));
+                        const label =
+                          sheet.status === 'PARTIALLY_SIGNED'
+                            ? `Firmas en curso (${signedCount}/3)`
+                            : STATUS_LABELS[sheet.status];
+                        return (
+                          <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold tabular-nums text-t2">
+                            {label}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 pr-5 pl-2 text-right 2xl:pl-3">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
