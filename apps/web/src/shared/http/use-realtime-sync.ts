@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ApiProblemError } from './api-problem-error';
 import { apiClient, getApiBaseUrl } from './http-client';
 
 const RESOURCE_TO_QUERY_KEYS: Record<string, readonly string[]> = {
@@ -67,7 +68,11 @@ export function useRealtimeSync(enabled: boolean): void {
         });
         source.addEventListener('domain-event', onDomainEvent as EventListener);
         source.addEventListener('error', onError, { once: true });
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof ApiProblemError && (err.status === 401 || err.status === 403)) {
+          cancelled = true;
+          return;
+        }
         if (!cancelled) {
           reconnectTimer = setTimeout(() => {
             void connect();
