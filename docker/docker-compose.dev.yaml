@@ -74,6 +74,8 @@ services:
     environment:
       PGHOST: postgres
       PGPORT: 5432
+      DATABASE_USER: ${DATABASE_USER:-almacen_user}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-changeme_app_password}
     volumes:
       - ./migrate:/migrate:ro,z
     entrypoint: ['sh', '/migrate/run.sh']
