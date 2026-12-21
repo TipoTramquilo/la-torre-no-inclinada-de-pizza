@@ -57,8 +57,12 @@ export function DocumentPreviewModal() {
         }
       }}
     >
-      <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-shell border border-border-strong bg-card shadow-xl">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-2.5">
+      <div
+        className={`flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden bg-card shadow-2xl ${
+          isPdf ? 'rounded-t-card rounded-b-none' : 'rounded-card'
+        }`}
+      >
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted" />
             <strong className="truncate text-xs font-semibold text-t1">{doc.fileName}</strong>
@@ -68,7 +72,7 @@ export function DocumentPreviewModal() {
             <a
               href={doc.objectUrl}
               download={doc.fileName}
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Descargar</span>
@@ -78,7 +82,7 @@ export function DocumentPreviewModal() {
               href={doc.objectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t1 transition-colors hover:bg-sub"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Abrir aparte</span>
@@ -88,20 +92,20 @@ export function DocumentPreviewModal() {
               type="button"
               onClick={close}
               aria-label="Cerrar vista previa"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-stage">
+        <div
+          className={`flex min-h-0 flex-1 items-center justify-center bg-stage ${
+            isPdf ? 'overflow-hidden' : 'overflow-auto'
+          }`}
+        >
           {isPdf ? (
-            <iframe
-              src={doc.objectUrl}
-              title={doc.fileName}
-              className="h-full w-full border-0 bg-white"
-            />
+            <iframe src={doc.objectUrl} title={doc.fileName} className="h-full w-full border-0" />
           ) : isImage ? (
             <img
               src={doc.objectUrl}
