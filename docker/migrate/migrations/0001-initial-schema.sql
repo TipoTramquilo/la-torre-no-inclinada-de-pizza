@@ -479,6 +479,18 @@ CREATE INDEX IF NOT EXISTS idx_expedientes_warehouse_status_cargo
 CREATE INDEX IF NOT EXISTS idx_receipt_discrepancies_warehouse_container
   ON receipt_discrepancies (warehouse_id, container_id);
 
+CREATE INDEX IF NOT EXISTS idx_expediente_attachments_signed_sheet
+  ON expediente_attachments (expediente_id, created_at DESC)
+  WHERE file_name LIKE 'HojaFirmada-%';
+
+CREATE INDEX IF NOT EXISTS idx_service_sheets_search_trgm
+  ON service_sheets
+  USING gin ((sheet_number || ' ' || service_name) gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_haulages_search_trgm
+  ON haulages
+  USING gin ((truck_plate || ' ' || driver_name || ' ' || carrier_name) gin_trgm_ops);
+
 -- ============================================================
 --  5. Permisos (almacen_app)
 -- ============================================================
