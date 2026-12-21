@@ -1,6 +1,7 @@
 import type { LoginResponseContract } from '@almacen/contracts';
 import { getApiBaseUrl } from '@/shared/http/http-client';
 import { ThemeSwitch } from '@/shared/ui/ThemeSwitch';
+import { InteractiveDotsCanvas } from './InteractiveDotsCanvas';
 import { LoginForm } from './LoginForm';
 
 interface LoginScreenProps {
@@ -53,12 +54,14 @@ export function LoginScreen({
   const apiBase = getApiBaseUrl();
 
   return (
-    <div className="bg-dots relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
-      <div className="fixed top-4 right-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
+      <InteractiveDotsCanvas nightMode={nightMode} />
+
+      <div className="fixed top-4 right-4 z-10">
         <ThemeSwitch nightMode={nightMode} onToggle={onToggleNightMode} />
       </div>
 
-      <div className="grid w-full max-w-205 grid-cols-1 overflow-hidden rounded-shell border border-border-strong bg-card shadow-sm md:grid-cols-12">
+      <div className="surface-card relative z-10 grid w-full max-w-205 grid-cols-1 overflow-hidden rounded-shell border border-border-strong bg-card md:grid-cols-12">
         {/* Panel fotográfico izquierdo */}
         <div className="relative hidden min-h-120 overflow-hidden bg-t1 md:col-span-5 md:block">
           <img
