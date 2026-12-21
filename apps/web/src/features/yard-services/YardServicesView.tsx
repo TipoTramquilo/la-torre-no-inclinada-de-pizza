@@ -441,7 +441,7 @@ export function YardServicesView({
                 setSelectedServiceIds([]);
                 setRegisterFeedback(null);
               }}
-              className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+              className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
             >
               <option value="">
                 {containersQuery.isLoading
@@ -586,7 +586,7 @@ export function YardServicesView({
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar hoja, siglas o servicio..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -598,7 +598,7 @@ export function YardServicesView({
                   setStatusFilter(status);
                   setCursorStack([]);
                 }}
-                className={`rounded-chip border px-3 py-1.5 text-[0.6875rem] font-semibold ${
+                className={`inline-flex h-8 items-center rounded-chip border px-3 text-[0.6875rem] font-semibold transition-colors ${
                   statusFilter === status
                     ? 'border-t1 bg-act text-t1'
                     : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -615,7 +615,7 @@ export function YardServicesView({
                 setSortOrder(e.target.value as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="desc">Más recientes</option>
               <option value="asc">Más antiguos</option>
@@ -627,7 +627,7 @@ export function YardServicesView({
               <button
                 type="button"
                 onClick={onOpenCatalogAdmin}
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 <span>Administrar Servicios</span>
@@ -638,7 +638,7 @@ export function YardServicesView({
               onClick={() => {
                 setSealingOpen(true);
               }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
             >
               <Lock className="h-3.5 w-3.5" />
               <span>Actas de Precintaje</span>
@@ -648,7 +648,7 @@ export function YardServicesView({
               onClick={() => {
                 setShowPicker((prev) => !prev);
               }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Registrar servicios</span>

@@ -20,6 +20,7 @@ import {
   HAULAGE_STATUSES,
   type CarrierType,
   type ContainersPageContract,
+  type ContainerStatus,
   type HaulageContract,
   type HaulageMilestone,
   type HaulageOrigin,
@@ -37,6 +38,18 @@ import { formatInt, formatMoney } from '@/shared/format/number';
 import { downloadCsvFile, printListDocument } from '@/shared/export/export-list';
 
 const PAGE_SIZE = 20;
+
+const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
+  ON_VESSEL: 'En Buque',
+  AT_PORT: 'En Puerto',
+  IN_HAULAGE: 'En Acarreo',
+  IN_YARD: 'En Patio',
+  IN_INSPECTION: 'En Reconocimiento',
+  RELEASED: 'Liberado',
+  WITHDRAWN: 'Retirado',
+  LEGAL_ABANDONMENT: 'Abandono Legal',
+  CANCELLED: 'Anulado',
+};
 
 const HAULAGE_STATUS_LABELS: Record<HaulageStatus, string> = {
   SCHEDULED: 'Programado',
@@ -279,7 +292,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar siglas, placa, chofer o transportista..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -291,7 +304,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   setCarrierFilter(type);
                   setCursorStack([]);
                 }}
-                className={`rounded-chip border px-3 py-1.5 text-[0.6875rem] font-semibold ${
+                className={`inline-flex h-8 items-center rounded-chip border px-3 text-[0.6875rem] font-semibold transition-colors ${
                   carrierFilter === type
                     ? 'border-t1 bg-act text-t1'
                     : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -308,7 +321,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 setStatusFilter(e.target.value as HaulageStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los estatus</option>
               {HAULAGE_STATUSES.map((st) => (
@@ -325,7 +338,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                 setSortOrder(e.target.value as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="desc">Más recientes</option>
               <option value="asc">Más antiguos</option>
@@ -763,12 +776,18 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       )}
 
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-card border border-hairline bg-card p-5 shadow-lg">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Asignar Nuevo Acarreo"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
+          <div className="w-full max-w-lg rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Asignar Nuevo Acarreo (RF-16)</h3>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setCreateOpen(false);
                 }}
@@ -793,7 +812,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                   <option value="">Selecciona contenedor...</option>
                   {(containersSelectorQuery.data?.items ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.siglas} ({c.status})
+                      {c.siglas} ({CONTAINER_STATUS_LABELS[c.status]})
                     </option>
                   ))}
                 </select>
@@ -946,8 +965,13 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
       )}
 
       {settlementOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-card border border-hairline bg-card p-5 shadow-lg">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Liquidación de Acarreos"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-t1">
@@ -959,6 +983,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
               </div>
               <button
                 type="button"
+                aria-label="Cerrar liquidación de acarreos"
                 onClick={() => {
                   setSettlementOpen(false);
                 }}

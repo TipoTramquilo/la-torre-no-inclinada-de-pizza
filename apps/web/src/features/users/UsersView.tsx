@@ -159,7 +159,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar nombre o correo..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -169,7 +169,7 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
               onChange={(e) => {
                 setRoleFilter(e.target.value as UserRole | 'ALL');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los roles</option>
               {USER_ROLES.map((r) => (
@@ -247,12 +247,18 @@ export function UsersView({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       {/* Modal Nuevo Usuario */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Crear Usuario"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Crear Usuario</h3>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setModalOpen(false);
                 }}

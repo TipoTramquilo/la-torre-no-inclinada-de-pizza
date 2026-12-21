@@ -400,7 +400,7 @@ export function ExpedientesView({
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, BL, buque o consignatario..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -411,7 +411,7 @@ export function ExpedientesView({
                 setStatusFilter(e.target.value as ExpedienteStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los estatus</option>
               {EXPEDIENTE_STATUSES.map((status) => (
@@ -428,7 +428,7 @@ export function ExpedientesView({
                 setSortOrder(e.target.value as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="desc">Más recientes</option>
               <option value="asc">Más antiguos</option>
@@ -551,10 +551,10 @@ export function ExpedientesView({
 
         {totalCount > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-[0.6875rem] text-muted">
-            <span>
+            <span className="tabular-nums">
               Página <strong className="text-t1">{pageNumber}</strong> · Mostrando{' '}
-              <strong className="text-t1">{items.length}</strong> de{' '}
-              <strong className="text-t1">{totalCount}</strong> expedientes
+              <strong className="text-t1">{formatInt(items.length)}</strong> de{' '}
+              <strong className="text-t1">{formatInt(totalCount)}</strong> expedientes
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -588,12 +588,18 @@ export function ExpedientesView({
 
       {/* Modal Nuevo Expediente estilo prototipo */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Abrir Nuevo Expediente"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Abrir Nuevo Expediente</h3>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setModalOpen(false);
                 }}
@@ -764,6 +770,9 @@ export function ExpedientesView({
       {/* Modal Detalle de Expediente */}
       {selectedExpedienteId && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detalle de Expediente"
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
           onClick={() => {
             setSelectedExpedienteId(null);
@@ -790,6 +799,7 @@ export function ExpedientesView({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar detalle de expediente"
                 onClick={() => {
                   setSelectedExpedienteId(null);
                 }}

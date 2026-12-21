@@ -308,7 +308,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   setCursorStack([]);
                 }}
                 placeholder="Buscar correlativo, siglas o referencia de pago..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -320,7 +320,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   setStatusFilter(status);
                   setCursorStack([]);
                 }}
-                className={`rounded-chip border px-3 py-1.5 text-[0.6875rem] font-semibold ${
+                className={`inline-flex h-8 items-center rounded-chip border px-3 text-[0.6875rem] font-semibold transition-colors ${
                   statusFilter === status
                     ? 'border-t1 bg-act text-t1'
                     : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -337,7 +337,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 setSortOrder(e.target.value as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="desc">Más recientes</option>
               <option value="asc">Más antiguos</option>
@@ -492,6 +492,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                               setCancelReason('');
                             }}
                             title="Anular preliquidación"
+                            aria-label="Anular preliquidación"
                             className="inline-flex min-h-8.5 items-center gap-1 rounded-ctrl border border-border-strong bg-card px-2 text-[0.6875rem] font-semibold text-t2 hover:bg-sub hover:text-t1"
                           >
                             <Ban className="h-3 w-3" />
@@ -561,7 +562,12 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Generar Preliquidación */}
       {generateOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Generar Preliquidación"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
@@ -572,6 +578,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               </div>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setGenerateOpen(false);
                 }}
@@ -741,7 +748,12 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
 
       {/* Modal Registrar Pago */}
       {settling && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Saldar Preliquidación"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
@@ -755,6 +767,7 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
               </div>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setSettling(null);
                 }}

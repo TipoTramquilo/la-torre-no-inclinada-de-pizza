@@ -95,7 +95,9 @@ export function App() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [oauthError, setOauthError] = useState<string | null>(() => consumeOAuthHash().oauthError);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768,
+  );
   const [nightMode, setNightMode] = useState(false);
   const [tabletMode, setTabletMode] = useState(false);
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
@@ -308,6 +310,7 @@ export function App() {
                     key={item.to}
                     to={item.to}
                     title={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`flex h-[clamp(1.95rem,5.2dvh,2.5rem)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ctrl border px-2.5 text-left text-xs transition-colors ${
                       isActive
                         ? 'border-border-strong bg-sub font-semibold text-t1'
@@ -387,7 +390,7 @@ export function App() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1.5">
-          <h1 className="pl-1.5 text-[1.75rem] font-semibold leading-tight tracking-tight text-t1">
+          <h1 className="pl-1.5 text-xl font-semibold leading-tight tracking-tight text-t1 sm:text-[1.75rem]">
             {activeItem.label}
           </h1>
 
@@ -434,7 +437,7 @@ export function App() {
             <button
               type="button"
               onClick={toggleNightMode}
-              className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 hover:bg-sub"
+              className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
             >
               {nightMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               <span>{nightMode ? 'Claro' : 'Nocturno'}</span>
@@ -483,7 +486,9 @@ export function App() {
                 <Link
                   key={tab.to}
                   to={tab.to}
-                  className={`flex h-12 items-center justify-center gap-2 rounded-ctrl border text-xs font-semibold ${
+                  aria-label={tab.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex h-12 items-center justify-center gap-2 rounded-ctrl border text-xs font-semibold transition-colors ${
                     isActive
                       ? 'border-t1 bg-t1 text-card'
                       : 'border-hairline bg-sub text-t2 hover:bg-act hover:text-t1'

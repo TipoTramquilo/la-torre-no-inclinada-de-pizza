@@ -58,7 +58,7 @@ export function LoginScreen({
         <button
           type="button"
           onClick={onToggleNightMode}
-          className="inline-flex min-h-9 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+          className="inline-flex min-h-9 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
         >
           {nightMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           <span>{nightMode ? 'Claro' : 'Nocturno'}</span>

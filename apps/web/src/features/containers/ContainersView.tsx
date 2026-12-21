@@ -444,7 +444,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                   setCursorStack([]);
                 }}
                 placeholder="Buscar siglas, precinto o ubicación en patio..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -455,7 +455,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 setStatusFilter(e.target.value as ContainerStatus | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los estatus</option>
               {CONTAINER_STATUSES.map((status) => (
@@ -472,7 +472,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 setChannelFilter(e.target.value as CustomsChannel | 'NONE' | 'ALL');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los semáforos</option>
               {CUSTOMS_CHANNELS.map((ch) => (
@@ -490,7 +490,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                 setSortOrder(e.target.value as 'desc' | 'asc');
                 setCursorStack([]);
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="desc">Más recientes</option>
               <option value="asc">Más antiguos</option>
@@ -502,7 +502,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
             onClick={() => {
               setShowRegisterModal(true);
             }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-ctrl bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Registrar Contenedor</span>
@@ -550,7 +550,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
                           {c.siglas}
                           {c.hasDiscrepancy && (
                             <span title="Discrepancia de precinto/siglas detectada">
-                              <ShieldAlert className="h-3.5 w-3.5 text-amber-700" />
+                              <ShieldAlert className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
                             </span>
                           )}
                         </span>
@@ -734,12 +734,18 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
 
       {/* Modal de Registro de Contenedor */}
       {showRegisterModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Registrar Contenedor"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="flex w-full max-w-115 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-t1">Registrar Contenedor</h3>
               <button
                 type="button"
+                aria-label="Cerrar modal"
                 onClick={() => {
                   setShowRegisterModal(false);
                 }}
@@ -976,7 +982,7 @@ export function ContainersView({ isAuthenticated }: { isAuthenticated: boolean }
           <div className="flex w-full max-w-105 flex-col gap-3.5 rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4.5 w-4.5 shrink-0 text-amber-700" />
+                <ShieldAlert className="h-4.5 w-4.5 shrink-0 text-amber-700 dark:text-amber-400" />
                 <h3 id="channel-block-title" className="text-sm font-semibold text-t1">
                   Cambio de semáforo no permitido
                 </h3>

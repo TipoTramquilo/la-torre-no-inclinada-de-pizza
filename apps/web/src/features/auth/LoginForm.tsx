@@ -107,7 +107,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             autoComplete="username"
             placeholder="nombre@empresa.com"
             {...registerWithoutWhitespace('email')}
-            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
+            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card"
           />
         </div>
         {errors.email && (
@@ -132,7 +132,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             autoComplete="current-password"
             placeholder="••••••••"
             {...registerWithoutWhitespace('password')}
-            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-10 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card focus:outline-none"
+            className="h-10 w-full rounded-ctrl border border-border-strong bg-canvas pr-10 pl-9.5 text-xs text-t1 placeholder:text-t3 transition-colors focus:border-t1 focus:bg-card"
           />
           <button
             type="button"

@@ -317,7 +317,7 @@ export function PrivateServicesCatalogView({
                   setSearch(e.target.value);
                 }}
                 placeholder="Buscar código, nombre o proveedor..."
-                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 focus:outline-none sm:min-w-64"
+                className="h-8 w-full rounded-ctrl border border-border-strong bg-canvas pr-3 pl-8 text-xs text-t1 placeholder:text-t3 focus:border-t1 sm:min-w-64"
               />
             </div>
 
@@ -328,7 +328,7 @@ export function PrivateServicesCatalogView({
                 onClick={() => {
                   setProviderFilter(type);
                 }}
-                className={`rounded-chip border px-3 py-1.5 text-[0.6875rem] font-semibold ${
+                className={`inline-flex h-8 items-center rounded-chip border px-3 text-[0.6875rem] font-semibold transition-colors ${
                   providerFilter === type
                     ? 'border-t1 bg-act text-t1'
                     : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -344,7 +344,7 @@ export function PrivateServicesCatalogView({
               onChange={(e) => {
                 setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
               }}
-              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1 focus:outline-none"
+              className="h-8 rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs font-medium text-t1 focus:border-t1"
             >
               <option value="ALL">Todos los estados</option>
               <option value="ACTIVE">Solo activos</option>
@@ -458,7 +458,12 @@ export function PrivateServicesCatalogView({
 
       {/* Modal Crear / Editar Servicio Privado */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingItem ? 'Modificar servicio' : 'Nuevo servicio'}
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 dark:bg-black/65"
+        >
           <div className="w-full max-w-lg rounded-card border border-border-strong bg-card p-5 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -503,7 +508,7 @@ export function PrivateServicesCatalogView({
                   <select
                     id="svc-warehouse"
                     {...form.register('warehouseId')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
                   >
                     <option value="">Selecciona una sede...</option>
                     {warehouses.map((wh) => (
@@ -533,7 +538,7 @@ export function PrivateServicesCatalogView({
                     type="text"
                     placeholder="SRV-POS"
                     {...form.register('code')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 font-mono text-xs uppercase text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 font-mono text-xs uppercase text-t1 focus:border-t1"
                   />
                   {form.formState.errors.code && (
                     <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
@@ -554,7 +559,7 @@ export function PrivateServicesCatalogView({
                     type="text"
                     placeholder="Ej. Posicionamiento para reconocimiento"
                     {...form.register('name')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
                   />
                   {form.formState.errors.name && (
                     <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
@@ -591,7 +596,7 @@ export function PrivateServicesCatalogView({
                         }
                       },
                     })}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
                   >
                     <option value="OWN">Propio</option>
                     <option value="THIRD_PARTY">Tercero</option>
@@ -610,7 +615,7 @@ export function PrivateServicesCatalogView({
                     type="text"
                     placeholder="FNP Patio"
                     {...form.register('defaultProviderName')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1 focus:border-t1"
                   />
                   {form.formState.errors.defaultProviderName && (
                     <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">
@@ -632,7 +637,7 @@ export function PrivateServicesCatalogView({
                     min="0"
                     step="0.01"
                     {...form.register('priceUsd')}
-                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs tabular-nums text-t1 focus:border-t1 focus:outline-none"
+                    className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs tabular-nums text-t1 focus:border-t1"
                   />
                   {form.formState.errors.priceUsd && (
                     <p className="mt-1 text-[0.6875rem] text-red-700 dark:text-red-400">

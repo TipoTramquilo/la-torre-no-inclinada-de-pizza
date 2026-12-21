@@ -63,7 +63,7 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
                 setResourceFilter(type);
                 setCursorStack([]);
               }}
-              className={`rounded-chip border px-2.5 py-1 text-[0.6875rem] font-semibold ${
+              className={`inline-flex h-8 items-center rounded-chip border px-2.5 text-[0.6875rem] font-semibold transition-colors ${
                 resourceFilter === type
                   ? 'border-t1 bg-act text-t1'
                   : 'border-border-strong bg-card text-t2 hover:bg-sub hover:text-t1'
@@ -117,7 +117,9 @@ export function AuditLogsView({ isAuthenticated }: { isAuthenticated: boolean })
                   <td className="px-3 py-2.5 text-t2">
                     {log.resourceType}
                     {log.resourceId ? (
-                      <span className="ml-1 text-[0.625rem] text-muted">({log.resourceId})</span>
+                      <span className="ml-1 font-mono text-[0.625rem] text-muted">
+                        ({log.resourceId})
+                      </span>
                     ) : null}
                   </td>
                   <td className="py-2.5 pr-5 pl-3 text-right">
