@@ -10,6 +10,7 @@ import type {
 import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { formatMoney } from '@/shared/format/number';
 
 const STAGES: ReadonlyArray<{
   key: HaulageMilestone;
@@ -100,7 +101,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Corte Terceros (USD)</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            ${thirdPartyUsd.toFixed(0)}
+            {formatMoney(thirdPartyUsd, 'USD', { decimals: 0 })}
           </strong>
           <span className="text-[10.5px] text-t3">Corte semanal de transportistas</span>
         </div>

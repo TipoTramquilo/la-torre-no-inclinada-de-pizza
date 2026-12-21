@@ -12,6 +12,7 @@ import { apiClient } from '@/shared/http/http-client';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { openOfficialPdf } from '@/shared/http/open-official-pdf';
 import { ApiProblemError } from '@/shared/http/api-problem-error';
+import { formatMoney, formatNumber } from '@/shared/format/number';
 
 const STATUS_LABELS: Record<PreliquidationStatus, string> = {
   DRAFT: 'Borrador',
@@ -140,14 +141,14 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
         <div className="flex min-h-26 flex-col justify-between p-4">
           <span className="text-[11px] text-muted">Proyección Operativa USD</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            ${totalUsd.toFixed(0)}
+            {formatMoney(totalUsd, 'USD', { decimals: 0 })}
           </strong>
           <span className="text-[10.5px] text-t3">Cargos acumulados en USD</span>
         </div>
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-t-0 sm:border-l">
           <span className="text-[11px] text-muted">Equivalente Bs (Tasa BCV)</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            {totalVes.toLocaleString('es-VE', { maximumFractionDigits: 0 })}
+            {formatNumber(totalVes, { decimals: 0 })}
           </strong>
           <span className="text-[10.5px] text-t3">Conversión oficial BCV</span>
         </div>
@@ -256,13 +257,13 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                       </span>
                     </td>
                     <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
-                      ${p.totalUsd.toFixed(2)}
+                      {formatMoney(p.totalUsd, 'USD')}
                     </td>
                     <td className="px-2.5 py-3 text-right tabular-nums text-t2">
-                      {p.exchangeRateBcv.toFixed(2)}
+                      {formatNumber(p.exchangeRateBcv)}
                     </td>
                     <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
-                      Bs {p.totalVes.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                      {formatMoney(p.totalVes, 'VES')}
                     </td>
                     <td className="px-2.5 py-3">
                       <span className="inline-flex items-center rounded-chip bg-act px-2 py-1 text-[10px] font-semibold text-t1">
@@ -356,30 +357,31 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                 <div className="flex items-center justify-between text-t2">
                   <span>Almacenaje base (primeros 21 días libres)</span>
                   <span className="font-semibold tabular-nums text-t1">
-                    ${autoStorageUsd.toFixed(2)}
+                    {formatMoney(autoStorageUsd, 'USD')}
                   </span>
                 </div>
                 {autoExtraStorageUsd > 0 && (
                   <div className="flex items-center justify-between text-t2">
                     <span>
-                      Almacenaje adicional ({extraDays} días × ${extraDayTariff.toFixed(2)}/día)
+                      Almacenaje adicional ({extraDays} días × {formatMoney(extraDayTariff, 'USD')}
+                      /día)
                     </span>
                     <span className="font-semibold tabular-nums text-t1">
-                      ${autoExtraStorageUsd.toFixed(2)}
+                      {formatMoney(autoExtraStorageUsd, 'USD')}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between text-t2">
                   <span>Servicios de patio ({containerSheets.length} hoja(s))</span>
                   <span className="font-semibold tabular-nums text-t1">
-                    ${autoServicesUsd.toFixed(2)}
+                    {formatMoney(autoServicesUsd, 'USD')}
                   </span>
                 </div>
                 {parsedBolipuertos > 0 && (
                   <div className="flex items-center justify-between text-t2">
                     <span>Cargos Bolipuertos</span>
                     <span className="font-semibold tabular-nums text-t1">
-                      ${parsedBolipuertos.toFixed(2)}
+                      {formatMoney(parsedBolipuertos, 'USD')}
                     </span>
                   </div>
                 )}
@@ -387,14 +389,14 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   <div className="flex items-center justify-between text-t2">
                     <span>Descuento autorizado</span>
                     <span className="font-semibold tabular-nums text-t1">
-                      -${parsedDiscount.toFixed(2)}
+                      {formatMoney(-parsedDiscount, 'USD')}
                     </span>
                   </div>
                 )}
                 <div className="mt-1 flex items-center justify-between border-t border-hairline pt-2 text-t1">
                   <span className="font-semibold">Total estimado USD</span>
                   <strong className="text-sm font-semibold tabular-nums">
-                    ${estimatedTotalUsd.toFixed(2)}
+                    {formatMoney(estimatedTotalUsd, 'USD')}
                   </strong>
                 </div>
               </div>
@@ -494,8 +496,8 @@ export function BillingProjectionView({ isAuthenticated }: { isAuthenticated: bo
                   Saldar Preliquidación · {settling.correlative}
                 </h3>
                 <p className="text-[11px] text-muted">
-                  ${settling.totalUsd.toFixed(2)} USD · Bs{' '}
-                  {settling.totalVes.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                  {formatMoney(settling.totalUsd, 'USD')} USD ·{' '}
+                  {formatMoney(settling.totalVes, 'VES')}
                 </p>
               </div>
               <button

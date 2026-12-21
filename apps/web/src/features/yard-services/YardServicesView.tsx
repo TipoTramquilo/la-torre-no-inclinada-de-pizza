@@ -9,6 +9,7 @@ import type {
   ServiceSheetStatus,
   SignatureRole,
 } from '@almacen/contracts';
+import { formatMoney } from '@/shared/format/number';
 
 const CONTAINER_STATUS_LABELS: Record<ContainerStatus, string> = {
   ON_VESSEL: 'En Buque',
@@ -264,7 +265,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
         <div className="flex min-h-26 flex-col justify-between border-t border-hairline p-4 sm:border-l lg:border-t-0">
           <span className="text-[11px] text-muted">Servicios Proyectados</span>
           <strong className="text-[34px] font-semibold leading-none tracking-tight text-t1 tabular-nums">
-            ${totalUsd.toFixed(0)}
+            {formatMoney(totalUsd, 'USD', { decimals: 0 })}
           </strong>
           <span className="text-[10.5px] text-t3">Propios y terceros (USD)</span>
         </div>
@@ -523,7 +524,7 @@ export function YardServicesView({ isAuthenticated }: { isAuthenticated: boolean
                       </span>
                     </td>
                     <td className="px-2.5 py-3 text-right font-semibold tabular-nums text-t1">
-                      ${(sheet.quantity * sheet.unitPriceUsd).toFixed(2)}
+                      {formatMoney(sheet.quantity * sheet.unitPriceUsd, 'USD')}
                     </td>
                     <td className="px-2.5 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
