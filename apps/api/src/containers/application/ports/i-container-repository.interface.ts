@@ -89,6 +89,7 @@ export interface ContainersPageRecord {
     total: number;
     inYard: number;
     overFreeDays: number;
+    legalAbandonment: number;
     withDiscrepancy: number;
   } | null;
 }

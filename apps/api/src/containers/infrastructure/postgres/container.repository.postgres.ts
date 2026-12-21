@@ -84,6 +84,7 @@ export class PostgresContainerRepository implements IContainerRepository {
     total: number;
     inYard: number;
     overFreeDays: number;
+    legalAbandonment: number;
     withDiscrepancy: number;
   }>();
 
@@ -145,6 +146,7 @@ export class PostgresContainerRepository implements IContainerRepository {
               total: number;
               in_yard: number;
               over_free_days: number;
+              legal_abandonment: number;
               with_discrepancy: number;
             }>(summaryQuery.sql, summaryQuery.params)
           : Promise.resolve(null);
@@ -162,6 +164,7 @@ export class PostgresContainerRepository implements IContainerRepository {
                 total: s?.total ?? 0,
                 inYard: s?.in_yard ?? 0,
                 overFreeDays: s?.over_free_days ?? 0,
+                legalAbandonment: s?.legal_abandonment ?? 0,
                 withDiscrepancy: s?.with_discrepancy ?? 0,
               }
             : null);

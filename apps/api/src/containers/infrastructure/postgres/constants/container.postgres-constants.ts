@@ -352,6 +352,7 @@ export function buildCountContainersSummaryQuery(filter: ContainersSqlFilter): {
           AND c.status IN ('IN_YARD', 'IN_INSPECTION')
           AND c.received_at <= NOW() - INTERVAL '21 days'
       )::int AS over_free_days,
+      COUNT(*) FILTER (WHERE c.status = 'LEGAL_ABANDONMENT')::int AS legal_abandonment,
       ${discrepancyExpr} AS with_discrepancy
     FROM containers c
     ${joinClause}

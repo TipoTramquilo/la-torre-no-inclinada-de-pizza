@@ -64,6 +64,7 @@ export interface ContainersPageSummaryContract {
   total: number;
   inYard: number;
   overFreeDays: number;
+  legalAbandonment: number;
   withDiscrepancy: number;
 }
 

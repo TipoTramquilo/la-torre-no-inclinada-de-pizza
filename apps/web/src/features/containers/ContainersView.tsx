@@ -383,7 +383,7 @@ export function ContainersView({
   const totalCount = summary?.total ?? items.length;
   const inYardCount = summary?.inYard ?? 0;
   const over21Count = summary?.overFreeDays ?? 0;
-  const abandonedCount = items.filter((c) => c.status === 'LEGAL_ABANDONMENT').length;
+  const abandonedCount = summary?.legalAbandonment ?? 0;
   const discrepancyCount = summary?.withDiscrepancy ?? 0;
   const pageNumber = cursorStack.length + 1;
   const hasPrevious = cursorStack.length > 0;
