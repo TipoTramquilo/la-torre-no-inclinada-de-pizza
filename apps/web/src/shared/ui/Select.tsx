@@ -25,7 +25,8 @@ export interface SelectProps {
 
 interface MenuPosition {
   top: number;
-  left: number;
+  left?: number;
+  right?: number;
   minWidth: number;
   maxWidth: number;
   maxHeight: number;
@@ -89,8 +90,23 @@ export function Select({
 
     const minWidth = Math.min(Math.max(rect.width, 168), viewportW - margin * 2);
     const maxWidth = Math.min(Math.max(rect.width, 320), viewportW - margin * 2);
+    const top = openUpward ? rect.top - gap : rect.bottom + gap;
 
-    let left = align === 'right' ? rect.right - minWidth : rect.left;
+    if (align === 'right') {
+      const right = Math.max(margin, viewportW - rect.right);
+      const availableLeftWidth = Math.max(168, viewportW - right - margin);
+      setPosition({
+        top,
+        right,
+        minWidth: Math.min(minWidth, availableLeftWidth),
+        maxWidth: Math.min(maxWidth, availableLeftWidth),
+        maxHeight,
+        openUpward,
+      });
+      return;
+    }
+
+    let left = rect.left;
     if (left + minWidth > viewportW - margin) {
       left = Math.max(margin, viewportW - margin - minWidth);
     }
@@ -98,7 +114,6 @@ export function Select({
       left = margin;
     }
 
-    const top = openUpward ? rect.top - gap : rect.bottom + gap;
     setPosition({ top, left, minWidth, maxWidth, maxHeight, openUpward });
   }, [align]);
 
@@ -279,6 +294,7 @@ export function Select({
               top: position.openUpward ? undefined : position.top,
               bottom: position.openUpward ? window.innerHeight - position.top : undefined,
               left: position.left,
+              right: position.right,
               minWidth: position.minWidth,
               maxWidth: position.maxWidth,
             }}

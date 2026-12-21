@@ -1,6 +1,6 @@
-import { Moon, Sun } from 'lucide-react';
 import type { LoginResponseContract } from '@almacen/contracts';
 import { getApiBaseUrl } from '@/shared/http/http-client';
+import { ThemeSwitch } from '@/shared/ui/ThemeSwitch';
 import { LoginForm } from './LoginForm';
 
 interface LoginScreenProps {
@@ -55,14 +55,7 @@ export function LoginScreen({
   return (
     <div className="bg-dots relative flex min-h-screen items-center justify-center bg-stage p-4 text-t1 sm:p-6">
       <div className="fixed top-4 right-4">
-        <button
-          type="button"
-          onClick={onToggleNightMode}
-          className="inline-flex min-h-9 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
-        >
-          {nightMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          <span>{nightMode ? 'Claro' : 'Nocturno'}</span>
-        </button>
+        <ThemeSwitch nightMode={nightMode} onToggle={onToggleNightMode} />
       </div>
 
       <div className="grid w-full max-w-205 grid-cols-1 overflow-hidden rounded-shell border border-border-strong bg-card shadow-sm md:grid-cols-12">

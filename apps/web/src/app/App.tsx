@@ -13,8 +13,6 @@ import {
   ShieldCheck,
   Settings2,
   PanelLeftClose,
-  Moon,
-  Sun,
   Tablet,
   Monitor,
   LogOut,
@@ -36,6 +34,7 @@ import { useRealtimeSync } from '@/shared/http/use-realtime-sync';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { DocumentPreviewModal } from '@/shared/ui/DocumentPreviewModal';
 import { Select } from '@/shared/ui/Select';
+import { ThemeSwitch } from '@/shared/ui/ThemeSwitch';
 import { AppShellContext } from './app-shell-context';
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -396,22 +395,6 @@ export function App() {
           </h1>
 
           <div className="flex flex-wrap items-center gap-2">
-            {!isCustomsAgent && warehousesQuery.data && warehousesQuery.data.length > 0 && (
-              <Select
-                aria-label="Seleccionar almacén"
-                value={selectedWarehouseId}
-                onChange={setSelectedWarehouseId}
-                options={[
-                  { value: '', label: 'Todas las sedes' },
-                  ...warehousesQuery.data.map((wh) => ({
-                    value: wh.id,
-                    label: `${wh.code} · ${wh.name}`,
-                  })),
-                ]}
-                className="h-9.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs font-semibold text-t1 hover:bg-sub"
-              />
-            )}
-
             {!isCustomsAgent && (
               <button
                 type="button"
@@ -433,14 +416,24 @@ export function App() {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={toggleNightMode}
-              className="inline-flex min-h-9.5 items-center gap-2 rounded-ctrl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-t1 transition-colors hover:bg-sub"
-            >
-              {nightMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              <span>{nightMode ? 'Claro' : 'Nocturno'}</span>
-            </button>
+            {!isCustomsAgent && warehousesQuery.data && warehousesQuery.data.length > 0 && (
+              <Select
+                aria-label="Seleccionar almacén"
+                align="right"
+                value={selectedWarehouseId}
+                onChange={setSelectedWarehouseId}
+                options={[
+                  { value: '', label: 'Todas las sedes' },
+                  ...warehousesQuery.data.map((wh) => ({
+                    value: wh.id,
+                    label: `${wh.code} · ${wh.name}`,
+                  })),
+                ]}
+                className="h-9.5 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs font-semibold text-t1 hover:bg-sub"
+              />
+            )}
+
+            <ThemeSwitch nightMode={nightMode} onToggle={toggleNightMode} />
 
             {tabletMode && (
               <button

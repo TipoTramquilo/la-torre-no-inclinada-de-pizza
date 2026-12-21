@@ -259,6 +259,7 @@ table.table-bleed tbody tr.detail-row-collapsed td::after {
 .bg-dots {
   background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 15px 15px;
+  background-attachment: fixed;
 }
 
 .title-dot-clear {
