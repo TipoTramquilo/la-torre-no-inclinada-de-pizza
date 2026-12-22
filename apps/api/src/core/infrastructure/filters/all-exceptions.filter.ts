@@ -125,10 +125,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const message = `${tag}${exception.message}`;
 
       if (isServerError) {
-        this.logger.error(message, exception, { metadata });
+        this.logger.error(message, exception, { metadata, errorId });
       } else {
         this.logger.warn(message, {
           metadata,
+          errorId,
           error: { name: exception.name, message: exception.message },
         });
       }
