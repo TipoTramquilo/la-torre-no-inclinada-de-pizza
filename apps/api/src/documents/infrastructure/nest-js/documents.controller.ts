@@ -65,9 +65,17 @@ export class DocumentsController {
     }
 
     const attachment = result.getRight();
-    const safeFileName = attachment.fileName.replaceAll(/["\r\n\\]/g, '_');
+    const asciiFileName = attachment.fileName
+      .normalize('NFD')
+      .replaceAll(/[\u0300-\u036f]/g, '')
+      .replaceAll(/[^\x20-\x7E]/g, '_')
+      .replaceAll(/["\r\n\\]/g, '_');
+    const encodedFileName = encodeURIComponent(attachment.fileName);
     res.setHeader('Content-Type', attachment.mimeType);
-    res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${asciiFileName}"; filename*=UTF-8''${encodedFileName}`,
+    );
     return res.status(200).send(attachment.bytes);
   }
 
