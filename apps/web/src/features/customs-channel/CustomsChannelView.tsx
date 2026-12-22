@@ -187,7 +187,7 @@ export function CustomsChannelView({ isAuthenticated }: { isAuthenticated: boole
   const handleExportWorkListCsv = () => {
     if (!detail) return;
     downloadCsvFile(
-      `lista-trabajo-posicionamiento-${detail.scheduledFor}.csv`,
+      `Lista-de-Trabajo-Posicionamiento-${detail.scheduledFor}.csv`,
       ['Siglas', 'Resultado'],
       filteredDetailItems.map((i) => [
         i.siglas,
