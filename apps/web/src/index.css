@@ -31,6 +31,31 @@
   --r-chip: 3px;
   --gap: 10px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Moulded keys (Furrow tactile bevel — intermedio sutil) */
+  --mould-primary-border: color-mix(in oklab, var(--t1) 90%, #000000);
+  --mould-primary-shadow:
+    inset 0 1.15px 0 color-mix(in oklab, var(--card) 17%, transparent),
+    inset 0 -1.4px 0 color-mix(in oklab, #000000 29%, transparent),
+    0 1px 2px rgba(37, 34, 30, 0.16),
+    0 1px 0 rgba(37, 34, 30, 0.08);
+  --mould-primary-shadow-active:
+    inset 0 1px 1.5px color-mix(in oklab, #000000 30%, transparent);
+  --mould-surface-border: var(--border);
+  --mould-surface-shadow:
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1.4px 0 color-mix(in oklab, var(--t1) 6.5%, transparent),
+    0 1px 1.5px rgba(37, 34, 30, 0.075);
+  --mould-surface-shadow-active:
+    inset 0 1px 1px color-mix(in oklab, var(--t1) 9%, transparent);
+  --mould-tab-border: color-mix(in oklab, var(--border) 52%, transparent);
+  --mould-tab-shadow:
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1.4px 0 color-mix(in oklab, var(--t1) 6%, transparent),
+    0 1px 1.5px rgba(37, 34, 30, 0.085);
+  --mould-danger-shadow:
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.17),
+    inset 0 -1.4px 0 rgba(0, 0, 0, 0.21),
+    0 1px 2px rgba(37, 34, 30, 0.15);
 }
 
 /* Modo patio nocturno (RNF-02) preservando la paleta cálida del prototipo */
@@ -48,14 +73,36 @@
   --t3: #9e9588;
   --t4: #716a60;
   --muted: #a39a8c;
-  --primary-bg: #4a4339;
-  --primary-bg-hover: #574f43;
-  --primary-fg: #f5f0e8;
-  --primary-border: #6d6356;
+  --primary-bg: #50483d;
+  --primary-bg-hover: #5b5246;
+  --primary-fg: #f7f3ec;
+  --primary-border: #635a4d;
   --shadow-card: -2px 3px 10px rgba(0, 0, 0, 0.4), -1px 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-menu: 0 14px 32px -6px rgba(0, 0, 0, 0.6);
   --dot-color: rgba(210, 202, 191, 0.12);
-  --dot-wave-color: rgba(236, 229, 219, 0.28);
+  --dot-wave-color: rgba(236, 229, 219, 0.38);
+  --mould-primary-border: #635a4d;
+  --mould-primary-shadow:
+    inset 0 1px 0 rgba(255, 250, 242, 0.19),
+    0 1px 2px rgba(0, 0, 0, 0.36);
+  --mould-primary-shadow-active:
+    inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  --mould-surface-bg: #2e2924;
+  --mould-surface-bg-hover: #37312a;
+  --mould-surface-border: #48423a;
+  --mould-surface-shadow:
+    inset 0 1px 0 rgba(255, 250, 242, 0.11),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  --mould-surface-shadow-active:
+    inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  --mould-tab-border: rgba(255, 250, 242, 0.1);
+  --mould-tab-shadow:
+    inset 0 1px 0 rgba(255, 250, 242, 0.15),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  --mould-danger-shadow:
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1.4px 0 rgba(0, 0, 0, 0.21),
+    0 1px 2px rgba(0, 0, 0, 0.26);
 }
 
 /* Botones y superficies primarias en modo nocturno: contraste alto sin deslumbramiento blanco */
@@ -74,6 +121,76 @@
 .dark a.bg-t1:hover {
   background-color: var(--primary-bg-hover);
   opacity: 1;
+}
+
+/* Botones táctiles (moulded keys) en controles de alto contraste, hitos activos, menú superior, tabs y popups */
+button.bg-t1,
+a.bg-t1,
+[aria-current='step'].bg-t1 {
+  border-color: var(--mould-primary-border);
+  box-shadow: var(--mould-primary-shadow);
+}
+
+button.bg-t1:not(:disabled):active,
+a.bg-t1:active {
+  box-shadow: var(--mould-primary-shadow-active);
+}
+
+button.bg-red-700 {
+  box-shadow: var(--mould-danger-shadow);
+}
+
+button.bg-red-700:not(:disabled):active {
+  box-shadow: var(--mould-primary-shadow-active);
+}
+
+header button.border-border-strong.bg-card,
+button.border-border-strong.bg-card:not([role='combobox']),
+a.border-border-strong.bg-card,
+a.border-border-strong.bg-canvas,
+aside nav a[aria-current='page'] {
+  border-color: var(--mould-surface-border);
+  box-shadow: var(--mould-surface-shadow);
+}
+
+.dark header button.border-border-strong.bg-card,
+.dark button.border-border-strong.bg-card:not([role='combobox']),
+.dark a.border-border-strong.bg-card,
+.dark a.border-border-strong.bg-canvas {
+  background-color: var(--mould-surface-bg);
+}
+
+.dark header button.border-border-strong.bg-card:hover:not(:disabled),
+.dark button.border-border-strong.bg-card:not([role='combobox']):hover:not(:disabled),
+.dark a.border-border-strong.bg-card:hover,
+.dark a.border-border-strong.bg-canvas:hover {
+  background-color: var(--mould-surface-bg-hover);
+}
+
+header button.border-border-strong.bg-card:not(:disabled):active,
+button.border-border-strong.bg-card:not([role='combobox']):not(:disabled):active,
+a.border-border-strong.bg-card:active,
+a.border-border-strong.bg-canvas:active,
+aside nav a[aria-current='page']:active {
+  box-shadow: var(--mould-surface-shadow-active);
+}
+
+[role='radiogroup'] button[role='radio'][aria-checked='true'] {
+  box-shadow:
+    var(--mould-tab-shadow),
+    inset 0 0 0 1px var(--mould-tab-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button.bg-t1:not(:disabled):active,
+  a.bg-t1:active,
+  button.bg-red-700:not(:disabled):active,
+  header button.border-border-strong.bg-card:not(:disabled):active,
+  button.border-border-strong.bg-card:not([role='combobox']):not(:disabled):active,
+  a.border-border-strong.bg-card:active,
+  a.border-border-strong.bg-canvas:active {
+    transform: translateY(1px);
+  }
 }
 
 @theme inline {

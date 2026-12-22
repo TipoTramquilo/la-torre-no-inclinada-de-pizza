@@ -42,13 +42,22 @@ export function SegmentedControl<T extends string>({
       const activeButton = buttonRefs.current.get(value);
       if (!track || !activeButton) return;
 
-      const trackWidth = track.clientWidth;
-      const trackHeight = track.clientHeight;
+      const trackRect = track.getBoundingClientRect();
+      const btnRect = activeButton.getBoundingClientRect();
+      const styles = window.getComputedStyle(track);
+      const borderLeft = Number.parseFloat(styles.borderLeftWidth) || 0;
+      const borderRight = Number.parseFloat(styles.borderRightWidth) || 0;
+      const borderTop = Number.parseFloat(styles.borderTopWidth) || 0;
+      const borderBottom = Number.parseFloat(styles.borderBottomWidth) || 0;
+      const innerWidth = trackRect.width - borderLeft - borderRight;
+      const innerHeight = trackRect.height - borderTop - borderBottom;
+      const top = Math.max(0, btnRect.top - trackRect.top - borderTop);
+      const left = Math.max(0, btnRect.left - trackRect.left - borderLeft);
       const next: IndicatorInsets = {
-        top: activeButton.offsetTop,
-        left: activeButton.offsetLeft,
-        right: Math.max(0, trackWidth - (activeButton.offsetLeft + activeButton.offsetWidth)),
-        bottom: Math.max(0, trackHeight - (activeButton.offsetTop + activeButton.offsetHeight)),
+        top,
+        left,
+        right: Math.max(0, innerWidth - (left + btnRect.width)),
+        bottom: Math.max(0, innerHeight - (top + btnRect.height)),
       };
 
       setAnimate(shouldAnimate && hasMeasuredRef.current);
@@ -74,16 +83,35 @@ export function SegmentedControl<T extends string>({
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || typeof ResizeObserver === 'undefined') return undefined;
+    const activeButton = buttonRefs.current.get(value);
+    if (!track) return undefined;
 
-    const observer = new ResizeObserver(() => {
-      measure(false);
-    });
-    observer.observe(track);
-    return () => {
-      observer.disconnect();
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        measure(false);
+      });
+      observer.observe(track);
+      if (activeButton) {
+        observer.observe(activeButton);
+      }
+    }
+
+    let cancelled = false;
+    const syncAfterFonts = async () => {
+      if (typeof document === 'undefined' || !('fonts' in document)) return;
+      await document.fonts.ready;
+      if (!cancelled) {
+        measure(false);
+      }
     };
-  }, [measure]);
+    void syncAfterFonts();
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+    };
+  }, [measure, value]);
 
   return (
     <div
@@ -101,7 +129,7 @@ export function SegmentedControl<T extends string>({
               : ''
           }`}
           style={{
-            clipPath: `inset(${insets.top}px ${insets.right}px ${insets.bottom}px ${insets.left}px round 3px)`,
+            clipPath: `inset(${insets.top + 0.5}px ${insets.right + 0.5}px ${insets.bottom + 0.5}px ${insets.left + 0.5}px round 2.5px)`,
           }}
         />
       )}
