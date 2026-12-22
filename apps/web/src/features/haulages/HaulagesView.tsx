@@ -39,6 +39,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Select } from '@/shared/ui/Select';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { TextMorph } from '@/shared/ui/TextMorph';
+import { TextShimmerWave } from '@/shared/ui/TextShimmerWave';
 import { TableSkeleton } from '@/shared/ui/Skeleton';
 import { ApiProblemError, getErrorMessage } from '@/shared/http/api-problem-error';
 import { formatInt, formatMoney } from '@/shared/format/number';
@@ -553,7 +554,14 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                             : 'border-t1 bg-t1 text-card hover:opacity-90'
                         }`}
                       >
-                        <TextMorph>{isConfirming ? '¿Proceder?' : 'Avanzar Hito'}</TextMorph>
+                        {advanceMutation.isPending &&
+                        advanceMutation.variables?.haulageId === h.id ? (
+                          <TextShimmerWave className="font-mono text-[0.65625rem]" duration={0.9}>
+                            Avanzando...
+                          </TextShimmerWave>
+                        ) : (
+                          <TextMorph>{isConfirming ? '¿Proceder?' : 'Avanzar Hito'}</TextMorph>
+                        )}
                       </button>
                     ) : (
                       <span className="inline-flex h-9 w-full max-w-30 shrink-0 items-center justify-center gap-1 rounded-ctrl border border-hairline bg-sub px-2.5 text-[0.6875rem] font-semibold text-t2">
