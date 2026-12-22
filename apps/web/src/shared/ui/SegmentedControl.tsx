@@ -156,7 +156,7 @@ export function SegmentedControl<T extends string>({
               }
             }}
             className={`relative z-10 inline-flex h-7 items-center gap-1.5 rounded-[3px] px-2.5 text-[0.6875rem] whitespace-nowrap transition-colors duration-150 ${
-              isActive ? 'font-semibold text-t1' : 'font-medium text-t2 hover:text-t1'
+              isActive ? 'font-semibold text-bridge-fg' : 'font-medium text-t2 hover:text-t1'
             }`}
           >
             {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -165,7 +165,7 @@ export function SegmentedControl<T extends string>({
               <span
                 className={`inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[0.625rem] font-semibold tabular-nums transition-colors duration-150 ${
                   isActive
-                    ? 'bg-sub text-t1 dark:bg-canvas/75 dark:text-t1'
+                    ? 'bg-bridge text-bridge-fg'
                     : 'bg-act/80 text-t2 dark:bg-sub dark:text-t2'
                 }`}
               >

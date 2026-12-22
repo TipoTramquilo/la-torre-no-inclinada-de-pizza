@@ -37,10 +37,10 @@ export function InteractiveDotsCanvas({ nightMode }: InteractiveDotsCanvasProps)
     let targetIntensity = 0;
     let lastTime = 0;
 
-    const baseFill = nightMode ? 'rgba(210, 202, 191, 0.12)' : 'rgba(113, 106, 96, 0.2)';
-    const glowRgb = nightMode ? '236, 229, 219' : '74, 67, 58';
-    const baseAlpha = nightMode ? 0.12 : 0.2;
-    const maxAlpha = nightMode ? 0.5 : 0.48;
+    const baseFill = nightMode ? 'rgba(210, 202, 191, 0.12)' : 'rgba(100, 114, 114, 0.18)';
+    const glowRgb = nightMode ? '212, 162, 76' : '15, 92, 99';
+    const baseAlpha = nightMode ? 0.12 : 0.18;
+    const maxAlpha = nightMode ? 0.54 : 0.52;
 
     const drawFrame = (now: number) => {
       rafId = 0;

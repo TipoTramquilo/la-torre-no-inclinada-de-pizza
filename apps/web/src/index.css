@@ -1,30 +1,41 @@
-/* Hallmark · checked: 2026-12-21 · genre: modern-minimal · shape: app screen · theme: brand (warm stone) · redesign: restyle · v2.0.0 */
+/* Hallmark · checked: 2026-12-21 · genre: modern-minimal · shape: app screen · theme: graphite-petrol (light) + warm-stone-ochre (dark) · modes: light+dark · redesign: restyle · v2.0.0 */
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens alineados a prototipo-almacen-logistico.html */
+/* Modo claro (Oficina diurna): Grafito Neutro + Verde Petróleo */
 :root {
   color-scheme: light;
-  --bg-stage: #e5e0d6;
-  --bg-canvas: #f1eee7;
-  --card: #fbf9f5;
-  --sub: #e9e4db;
-  --act: #dbd5ca;
-  --hairline: #d8d2c7;
-  --border: #b5ada0;
-  --t1: #25221e;
-  --t2: #585249;
-  --t3: #6e675c;
-  --t4: #beb6aa;
-  --muted: #716a60;
+  --bg-stage: #e9eded;
+  --bg-canvas: #f4f6f6;
+  --card: #ffffff;
+  --sub: #edf1f1;
+  --act: #e0e7e7;
+  --hairline: #dae0e0;
+  --border: #b4c0c0;
+  --t1: #121717;
+  --t2: #434f4f;
+  --t3: #5d6b6b;
+  --t4: #aebaba;
+  --muted: #647272;
+  --accent: #0f5c63;
+  --accent-hover: #0b494f;
+  --accent-fg: #ffffff;
+  --bridge: #ebf6f7;
+  --bridge-fg: #0b494f;
+  --bridge-border: #b3dce0;
+  --focus: #0f5c63;
+  --primary-bg: var(--accent);
+  --primary-bg-hover: var(--accent-hover);
+  --primary-fg: var(--accent-fg);
+  --primary-border: var(--accent);
   --channel-green: #22c55e;
   --channel-yellow: #f5a524;
   --channel-red: #ef4444;
-  --shadow-card: -2px 2px 6px rgba(37, 34, 30, 0.08), -1px 1px 2px rgba(37, 34, 30, 0.05);
-  --shadow-menu: 0 10px 28px -6px rgba(37, 34, 30, 0.16), 0 2px 8px -2px rgba(37, 34, 30, 0.08);
-  --dot-color: rgba(113, 106, 96, 0.22);
-  --dot-wave-color: rgba(62, 55, 47, 0.52);
+  --shadow-card: -2px 2px 6px rgba(18, 23, 23, 0.07), -1px 1px 2px rgba(18, 23, 23, 0.04);
+  --shadow-menu: 0 10px 28px -6px rgba(18, 23, 23, 0.14), 0 2px 8px -2px rgba(18, 23, 23, 0.07);
+  --dot-color: rgba(100, 114, 114, 0.18);
+  --dot-wave-color: rgba(15, 92, 99, 0.56);
   --r-shell: 12px;
   --r-card: 8px;
   --r-ctrl: 4px;
@@ -32,33 +43,33 @@
   --gap: 10px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   /* Moulded keys (Furrow tactile bevel — intermedio sutil) */
-  --mould-primary-border: color-mix(in oklab, var(--t1) 90%, #000000);
+  --mould-primary-border: color-mix(in oklab, var(--accent) 88%, #000000);
   --mould-primary-shadow:
-    inset 0 1.15px 0 color-mix(in oklab, var(--card) 17%, transparent),
-    inset 0 -1.4px 0 color-mix(in oklab, #000000 29%, transparent),
-    0 1px 2px rgba(37, 34, 30, 0.16),
-    0 1px 0 rgba(37, 34, 30, 0.08);
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1.4px 0 rgba(0, 0, 0, 0.24),
+    0 1px 2px rgba(18, 23, 23, 0.16),
+    0 1px 0 rgba(18, 23, 23, 0.08);
   --mould-primary-shadow-active:
-    inset 0 1px 1.5px color-mix(in oklab, #000000 30%, transparent);
+    inset 0 1px 1.5px rgba(0, 0, 0, 0.28);
   --mould-surface-border: var(--border);
   --mould-surface-shadow:
-    inset 0 1.15px 0 rgba(255, 255, 255, 0.82),
-    inset 0 -1.4px 0 color-mix(in oklab, var(--t1) 6.5%, transparent),
-    0 1px 1.5px rgba(37, 34, 30, 0.075);
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.4px 0 color-mix(in oklab, var(--t1) 6%, transparent),
+    0 1px 1.5px rgba(18, 23, 23, 0.07);
   --mould-surface-shadow-active:
     inset 0 1px 1px color-mix(in oklab, var(--t1) 9%, transparent);
-  --mould-tab-border: color-mix(in oklab, var(--border) 52%, transparent);
+  --mould-tab-border: var(--bridge-border);
   --mould-tab-shadow:
-    inset 0 1.15px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1.4px 0 color-mix(in oklab, var(--t1) 6%, transparent),
-    0 1px 1.5px rgba(37, 34, 30, 0.085);
+    inset 0 1.15px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.4px 0 color-mix(in oklab, var(--accent) 8%, transparent),
+    0 1px 1.5px rgba(18, 23, 23, 0.08);
   --mould-danger-shadow:
     inset 0 1.15px 0 rgba(255, 255, 255, 0.17),
     inset 0 -1.4px 0 rgba(0, 0, 0, 0.21),
-    0 1px 2px rgba(37, 34, 30, 0.15);
+    0 1px 2px rgba(18, 23, 23, 0.15);
 }
 
-/* Modo patio nocturno (RNF-02) preservando la paleta cálida del prototipo */
+/* Modo patio nocturno (RNF-02): Beige / Piedra Cálida + Bronce Ocre + Lino Dorado */
 .dark {
   color-scheme: dark;
   --bg-stage: #171512;
@@ -73,17 +84,24 @@
   --t3: #9e9588;
   --t4: #716a60;
   --muted: #a39a8c;
-  --primary-bg: #50483d;
-  --primary-bg-hover: #5b5246;
-  --primary-fg: #f7f3ec;
-  --primary-border: #635a4d;
-  --shadow-card: -2px 3px 10px rgba(0, 0, 0, 0.4), -1px 1px 3px rgba(0, 0, 0, 0.28);
+  --accent: #d4a24c;
+  --accent-hover: #e0b366;
+  --accent-fg: #1c1508;
+  --bridge: #302a1f;
+  --bridge-fg: #edd098;
+  --bridge-border: #574931;
+  --focus: #d4a24c;
+  --primary-bg: var(--accent);
+  --primary-bg-hover: var(--accent-hover);
+  --primary-fg: var(--accent-fg);
+  --primary-border: color-mix(in oklab, var(--accent) 88%, #ffffff);
+  --shadow-card: 0 0 0 1px var(--hairline);
   --shadow-menu: 0 14px 32px -6px rgba(0, 0, 0, 0.6);
   --dot-color: rgba(210, 202, 191, 0.12);
-  --dot-wave-color: rgba(236, 229, 219, 0.38);
-  --mould-primary-border: #635a4d;
+  --dot-wave-color: rgba(212, 162, 76, 0.48);
+  --mould-primary-border: color-mix(in oklab, var(--accent) 85%, #ffffff);
   --mould-primary-shadow:
-    inset 0 1px 0 rgba(255, 250, 242, 0.19),
+    inset 0 1px 0 rgba(255, 250, 236, 0.42),
     0 1px 2px rgba(0, 0, 0, 0.36);
   --mould-primary-shadow-active:
     inset 0 1px 2px rgba(0, 0, 0, 0.32);
@@ -95,9 +113,9 @@
     0 1px 2px rgba(0, 0, 0, 0.28);
   --mould-surface-shadow-active:
     inset 0 1px 2px rgba(0, 0, 0, 0.28);
-  --mould-tab-border: rgba(255, 250, 242, 0.1);
+  --mould-tab-border: var(--bridge-border);
   --mould-tab-shadow:
-    inset 0 1px 0 rgba(255, 250, 242, 0.15),
+    inset 0 1px 0 rgba(255, 250, 242, 0.14),
     0 1px 2px rgba(0, 0, 0, 0.28);
   --mould-danger-shadow:
     inset 0 1.15px 0 rgba(255, 255, 255, 0.15),
@@ -105,30 +123,37 @@
     0 1px 2px rgba(0, 0, 0, 0.26);
 }
 
-/* Botones y superficies primarias en modo nocturno: contraste alto sin deslumbramiento blanco */
-.dark .bg-t1 {
-  background-color: var(--primary-bg);
-  color: var(--primary-fg);
-  border-color: var(--primary-border);
-}
-
-.dark .bg-t1 .text-card,
-.dark .bg-t1 .text-sub {
-  color: var(--primary-fg);
-}
-
-.dark button.bg-t1:hover:not(:disabled),
-.dark a.bg-t1:hover {
-  background-color: var(--primary-bg-hover);
-  opacity: 1;
-}
-
-/* Botones táctiles (moulded keys) en controles de alto contraste, hitos activos, menú superior, tabs y popups */
+/* Acciones primarias con acento de marca en ambos modos (Petróleo en claro, Bronce Ocre en nocturno) */
 button.bg-t1,
 a.bg-t1,
 [aria-current='step'].bg-t1 {
+  background-color: var(--primary-bg);
+  color: var(--primary-fg);
   border-color: var(--mould-primary-border);
   box-shadow: var(--mould-primary-shadow);
+}
+
+button.bg-t1 .text-card,
+button.bg-t1 .text-sub,
+a.bg-t1 .text-card,
+a.bg-t1 .text-sub,
+[aria-current='step'].bg-t1 .text-card,
+[aria-current='step'].bg-t1 .text-sub {
+  color: var(--primary-fg);
+}
+
+button.bg-t1:hover:not(:disabled),
+a.bg-t1:hover {
+  background-color: var(--primary-bg-hover);
+  border-color: var(--primary-bg-hover);
+  opacity: 1;
+}
+
+/* Tooltip lateral colapsado: contraste neutro legible en ambos modos */
+.dark [role='tooltip'] .bg-t1 {
+  background-color: var(--bridge);
+  color: var(--bridge-fg);
+  border-color: var(--bridge-border);
 }
 
 button.bg-t1:not(:disabled):active,
@@ -147,9 +172,15 @@ button.bg-red-700:not(:disabled):active {
 header button.border-border-strong.bg-card,
 button.border-border-strong.bg-card:not([role='combobox']),
 a.border-border-strong.bg-card,
-a.border-border-strong.bg-canvas,
-aside nav a[aria-current='page'] {
+a.border-border-strong.bg-canvas {
   border-color: var(--mould-surface-border);
+  box-shadow: var(--mould-surface-shadow);
+}
+
+aside nav a[aria-current='page'] {
+  background-color: var(--bridge);
+  border-color: var(--bridge-border);
+  color: var(--bridge-fg);
   box-shadow: var(--mould-surface-shadow);
 }
 
@@ -207,6 +238,12 @@ aside nav a[aria-current='page']:active {
   --color-t3: var(--t3);
   --color-t4: var(--t4);
   --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-bridge: var(--bridge);
+  --color-bridge-fg: var(--bridge-fg);
+  --color-bridge-border: var(--bridge-border);
   --color-channel-green: var(--channel-green);
   --color-channel-yellow: var(--channel-yellow);
   --color-channel-red: var(--channel-red);
@@ -245,15 +282,15 @@ button:not(:disabled) {
 }
 
 :where(button, a, [tabindex]):focus-visible {
-  outline: 2px solid var(--t1);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Date & datetime pickers alineados a la paleta cálida light/dark */
+/* Date & datetime pickers alineados a la paleta activa light/dark */
 input[type='date'],
 input[type='datetime-local'] {
   font-variant-numeric: tabular-nums;
-  accent-color: var(--t1);
+  accent-color: var(--accent);
   cursor: pointer;
   transition:
     border-color 150ms ease,
@@ -267,7 +304,7 @@ input[type='datetime-local']:hover {
 
 input[type='date']:focus-visible,
 input[type='datetime-local']:focus-visible {
-  outline: 2px solid var(--t1);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -312,8 +349,8 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
 
 :where(input, select, textarea):focus-visible {
   outline: none;
-  border-color: var(--t1);
-  box-shadow: 0 0 0 1px var(--t1);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 
 input[type='search'],
@@ -328,10 +365,10 @@ input[type='search']::placeholder {
   }
 }
 
-/* Scrollbars y selección acordes a la paleta cálida (modo claro y nocturno) */
+/* Scrollbars y selección acordes a la paleta activa (modo claro y nocturno) */
 ::selection {
-  background: var(--act);
-  color: var(--t1);
+  background: var(--bridge);
+  color: var(--bridge-fg);
 }
 
 @supports not selector(::-webkit-scrollbar) {

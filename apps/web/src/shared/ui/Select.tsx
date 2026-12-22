@@ -422,7 +422,7 @@ export function Select({
                         opt.disabled
                           ? 'cursor-not-allowed text-t3 opacity-60'
                           : isSelected
-                            ? 'bg-act font-semibold text-t1'
+                            ? 'bg-bridge font-semibold text-bridge-fg'
                             : isActive
                               ? 'bg-sub text-t1'
                               : 'text-t2 hover:bg-sub hover:text-t1'
@@ -437,7 +437,9 @@ export function Select({
                         )}
                         <span className="truncate">{opt.label}</span>
                       </span>
-                      {isSelected && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                      {isSelected && (
+                        <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                      )}
                     </button>
                   );
                 })

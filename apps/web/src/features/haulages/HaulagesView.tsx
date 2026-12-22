@@ -519,7 +519,7 @@ export function HaulagesView({ isAuthenticated }: { isAuthenticated: boolean }) 
                               aria-hidden="true"
                               className={`hidden h-0 w-2.5 shrink-0 border-t-2 transition-colors sm:block xl:w-4 ${
                                 h.status === STAGES[idx + 1].key
-                                  ? 'border-t1'
+                                  ? 'border-accent'
                                   : isDone
                                     ? 'border-border-strong/60'
                                     : 'border-hairline'
