@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
@@ -103,15 +103,41 @@ export function YardServicesView({
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [draggingSheetId, setDraggingSheetId] = useState<string | null>(null);
+  const [containerSearch, setContainerSearch] = useState('');
+  const [debouncedContainerSearch, setDebouncedContainerSearch] = useState('');
+  const [cachedSelectedContainer, setCachedSelectedContainer] = useState<ContainerContract | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedContainerSearch(containerSearch.trim());
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [containerSearch]);
 
   const containersQuery = useQuery({
-    queryKey: ['containers', 'selector'],
-    queryFn: ({ signal }) => apiClient.get<ContainersPageContract>('/containers?limit=100', signal),
+    queryKey: ['containers', 'selector', debouncedContainerSearch],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ limit: '50' });
+      if (debouncedContainerSearch) {
+        params.set('search', debouncedContainerSearch);
+      }
+      return apiClient.get<ContainersPageContract>(`/containers?${params.toString()}`, signal);
+    },
     enabled: isAuthenticated && (showPicker || sealingOpen),
     retry: false,
   });
 
-  const containers = containersQuery.data?.items ?? [];
+  const containers = useMemo(() => {
+    const fetched = containersQuery.data?.items ?? [];
+    if (cachedSelectedContainer && !fetched.some((c) => c.id === cachedSelectedContainer.id)) {
+      return [cachedSelectedContainer, ...fetched];
+    }
+    return fetched;
+  }, [containersQuery.data?.items, cachedSelectedContainer]);
   const selectedContainer = containers.find((c) => c.id === selectedContainerId);
   const effectiveCatalogWarehouseId = selectedContainer?.warehouseId ?? defaultWarehouseId;
   const catalogQuery = useQuery({
@@ -442,9 +468,16 @@ export function YardServicesView({
               value={selectedContainerId}
               searchable
               searchPlaceholder="Buscar contenedor por siglas..."
-              emptyMessage="No se encontraron contenedores."
+              onSearchChange={setContainerSearch}
+              emptyMessage={
+                containersQuery.isFetching
+                  ? 'Buscando contenedores...'
+                  : 'No se encontraron contenedores.'
+              }
               onChange={(val) => {
                 setSelectedContainerId(val);
+                const found = containers.find((c) => c.id === val) ?? null;
+                setCachedSelectedContainer(found);
                 setSelectedServiceIds([]);
                 setRegisterFeedback(null);
               }}

@@ -24,6 +24,7 @@ export interface SelectProps {
   searchable?: boolean;
   searchPlaceholder?: string;
   emptyMessage?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 interface MenuPosition {
@@ -51,6 +52,7 @@ export function Select({
   searchable = false,
   searchPlaceholder = 'Buscar...',
   emptyMessage = 'Sin resultados.',
+  onSearchChange,
 }: SelectProps) {
   const listboxId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -68,11 +70,11 @@ export function Select({
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined;
 
   const filteredOptions = useMemo(() => {
-    if (!searchable) return options;
+    if (!searchable || onSearchChange) return options;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return options;
     return options.filter((opt) => opt.label.toLowerCase().includes(q));
-  }, [options, searchable, searchQuery]);
+  }, [options, searchable, searchQuery, onSearchChange]);
 
   const findNextEnabledIndex = useCallback(
     (
@@ -195,6 +197,7 @@ export function Select({
   const openMenu = (preferredIndex?: number) => {
     if (disabled) return;
     setSearchQuery('');
+    onSearchChange?.('');
     const startIdx =
       preferredIndex ??
       (selectedIndex >= 0 && !options[selectedIndex]?.disabled
@@ -209,6 +212,7 @@ export function Select({
     onChange(opt.value);
     setOpen(false);
     setSearchQuery('');
+    onSearchChange?.('');
     triggerRef.current?.focus();
   };
 
@@ -238,6 +242,7 @@ export function Select({
         e.preventDefault();
         setOpen(false);
         setSearchQuery('');
+        onSearchChange?.('');
         triggerRef.current?.focus();
         break;
       }
@@ -376,6 +381,7 @@ export function Select({
                     onChange={(e) => {
                       const nextQuery = e.target.value;
                       setSearchQuery(nextQuery);
+                      onSearchChange?.(nextQuery);
                       const q = nextQuery.trim().toLowerCase();
                       const nextList = q
                         ? options.filter((opt) => opt.label.toLowerCase().includes(q))
