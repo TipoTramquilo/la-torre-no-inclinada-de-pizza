@@ -44,17 +44,59 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 const COMPANY_NAV_ITEMS = [
-  { to: '/', label: 'Panel General', icon: LayoutDashboard, adminOnly: false },
-  { to: '/expedientes', label: 'Expedientes', icon: FolderOpen, adminOnly: false },
-  { to: '/contenedores', label: 'Contenedores', icon: Container, adminOnly: false },
-  { to: '/acarreos', label: 'Acarreos', icon: Truck, adminOnly: false },
-  { to: '/posicionamiento', label: 'Posicionamiento', icon: TrafficCone, adminOnly: false },
-  { to: '/servicios-patio', label: 'Hoja de Servicios', icon: ClipboardCheck, adminOnly: false },
-  { to: '/catalogo-servicios', label: 'Servicios', icon: Settings2, adminOnly: true },
-  { to: '/preliquidaciones', label: 'Preliquidaciones', icon: ReceiptText, adminOnly: false },
-  { to: '/usuarios', label: 'Usuarios', icon: Users, adminOnly: true },
-  { to: '/sedes-puertos', label: 'Sedes y Puertos', icon: Anchor, adminOnly: true },
-  { to: '/auditoria', label: 'Auditoría', icon: ShieldCheck, adminOnly: true },
+  { to: '/', label: 'Panel General', icon: LayoutDashboard, adminOnly: false, yardAllowed: true },
+  {
+    to: '/expedientes',
+    label: 'Expedientes',
+    icon: FolderOpen,
+    adminOnly: false,
+    yardAllowed: false,
+  },
+  {
+    to: '/contenedores',
+    label: 'Contenedores',
+    icon: Container,
+    adminOnly: false,
+    yardAllowed: true,
+  },
+  { to: '/acarreos', label: 'Acarreos', icon: Truck, adminOnly: false, yardAllowed: true },
+  {
+    to: '/posicionamiento',
+    label: 'Posicionamiento',
+    icon: TrafficCone,
+    adminOnly: false,
+    yardAllowed: false,
+  },
+  {
+    to: '/servicios-patio',
+    label: 'Hoja de Servicios',
+    icon: ClipboardCheck,
+    adminOnly: false,
+    yardAllowed: true,
+  },
+  {
+    to: '/catalogo-servicios',
+    label: 'Servicios',
+    icon: Settings2,
+    adminOnly: true,
+    yardAllowed: false,
+  },
+  {
+    to: '/preliquidaciones',
+    label: 'Preliquidaciones',
+    icon: ReceiptText,
+    adminOnly: false,
+    yardAllowed: false,
+  },
+  { to: '/usuarios', label: 'Usuarios', icon: Users, adminOnly: true, yardAllowed: false },
+  {
+    to: '/sedes-puertos',
+    label: 'Sedes y Puertos',
+    icon: Anchor,
+    adminOnly: true,
+    yardAllowed: false,
+  },
+  { to: '/auditoria', label: 'Auditoría', icon: ShieldCheck, adminOnly: true, yardAllowed: false },
 ] as const;
 
 const AGENT_NAV_ITEMS = [
@@ -64,11 +106,11 @@ const AGENT_NAV_ITEMS = [
 ] as const;
 
 const TABLET_TABS = [
-  { to: '/contenedores', label: 'Patio', icon: Container },
-  { to: '/acarreos', label: 'Acarreos', icon: Truck },
-  { to: '/servicios-patio', label: 'Servicios', icon: ClipboardCheck },
-  { to: '/posicionamiento', label: 'Posic.', icon: TrafficCone },
-  { to: '/expedientes', label: 'Exped.', icon: FolderOpen },
+  { to: '/contenedores', label: 'Patio', icon: Container, yardAllowed: true },
+  { to: '/acarreos', label: 'Acarreos', icon: Truck, yardAllowed: true },
+  { to: '/servicios-patio', label: 'Servicios', icon: ClipboardCheck, yardAllowed: true },
+  { to: '/posicionamiento', label: 'Posic.', icon: TrafficCone, yardAllowed: false },
+  { to: '/expedientes', label: 'Exped.', icon: FolderOpen, yardAllowed: false },
 ] as const;
 
 function consumeOAuthHash(): { oauthError: string | null } {
@@ -250,6 +292,7 @@ export function App() {
   const effectiveUser = currentUser ?? meQuery.data ?? null;
   const isAuthenticated = Boolean(effectiveUser);
   const isCustomsAgent = effectiveUser?.role === 'CUSTOMS_AGENT';
+  const isYardStaff = effectiveUser?.role === 'YARD_STAFF';
 
   useRealtimeSync(isAuthenticated);
 
@@ -294,6 +337,7 @@ export function App() {
     () => ({
       isAuthenticated,
       isCustomsAgent,
+      isYardStaff,
       canManageAdminViews,
       warehouses: warehousesQuery.data ?? [],
       warehousesIsError: warehousesQuery.isError,
@@ -306,6 +350,7 @@ export function App() {
     [
       isAuthenticated,
       isCustomsAgent,
+      isYardStaff,
       canManageAdminViews,
       warehousesQuery,
       selectedWarehouseId,
@@ -376,7 +421,11 @@ export function App() {
 
   const navItems = isCustomsAgent
     ? AGENT_NAV_ITEMS
-    : COMPANY_NAV_ITEMS.filter((item) => !item.adminOnly || canManageAdminViews);
+    : COMPANY_NAV_ITEMS.filter(
+        (item) => (!item.adminOnly || canManageAdminViews) && (!isYardStaff || item.yardAllowed),
+      );
+
+  const tabletTabs = isYardStaff ? TABLET_TABS.filter((tab) => tab.yardAllowed) : TABLET_TABS;
 
   const activeItem = navItems.find((item) => item.to === pathname) ?? navItems[0];
 
@@ -580,7 +629,7 @@ export function App() {
               </button>
             )}
 
-            {!isCustomsAgent && warehousesQuery.data && warehousesQuery.data.length > 0 && (
+            {canManageAdminViews && warehousesQuery.data && warehousesQuery.data.length > 0 && (
               <Select
                 aria-label="Seleccionar almacén"
                 align="right"
@@ -632,9 +681,11 @@ export function App() {
         {tabletMode && !isCustomsAgent && (
           <nav
             aria-label="Navegación tableta de patio"
-            className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 gap-2 border-t border-hairline bg-card p-2"
+            className={`fixed right-0 bottom-0 left-0 z-30 grid gap-2 border-t border-hairline bg-card p-2 ${
+              isYardStaff ? 'grid-cols-3' : 'grid-cols-5'
+            }`}
           >
-            {TABLET_TABS.map((tab) => {
+            {tabletTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = pathname === tab.to;
               return (

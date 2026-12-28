@@ -4,6 +4,7 @@ import type { WarehouseContract } from '@almacen/contracts';
 export interface AppShellContextValue {
   isAuthenticated: boolean;
   isCustomsAgent: boolean;
+  isYardStaff: boolean;
   canManageAdminViews: boolean;
   warehouses: WarehouseContract[];
   warehousesIsError: boolean;

@@ -156,7 +156,11 @@ function OverviewPage() {
 }
 
 function ExpedientesPage() {
-  const { isAuthenticated, isCustomsAgent, warehouses, defaultWarehouseId } = useAppShell();
+  const { isAuthenticated, isCustomsAgent, isYardStaff, warehouses, defaultWarehouseId } =
+    useAppShell();
+  if (isYardStaff) {
+    return <Navigate to="/" replace />;
+  }
   return (
     <ExpedientesView
       isAuthenticated={isAuthenticated}
@@ -168,8 +172,14 @@ function ExpedientesPage() {
 }
 
 function ContainersPage() {
-  const { isAuthenticated, isCustomsAgent } = useAppShell();
-  return <ContainersView isAuthenticated={isAuthenticated} isCustomsAgent={isCustomsAgent} />;
+  const { isAuthenticated, isCustomsAgent, isYardStaff } = useAppShell();
+  return (
+    <ContainersView
+      isAuthenticated={isAuthenticated}
+      isCustomsAgent={isCustomsAgent}
+      canAdminContainers={!isCustomsAgent && !isYardStaff}
+    />
+  );
 }
 
 function HaulagesPage() {
@@ -181,9 +191,12 @@ function HaulagesPage() {
 }
 
 function CustomsChannelPage() {
-  const { isAuthenticated, isCustomsAgent } = useAppShell();
+  const { isAuthenticated, isCustomsAgent, isYardStaff } = useAppShell();
   if (isCustomsAgent) {
     return <Navigate to="/expedientes" replace />;
+  }
+  if (isYardStaff) {
+    return <Navigate to="/" replace />;
   }
   return <CustomsChannelView isAuthenticated={isAuthenticated} />;
 }
@@ -222,9 +235,16 @@ function PrivateServicesCatalogPage() {
 }
 
 function BillingProjectionPage() {
-  const { isAuthenticated, isCustomsAgent } = useAppShell();
+  const { isAuthenticated, isCustomsAgent, isYardStaff, canManageAdminViews } = useAppShell();
+  if (isYardStaff) {
+    return <Navigate to="/" replace />;
+  }
   return (
-    <BillingProjectionView isAuthenticated={isAuthenticated} isCustomsAgent={isCustomsAgent} />
+    <BillingProjectionView
+      isAuthenticated={isAuthenticated}
+      isCustomsAgent={isCustomsAgent}
+      canManageAdminViews={canManageAdminViews}
+    />
   );
 }
 

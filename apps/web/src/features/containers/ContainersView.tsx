@@ -93,9 +93,11 @@ const PAGE_SIZE = 10;
 export function ContainersView({
   isAuthenticated,
   isCustomsAgent = false,
+  canAdminContainers = !isCustomsAgent,
 }: {
   isAuthenticated: boolean;
   isCustomsAgent?: boolean;
+  canAdminContainers?: boolean;
 }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -512,7 +514,7 @@ export function ContainersView({
             />
           </div>
 
-          {!isCustomsAgent && (
+          {canAdminContainers && (
             <button
               type="button"
               onClick={() => {
@@ -562,7 +564,8 @@ export function ContainersView({
                     c.status === 'ON_VESSEL' || c.status === 'AT_PORT' || c.status === 'IN_HAULAGE';
                   const canWithdraw = c.status === 'RELEASED' && Boolean(c.exitPassNumber);
                   const needsExitPass = c.status === 'RELEASED' && !c.exitPassNumber;
-                  const hasPrimaryAction = canReceive || canWithdraw || needsExitPass;
+                  const hasPrimaryAction =
+                    canReceive || canWithdraw || (canAdminContainers && needsExitPass);
                   return (
                     <tr key={c.id} className="transition-colors hover:bg-sub/40">
                       <td className="py-3 pr-2 pl-5 whitespace-nowrap 2xl:pr-3">
@@ -671,7 +674,7 @@ export function ContainersView({
                               <span>Retirar</span>
                             </button>
                           )}
-                          {!isCustomsAgent && needsExitPass && (
+                          {canAdminContainers && needsExitPass && (
                             <button
                               type="button"
                               onClick={() => {
@@ -702,7 +705,7 @@ export function ContainersView({
                             <DollarSign className="h-3.5 w-3.5 shrink-0" />
                             <span>Cargos</span>
                           </button>
-                          {!isCustomsAgent && (
+                          {canAdminContainers && (
                             <button
                               type="button"
                               onClick={() => {

@@ -115,9 +115,11 @@ function exportProjectedBalanceCsv(data: ProjectedBalanceContract): void {
 export function BillingProjectionView({
   isAuthenticated,
   isCustomsAgent = false,
+  canManageAdminViews = false,
 }: {
   isAuthenticated: boolean;
   isCustomsAgent?: boolean;
+  canManageAdminViews?: boolean;
 }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -421,26 +423,30 @@ export function BillingProjectionView({
 
           {!isCustomsAgent && (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setTariffsOpen(true);
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
-              >
-                <Tags className="h-3.5 w-3.5" />
-                <span>Tarifario (Bs/USD)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setBalanceOpen(true);
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
-              >
-                <BarChart3 className="h-3.5 w-3.5" />
-                <span>Balance Proyectado</span>
-              </button>
+              {canManageAdminViews && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTariffsOpen(true);
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+                  >
+                    <Tags className="h-3.5 w-3.5" />
+                    <span>Tarifario (Bs/USD)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBalanceOpen(true);
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-ctrl border border-border-strong bg-card px-3 text-xs font-semibold text-t1 hover:bg-sub"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    <span>Balance Proyectado</span>
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -543,18 +549,20 @@ export function BillingProjectionView({
                       <div className="inline-flex items-center justify-end gap-2.5">
                         {!isCustomsAgent && p.status === 'ISSUED' ? (
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCancelling(p);
-                                setCancelReason('');
-                              }}
-                              title="Anular preliquidación"
-                              aria-label="Anular preliquidación"
-                              className="inline-flex size-8 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
-                            >
-                              <Ban className="h-3.5 w-3.5 shrink-0" />
-                            </button>
+                            {canManageAdminViews && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCancelling(p);
+                                  setCancelReason('');
+                                }}
+                                title="Anular preliquidación"
+                                aria-label="Anular preliquidación"
+                                className="inline-flex size-8 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:bg-sub hover:text-t1"
+                              >
+                                <Ban className="h-3.5 w-3.5 shrink-0" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
