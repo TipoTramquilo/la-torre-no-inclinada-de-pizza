@@ -240,22 +240,22 @@ export function YardServicesView({
         selectedServiceIds.includes(svc.id),
       );
 
-      await Promise.all(
-        selectedItems.map((svc) =>
-          apiClient.post<ServiceSheetContract>(
-            '/yard-services/sheets',
-            {
-              warehouseId: svc.warehouseId,
-              containerId: selectedContainerId,
-              catalogServiceId: svc.id,
-              quantity: 1,
-            },
-            {
-              idempotencyKey: crypto.randomUUID(),
-            },
-          ),
-        ),
-      );
+      for (const svc of selectedItems) {
+        // Secuencial a propósito para que todos los servicios entren en la misma hoja abierta
+        // oxlint-disable-next-line eslint/no-await-in-loop
+        await apiClient.post<ServiceSheetContract>(
+          '/yard-services/sheets',
+          {
+            warehouseId: svc.warehouseId,
+            containerId: selectedContainerId,
+            catalogServiceId: svc.id,
+            quantity: 1,
+          },
+          {
+            idempotencyKey: crypto.randomUUID(),
+          },
+        );
+      }
 
       return selectedItems.length;
     },
