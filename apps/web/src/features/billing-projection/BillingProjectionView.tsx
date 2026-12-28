@@ -257,7 +257,7 @@ export function BillingProjectionView({
     selectedContainer && selectedContainer.status !== 'LEGAL_ABANDONMENT'
       ? extraDays * extraDayTariff
       : 0;
-  const autoServicesUsd = containerSheets.reduce((acc, s) => acc + s.totalUsd, 0);
+  const autoServicesUsd = containerSheets.reduce((acc, s) => acc + (s.totalUsd ?? 0), 0);
   const parsedDiscount = Number(discountUsd) || 0;
   const estimatedTotalUsd = Math.max(
     0,

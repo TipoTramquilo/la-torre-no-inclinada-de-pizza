@@ -735,7 +735,7 @@ export function YardServicesView({
                     </td>
                     <td className="max-w-60 px-2 py-3 text-t2 2xl:max-w-72 2xl:px-3">
                       <div className="flex flex-col gap-1.5">
-                        {sheet.items.map((item) => (
+                        {(sheet.items ?? []).map((item) => (
                           <div key={item.id}>
                             <span className="block font-medium text-t1">
                               {item.serviceName}
@@ -744,14 +744,14 @@ export function YardServicesView({
                             <span className="block text-[0.65625rem] text-muted">
                               {item.providerType === 'OWN' ? 'Propio' : 'Tercero'} ·{' '}
                               {item.providerName} ·{' '}
-                              {formatMoney(item.quantity * item.unitPriceUsd, 'USD')}
+                              {formatMoney((item.quantity ?? 1) * (item.unitPriceUsd ?? 0), 'USD')}
                             </span>
                           </div>
                         ))}
                       </div>
                     </td>
                     <td className="py-3 pr-4 pl-2 text-right whitespace-nowrap font-semibold tabular-nums text-t1 2xl:pr-6 2xl:pl-3">
-                      {formatMoney(sheet.totalUsd, 'USD')}
+                      {formatMoney(sheet.totalUsd ?? 0, 'USD')}
                     </td>
                     <td className="px-2 py-3 2xl:px-3">
                       <div className="flex flex-wrap items-center gap-1">
