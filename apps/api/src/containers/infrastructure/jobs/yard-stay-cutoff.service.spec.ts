@@ -15,7 +15,6 @@ describe('YardStayCutoffService (RF-12 alerta >21d y RF-13 Abandono Legal >35d)'
       findById: vi.fn<IContainerRepository['findById']>(),
       findAll: vi.fn<IContainerRepository['findAll']>(),
       receiveInYard: vi.fn<IContainerRepository['receiveInYard']>(),
-      confirmBolipuertosPayment: vi.fn<IContainerRepository['confirmBolipuertosPayment']>(),
       registerSiduneaRelocation: vi.fn<IContainerRepository['registerSiduneaRelocation']>(),
       hasSettledPreliquidation: vi.fn<IContainerRepository['hasSettledPreliquidation']>(),
       issueExitPass: vi.fn<IContainerRepository['issueExitPass']>(),

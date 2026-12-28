@@ -31,8 +31,6 @@ interface ContainerRow {
   status: ContainerStatus;
   customs_channel: CustomsChannel | null;
   received_at: Date | null;
-  bolipuertos_payment_ref: string | null;
-  bolipuertos_paid_at: Date | null;
   over_free_days_alerted_at: Date | null;
   sidunea_relocated_at: Date | null;
   sidunea_reference: string | null;
@@ -59,8 +57,6 @@ function mapContainerRow(row: ContainerRow): ContainerRecord {
     status: row.status,
     customsChannel: row.customs_channel,
     receivedAt: row.received_at ? new Date(row.received_at) : null,
-    bolipuertosPaymentRef: row.bolipuertos_payment_ref,
-    bolipuertosPaidAt: row.bolipuertos_paid_at ? new Date(row.bolipuertos_paid_at) : null,
     overFreeDaysAlertedAt: row.over_free_days_alerted_at
       ? new Date(row.over_free_days_alerted_at)
       : null,
@@ -213,22 +209,6 @@ export class PostgresContainerRepository implements IContainerRepository {
     );
   }
 
-  public confirmBolipuertosPayment(
-    containerId: string,
-    paymentReference: string,
-  ): Promise<Either<ErrorData, ContainerRecord>> {
-    return Either.tryCatchAsync(
-      async () => {
-        const res = await this.db.query<ContainerRow>(CONTAINER_SQL.UPDATE_BOLIPUERTOS_PAYMENT, [
-          containerId,
-          paymentReference,
-        ]);
-        return mapContainerRow(res.rows[0]);
-      },
-      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('confirmBolipuertosPayment')),
-    );
-  }
-
   public registerSiduneaRelocation(
     containerId: string,
     siduneaReference: string,
@@ -370,7 +350,6 @@ export class PostgresContainerRepository implements IContainerRepository {
             storage_usd: number;
             extra_storage_usd: number;
             services_usd: number;
-            bolipuertos_usd: number;
             discount_usd: number;
             total_usd: number;
           }>(CONTAINER_SQL.GET_LATEST_PRELIQUIDATION, [container.id]),
@@ -392,7 +371,6 @@ export class PostgresContainerRepository implements IContainerRepository {
                 storageUsd: pre.storage_usd,
                 extraStorageUsd: pre.extra_storage_usd,
                 servicesUsd: pre.services_usd,
-                bolipuertosUsd: pre.bolipuertos_usd,
                 discountUsd: pre.discount_usd,
                 totalUsd: pre.total_usd,
               }

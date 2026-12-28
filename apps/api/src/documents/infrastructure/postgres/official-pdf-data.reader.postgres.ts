@@ -151,7 +151,6 @@ export class PostgresOfficialPdfDataReader {
           storage_usd: number;
           extra_storage_usd: number;
           services_usd: number;
-          bolipuertos_usd: number;
           discount_usd: number;
           total_usd: number;
           exchange_rate_bcv: number;
@@ -162,7 +161,6 @@ export class PostgresOfficialPdfDataReader {
           `SELECT p.correlative, c.siglas, p.storage_usd::float8 AS storage_usd,
                   p.extra_storage_usd::float8 AS extra_storage_usd,
                   p.services_usd::float8 AS services_usd,
-                  p.bolipuertos_usd::float8 AS bolipuertos_usd,
                   p.discount_usd::float8 AS discount_usd,
                   p.total_usd::float8 AS total_usd,
                   p.exchange_rate_bcv::float8 AS exchange_rate_bcv,
@@ -186,8 +184,8 @@ export class PostgresOfficialPdfDataReader {
                 value: `${formatUsd(r.storage_usd)} / ${formatUsd(r.extra_storage_usd)}`,
               },
               {
-                label: 'Servicios / Bolipuertos',
-                value: `${formatUsd(r.services_usd)} / ${formatUsd(r.bolipuertos_usd)}`,
+                label: 'Servicios de Patio',
+                value: formatUsd(r.services_usd),
               },
               { label: 'Descuento', value: `-${formatUsd(r.discount_usd)}` },
               { label: 'Total USD', value: formatUsd(r.total_usd) },
@@ -250,7 +248,6 @@ export class PostgresOfficialPdfDataReader {
           expected_seal_code: string;
           physical_seal_code: string | null;
           received_at: Date | null;
-          bolipuertos_payment_ref: string | null;
           sidunea_reference: string | null;
           sidunea_exit_pass_number: string | null;
           planilla84_number: string | null;
@@ -260,7 +257,7 @@ export class PostgresOfficialPdfDataReader {
           `SELECT c.siglas, e.correlative AS expediente_correlative,
                   e.vessel_name, e.entry_modality, e.cargo_type,
                   c.merchandise_type, c.expected_seal_code, c.physical_seal_code,
-                  c.received_at, c.bolipuertos_payment_ref, c.sidunea_reference,
+                  c.received_at, c.sidunea_reference,
                   c.sidunea_exit_pass_number, c.planilla84_number, c.exit_pass_number, c.status
            FROM containers c
            INNER JOIN expedientes e ON e.id = c.expediente_id
@@ -286,10 +283,6 @@ export class PostgresOfficialPdfDataReader {
                 {
                   label: 'Precinto BL / Fisico',
                   value: `${r.expected_seal_code} / ${r.physical_seal_code ?? 'Pendiente'}`,
-                },
-                {
-                  label: 'Soporte Pago Bolipuertos',
-                  value: r.bolipuertos_payment_ref ?? 'Pendiente de confirmacion',
                 },
                 { label: 'Fecha de Recepcion', value: formatDateVe(r.received_at) },
                 { label: 'Estatus Actual', value: CONTAINER_STATUS_LABELS[r.status] ?? r.status },

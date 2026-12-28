@@ -83,16 +83,10 @@ export class GetContainerAccruedChargesHandler implements IQueryHandler<
     const resolvedServicesUsd = latestPreliquidation
       ? latestPreliquidation.servicesUsd
       : round2(servicesUsd);
-    const bolipuertosUsd = latestPreliquidation ? latestPreliquidation.bolipuertosUsd : 0;
     const discountUsd = latestPreliquidation ? latestPreliquidation.discountUsd : 0;
     const totalUsd = latestPreliquidation
       ? latestPreliquidation.totalUsd
-      : round2(
-          Math.max(
-            0,
-            storageUsd + extraStorageUsd + resolvedServicesUsd + bolipuertosUsd - discountUsd,
-          ),
-        );
+      : round2(Math.max(0, storageUsd + extraStorageUsd + resolvedServicesUsd - discountUsd));
 
     return Either.right({
       containerId: container.id,
@@ -103,7 +97,6 @@ export class GetContainerAccruedChargesHandler implements IQueryHandler<
       storageUsd,
       extraStorageUsd,
       servicesUsd: resolvedServicesUsd,
-      bolipuertosUsd,
       discountUsd,
       totalUsd,
       exchangeRateBcv: bcv.rate,

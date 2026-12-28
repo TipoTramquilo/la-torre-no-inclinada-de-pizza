@@ -51,9 +51,7 @@ export class GeneratePreliquidationHandler implements ICommandHandler<
   public async execute(
     command: GeneratePreliquidationCommand,
   ): Promise<Either<ErrorData, GeneratePreliquidationResponse>> {
-    const subtotalUsd = round2(
-      command.storageUsd + command.extraStorageUsd + command.servicesUsd + command.bolipuertosUsd,
-    );
+    const subtotalUsd = round2(command.storageUsd + command.extraStorageUsd + command.servicesUsd);
 
     const validDiscount = this.mustNotExceedSubtotal(subtotalUsd, command.discountUsd);
     if (validDiscount.isLeft()) return Either.left(validDiscount.getLeft());
@@ -101,7 +99,6 @@ export class GeneratePreliquidationHandler implements ICommandHandler<
       storageUsd: command.storageUsd,
       extraStorageUsd: command.extraStorageUsd,
       servicesUsd: command.servicesUsd,
-      bolipuertosUsd: command.bolipuertosUsd,
       discountUsd: command.discountUsd,
       totalUsd,
       exchangeRateBcv: bcv.rate,

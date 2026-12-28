@@ -115,7 +115,6 @@ export function ContainersView({
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [chargesContainer, setChargesContainer] = useState<ContainerContract | null>(null);
   const [manageContainer, setManageContainer] = useState<ContainerContract | null>(null);
-  const [bolipuertosRef, setBolipuertosRef] = useState('');
   const [siduneaRefInput, setSiduneaRefInput] = useState('');
   const [planilla84Input, setPlanilla84Input] = useState('');
   const [siduneaExitPassInput, setSiduneaExitPassInput] = useState('');
@@ -161,25 +160,6 @@ export function ContainersView({
       siglas: '',
       merchandiseType: 'GENERAL',
       expectedSealCode: '',
-    },
-  });
-
-  const bolipuertosMutation = useMutation({
-    mutationFn: (payload: { containerId: string; paymentReference: string }) =>
-      apiClient.request<ContainerContract>(
-        `/containers/${payload.containerId}/bolipuertos-payment`,
-        { method: 'PATCH', body: { paymentReference: payload.paymentReference } },
-      ),
-    onSuccess: (updated) => {
-      setActionError(null);
-      setManageContainer(updated);
-      setBolipuertosRef('');
-      void qc.invalidateQueries({ queryKey: ['containers'] });
-    },
-    onError: (err) => {
-      setActionError(
-        err instanceof ApiProblemError ? err.detail : 'No se pudo confirmar el pago Bolipuertos.',
-      );
     },
   });
 
@@ -1125,12 +1105,6 @@ export function ContainersView({
                     </span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-t2">Gastos Bolipuertos</span>
-                    <span className="tabular-nums text-t1">
-                      {formatMoney(accruedChargesQuery.data.bolipuertosUsd, 'USD')}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1">
                     <span className="text-t2">Descuento autorizado</span>
                     <span className="tabular-nums text-t1">
                       -{formatMoney(accruedChargesQuery.data.discountUsd, 'USD')}
@@ -1227,37 +1201,11 @@ export function ContainersView({
                   </button>
                 )}
               </div>
-              {manageContainer.bolipuertosPaymentRef ? (
-                <p className="text-[0.6875rem] text-t2">
-                  Soporte confirmado:{' '}
-                  <strong className="text-t1">{manageContainer.bolipuertosPaymentRef}</strong>
-                </p>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={bolipuertosRef}
-                    onChange={(e) => {
-                      setBolipuertosRef(e.target.value);
-                    }}
-                    placeholder="Ref. pago/gastos Bolipuertos (ej. BP-2026-881)"
-                    className="h-8 flex-1 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
-                  />
-                  <button
-                    type="button"
-                    disabled={bolipuertosMutation.isPending || bolipuertosRef.trim().length < 3}
-                    onClick={() => {
-                      bolipuertosMutation.mutate({
-                        containerId: manageContainer.id,
-                        paymentReference: bolipuertosRef.trim(),
-                      });
-                    }}
-                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50"
-                  >
-                    Confirmar
-                  </button>
-                </div>
-              )}
+              <p className="text-[0.6875rem] text-t2">
+                {manageContainer.receivedAt
+                  ? 'Ingreso a patio confirmado. Puedes emitir el Acta de Recepción oficial.'
+                  : 'El contenedor aún no ha ingresado a patio.'}
+              </p>
             </div>
 
             {/* RF-11: Relocalización SIDUNEA */}

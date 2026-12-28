@@ -22,8 +22,6 @@ export interface ContainerContract {
   status: ContainerStatus;
   customsChannel: CustomsChannel | null;
   receivedAt: string | null;
-  bolipuertosPaymentRef: string | null;
-  bolipuertosPaidAt: string | null;
   overFreeDaysAlertedAt: string | null;
   siduneaRelocatedAt: string | null;
   siduneaReference: string | null;
@@ -49,7 +47,6 @@ export interface ContainerAccruedChargesContract {
   storageUsd: number;
   extraStorageUsd: number;
   servicesUsd: number;
-  bolipuertosUsd: number;
   discountUsd: number;
   totalUsd: number;
   exchangeRateBcv: number;

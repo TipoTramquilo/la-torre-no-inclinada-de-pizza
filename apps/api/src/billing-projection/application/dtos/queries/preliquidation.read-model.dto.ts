@@ -15,7 +15,6 @@ export function toPreliquidationReadModel(record: PreliquidationRecord): Preliqu
     storageUsd: record.storageUsd,
     extraStorageUsd: record.extraStorageUsd,
     servicesUsd: record.servicesUsd,
-    bolipuertosUsd: record.bolipuertosUsd,
     discountUsd: record.discountUsd,
     totalUsd: record.totalUsd,
     exchangeRateBcv: record.exchangeRateBcv,

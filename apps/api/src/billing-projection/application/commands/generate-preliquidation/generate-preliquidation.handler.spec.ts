@@ -68,7 +68,6 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
         storageUsd: 400,
         extraStorageUsd: 120,
         servicesUsd: 180,
-        bolipuertosUsd: 50,
         discountUsd: 50,
       }),
     );
@@ -88,7 +87,6 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
         storageUsd: 100,
         extraStorageUsd: 0,
         servicesUsd: 0,
-        bolipuertosUsd: 0,
         discountUsd: 150,
       }),
     );

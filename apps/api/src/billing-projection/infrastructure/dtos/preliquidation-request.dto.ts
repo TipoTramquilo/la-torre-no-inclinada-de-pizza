@@ -7,7 +7,6 @@ export const GeneratePreliquidationRequestSchema = z.strictObject({
   storageUsd: z.coerce.number().min(0).default(0),
   extraStorageUsd: z.coerce.number().min(0).default(0),
   servicesUsd: z.coerce.number().min(0).default(0),
-  bolipuertosUsd: z.coerce.number().min(0).default(0),
   discountUsd: z.coerce.number().min(0).default(0),
 });
 

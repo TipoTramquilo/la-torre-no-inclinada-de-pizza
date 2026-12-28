@@ -21,7 +21,6 @@ import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest-js/idempotency.interceptor';
 import { RegisterContainerCommand } from '../../application/commands/register-container/register-container.command';
 import { ReceiveContainerInYardCommand } from '../../application/commands/receive-container-in-yard/receive-container-in-yard.command';
-import { ConfirmBolipuertosPaymentCommand } from '../../application/commands/confirm-bolipuertos-payment/confirm-bolipuertos-payment.command';
 import { RegisterSiduneaRelocationCommand } from '../../application/commands/register-sidunea-relocation/register-sidunea-relocation.command';
 import { IssueExitPassCommand } from '../../application/commands/issue-exit-pass/issue-exit-pass.command';
 import { WithdrawContainerCommand } from '../../application/commands/withdraw-container/withdraw-container.command';
@@ -142,26 +141,6 @@ export class ContainersController {
         observedSiglas: body.observedSiglas,
         observedSealCode: body.observedSealCode,
         notes: body.notes ?? null,
-      }),
-    );
-  }
-
-  /** Confirmación de soporte de pago/gastos Bolipuertos previo al Acta de Recepción (RF-10) */
-  @Patch(':containerId/bolipuertos-payment')
-  @HttpCode(200)
-  public confirmBolipuertosPayment(
-    @ZodParam(ContainerParamsSchema) params: ContainerParamsDTO,
-    @ZodBody(
-      z.strictObject({
-        paymentReference: z.string().trim().min(3, 'La referencia de pago es obligatoria.').max(80),
-      }),
-    )
-    body: { paymentReference: string },
-  ): Promise<Either<ErrorData, ContainerReadModel>> {
-    return this.commandBus.execute<ConfirmBolipuertosPaymentCommand, ContainerReadModel>(
-      new ConfirmBolipuertosPaymentCommand({
-        containerId: params.containerId,
-        paymentReference: body.paymentReference,
       }),
     );
   }

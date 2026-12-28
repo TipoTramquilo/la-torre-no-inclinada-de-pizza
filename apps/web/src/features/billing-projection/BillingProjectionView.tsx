@@ -133,7 +133,6 @@ export function BillingProjectionView({
   const [generateOpen, setGenerateOpen] = useState(false);
   const [containerId, setContainerId] = useState('');
   const [showAdjustments, setShowAdjustments] = useState(false);
-  const [bolipuertosUsd, setBolipuertosUsd] = useState('0');
   const [discountUsd, setDiscountUsd] = useState('0');
   const [tariffsOpen, setTariffsOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -259,11 +258,10 @@ export function BillingProjectionView({
       ? extraDays * extraDayTariff
       : 0;
   const autoServicesUsd = containerSheets.reduce((acc, s) => acc + s.quantity * s.unitPriceUsd, 0);
-  const parsedBolipuertos = Number(bolipuertosUsd) || 0;
   const parsedDiscount = Number(discountUsd) || 0;
   const estimatedTotalUsd = Math.max(
     0,
-    autoStorageUsd + autoExtraStorageUsd + autoServicesUsd + parsedBolipuertos - parsedDiscount,
+    autoStorageUsd + autoExtraStorageUsd + autoServicesUsd - parsedDiscount,
   );
 
   const generateMutation = useMutation({
@@ -275,7 +273,6 @@ export function BillingProjectionView({
           storageUsd: autoStorageUsd,
           extraStorageUsd: autoExtraStorageUsd,
           servicesUsd: autoServicesUsd,
-          bolipuertosUsd: parsedBolipuertos,
           discountUsd: parsedDiscount,
         },
         { idempotencyKey: crypto.randomUUID() },
@@ -285,7 +282,6 @@ export function BillingProjectionView({
       setGenerateOpen(false);
       setContainerId('');
       setShowAdjustments(false);
-      setBolipuertosUsd('0');
       setDiscountUsd('0');
     },
   });
@@ -739,14 +735,6 @@ export function BillingProjectionView({
                     {formatMoney(autoServicesUsd, 'USD')}
                   </span>
                 </div>
-                {parsedBolipuertos > 0 && (
-                  <div className="flex items-center justify-between text-t2">
-                    <span>Cargos Bolipuertos</span>
-                    <span className="font-semibold tabular-nums text-t1">
-                      {formatMoney(parsedBolipuertos, 'USD')}
-                    </span>
-                  </div>
-                )}
                 {parsedDiscount > 0 && (
                   <div className="flex items-center justify-between text-t2">
                     <span>Descuento autorizado</span>
@@ -779,22 +767,7 @@ export function BillingProjectionView({
                 </button>
 
                 {showAdjustments && (
-                  <div className="mt-2 grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
-                        Bolipuertos (USD)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={bolipuertosUsd}
-                        onChange={(e) => {
-                          setBolipuertosUsd(e.target.value);
-                        }}
-                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                      />
-                    </div>
+                  <div className="mt-2">
                     <div>
                       <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                         Descuento (USD)

@@ -9,8 +9,6 @@ const CONTAINER_COLUMNS = `
   status,
   customs_channel,
   received_at,
-  bolipuertos_payment_ref,
-  bolipuertos_paid_at,
   over_free_days_alerted_at,
   sidunea_relocated_at,
   sidunea_reference,
@@ -35,8 +33,6 @@ const CONTAINER_SELECT_ALIASED = `
   c.status,
   c.customs_channel,
   c.received_at,
-  c.bolipuertos_payment_ref,
-  c.bolipuertos_paid_at,
   c.over_free_days_alerted_at,
   c.sidunea_relocated_at,
   c.sidunea_reference,
@@ -103,16 +99,6 @@ export const CONTAINER_SQL = {
       notes
     )
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-  `,
-  UPDATE_BOLIPUERTOS_PAYMENT: `
-    UPDATE containers
-    SET bolipuertos_payment_ref = $2,
-        bolipuertos_paid_at = NOW(),
-        updated_at = NOW()
-    WHERE id = $1
-    RETURNING
-      ${CONTAINER_COLUMNS},
-      EXISTS (SELECT 1 FROM receipt_discrepancies d WHERE d.container_id = $1) AS has_discrepancy
   `,
   UPDATE_SIDUNEA_RELOCATION: `
     UPDATE containers
@@ -221,7 +207,6 @@ export const CONTAINER_SQL = {
       storage_usd::float8 AS storage_usd,
       extra_storage_usd::float8 AS extra_storage_usd,
       services_usd::float8 AS services_usd,
-      bolipuertos_usd::float8 AS bolipuertos_usd,
       discount_usd::float8 AS discount_usd,
       total_usd::float8 AS total_usd
     FROM preliquidations

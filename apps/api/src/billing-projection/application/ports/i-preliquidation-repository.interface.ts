@@ -15,7 +15,6 @@ export interface PreliquidationRecord {
   storageUsd: number;
   extraStorageUsd: number;
   servicesUsd: number;
-  bolipuertosUsd: number;
   discountUsd: number;
   totalUsd: number;
   exchangeRateBcv: number;
@@ -37,7 +36,6 @@ export interface CreatePreliquidationRecord {
   storageUsd: number;
   extraStorageUsd: number;
   servicesUsd: number;
-  bolipuertosUsd: number;
   discountUsd: number;
   totalUsd: number;
   exchangeRateBcv: number;

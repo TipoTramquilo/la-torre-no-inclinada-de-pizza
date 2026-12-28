@@ -13,8 +13,6 @@ export interface ContainerRecord {
   status: ContainerStatus;
   customsChannel: CustomsChannel | null;
   receivedAt: Date | null;
-  bolipuertosPaymentRef: string | null;
-  bolipuertosPaidAt: Date | null;
   overFreeDaysAlertedAt: Date | null;
   siduneaRelocatedAt: Date | null;
   siduneaReference: string | null;
@@ -50,7 +48,6 @@ export interface ContainerAccruedChargesData {
     storageUsd: number;
     extraStorageUsd: number;
     servicesUsd: number;
-    bolipuertosUsd: number;
     discountUsd: number;
     totalUsd: number;
   } | null;
@@ -110,10 +107,6 @@ export interface IContainerRepository {
     exitPassNumber: string,
   ): Promise<Either<ErrorData, ContainerRecord>>;
   hasSettledPreliquidation(containerId: string): Promise<Either<ErrorData, boolean>>;
-  confirmBolipuertosPayment(
-    containerId: string,
-    paymentReference: string,
-  ): Promise<Either<ErrorData, ContainerRecord>>;
   withdrawContainer(containerId: string): Promise<Either<ErrorData, ContainerRecord>>;
   cancelContainer(containerId: string, reason: string): Promise<Either<ErrorData, ContainerRecord>>;
   markOver21DaysAlerted(): Promise<Either<ErrorData, string[]>>;

@@ -6,7 +6,6 @@ export interface GeneratePreliquidationProps {
   storageUsd: number;
   extraStorageUsd: number;
   servicesUsd: number;
-  bolipuertosUsd: number;
   discountUsd: number;
 }
 
@@ -16,7 +15,6 @@ export class GeneratePreliquidationCommand implements ICommand {
   public readonly storageUsd: number;
   public readonly extraStorageUsd: number;
   public readonly servicesUsd: number;
-  public readonly bolipuertosUsd: number;
   public readonly discountUsd: number;
 
   public constructor(props: GeneratePreliquidationProps) {
@@ -25,7 +23,6 @@ export class GeneratePreliquidationCommand implements ICommand {
     this.storageUsd = props.storageUsd;
     this.extraStorageUsd = props.extraStorageUsd;
     this.servicesUsd = props.servicesUsd;
-    this.bolipuertosUsd = props.bolipuertosUsd;
     this.discountUsd = props.discountUsd;
     Object.freeze(this);
   }

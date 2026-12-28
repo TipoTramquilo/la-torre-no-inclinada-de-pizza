@@ -14,7 +14,6 @@ export interface PreliquidationContract {
   storageUsd: number;
   extraStorageUsd: number;
   servicesUsd: number;
-  bolipuertosUsd: number;
   discountUsd: number;
   totalUsd: number;
   exchangeRateBcv: number;

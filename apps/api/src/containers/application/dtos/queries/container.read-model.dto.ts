@@ -28,8 +28,6 @@ export function toContainerReadModel(record: ContainerRecord): ContainerReadMode
     status: record.status,
     customsChannel: record.customsChannel,
     receivedAt: record.receivedAt ? record.receivedAt.toISOString() : null,
-    bolipuertosPaymentRef: record.bolipuertosPaymentRef,
-    bolipuertosPaidAt: record.bolipuertosPaidAt ? record.bolipuertosPaidAt.toISOString() : null,
     overFreeDaysAlertedAt: record.overFreeDaysAlertedAt
       ? record.overFreeDaysAlertedAt.toISOString()
       : null,

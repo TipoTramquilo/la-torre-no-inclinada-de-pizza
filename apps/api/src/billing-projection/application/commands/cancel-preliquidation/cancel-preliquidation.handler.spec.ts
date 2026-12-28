@@ -17,7 +17,6 @@ describe('CancelPreliquidationHandler (RF-26 — Anulación auditada)', () => {
     storageUsd: 400,
     extraStorageUsd: 0,
     servicesUsd: 100,
-    bolipuertosUsd: 0,
     discountUsd: 0,
     totalUsd: 500,
     exchangeRateBcv: 52.5,

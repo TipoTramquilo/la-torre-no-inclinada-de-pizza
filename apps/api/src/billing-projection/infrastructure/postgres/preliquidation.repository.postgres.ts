@@ -35,7 +35,6 @@ interface PreliquidationRow {
   storage_usd: number;
   extra_storage_usd: number;
   services_usd: number;
-  bolipuertos_usd: number;
   discount_usd: number;
   total_usd: number;
   exchange_rate_bcv: number;
@@ -85,7 +84,6 @@ function mapRow(row: PreliquidationRow): PreliquidationRecord {
     storageUsd: row.storage_usd,
     extraStorageUsd: row.extra_storage_usd,
     servicesUsd: row.services_usd,
-    bolipuertosUsd: row.bolipuertos_usd,
     discountUsd: row.discount_usd,
     totalUsd: row.total_usd,
     exchangeRateBcv: row.exchange_rate_bcv,
@@ -143,7 +141,6 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           record.storageUsd,
           record.extraStorageUsd,
           record.servicesUsd,
-          record.bolipuertosUsd,
           record.discountUsd,
           record.totalUsd,
           record.exchangeRateBcv,

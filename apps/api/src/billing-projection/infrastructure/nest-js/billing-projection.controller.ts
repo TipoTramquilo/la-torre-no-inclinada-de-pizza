@@ -210,7 +210,6 @@ export class BillingProjectionController {
         storageUsd: body.storageUsd,
         extraStorageUsd: body.extraStorageUsd,
         servicesUsd: body.servicesUsd,
-        bolipuertosUsd: body.bolipuertosUsd,
         discountUsd: body.discountUsd,
       }),
     );

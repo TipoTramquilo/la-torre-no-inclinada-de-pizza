@@ -64,8 +64,6 @@ export const APPLICATION_ERROR_MESSAGES = {
     'El contenedor debe contar con Pase de Salida emitido (estatus Liberado) antes de registrar su retiro definitivo.',
   CONTAINER_CANNOT_CANCEL_IN_STATE:
     'No se puede anular un contenedor que ya fue retirado o anulado.',
-  CONTAINER_MUST_BE_RECEIVED_FOR_BOLIPUERTOS:
-    'El contenedor debe haber ingresado a patio antes de confirmar el soporte de pago de Bolipuertos.',
 
   // ================ HAULAGES ================
   HAULAGE_NOT_FOUND: 'El acarreo solicitado no existe.',
