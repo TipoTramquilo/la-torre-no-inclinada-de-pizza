@@ -707,7 +707,7 @@ export function ExpedientesView({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className={`grid gap-2.5 ${isCustomsAgent ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {!isCustomsAgent && (
                   <div>
                     <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
