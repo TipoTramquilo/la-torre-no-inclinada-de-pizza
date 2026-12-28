@@ -507,7 +507,6 @@ export function ExpedientesView({
                   <th className="px-2 py-2.5 2xl:px-3">Buque / Viaje</th>
                   <th className="px-2 py-2.5 2xl:px-3">Consignatario</th>
                   <th className="px-2 py-2.5 2xl:px-3">Modalidad / Carga</th>
-                  <th className="px-2 py-2.5 2xl:px-3">Trámite SENIAT</th>
                   <th className="px-2 py-2.5 2xl:px-3">Estatus</th>
                   <th className="py-2.5 pr-5 pl-2 text-right 2xl:pl-3">Detalle</th>
                 </tr>
@@ -551,9 +550,6 @@ export function ExpedientesView({
                         {CARGO_LABELS[exp.cargoType]}
                         {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
                       </span>
-                    </td>
-                    <td className="px-2 py-3 whitespace-nowrap tabular-nums text-t2 2xl:px-3">
-                      {exp.seniatRequestNumber ?? <span className="text-t3">Pendiente</span>}
                     </td>
                     <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-act px-2 py-0.5 text-[0.65625rem] font-semibold text-t1">
