@@ -129,16 +129,22 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
             sheetId = created.rows[0].id;
           }
 
-          await client.query(YARD_SERVICES_SQL.INSERT_SHEET_ITEM, [
-            record.itemId,
-            sheetId,
-            record.catalogServiceId,
-            record.serviceName,
-            record.providerType,
-            record.providerName,
-            record.quantity,
-            record.unitPriceUsd,
-          ]);
+          const incremented = await client.query<{ id: string }>(
+            YARD_SERVICES_SQL.INCREMENT_SHEET_ITEM,
+            [sheetId, record.catalogServiceId, record.quantity],
+          );
+          if (incremented.rows.length === 0) {
+            await client.query(YARD_SERVICES_SQL.INSERT_SHEET_ITEM, [
+              record.itemId,
+              sheetId,
+              record.catalogServiceId,
+              record.serviceName,
+              record.providerType,
+              record.providerName,
+              record.quantity,
+              record.unitPriceUsd,
+            ]);
+          }
 
           const loaded = await client.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [
             sheetId,

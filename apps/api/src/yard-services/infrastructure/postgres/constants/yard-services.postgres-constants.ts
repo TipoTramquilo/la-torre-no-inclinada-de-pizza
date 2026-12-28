@@ -27,6 +27,13 @@ export const YARD_SERVICES_SQL = {
     SET updated_at = NOW()
     WHERE id = $1
   `,
+  INCREMENT_SHEET_ITEM: `
+    UPDATE service_sheet_items
+    SET quantity = quantity + $3
+    WHERE sheet_id = $1
+      AND catalog_service_id = $2
+    RETURNING id
+  `,
   INSERT_SHEET_ITEM: `
     INSERT INTO service_sheet_items (
       id,
