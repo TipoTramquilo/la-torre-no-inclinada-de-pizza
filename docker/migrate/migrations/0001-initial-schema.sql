@@ -227,13 +227,7 @@ CREATE TABLE IF NOT EXISTS service_sheets (
   id                   UUID PRIMARY KEY,
   warehouse_id         UUID NOT NULL REFERENCES warehouses (id),
   container_id         UUID NOT NULL REFERENCES containers (id) ON DELETE RESTRICT,
-  catalog_service_id   UUID NULL REFERENCES yard_service_catalog (id) ON DELETE RESTRICT,
   sheet_number         TEXT NOT NULL UNIQUE,
-  service_name         TEXT NOT NULL,
-  provider_type        TEXT NOT NULL CHECK (provider_type IN ('OWN', 'THIRD_PARTY')),
-  provider_name        TEXT NOT NULL,
-  quantity             INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
-  unit_price_usd       NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (unit_price_usd >= 0),
   status               TEXT NOT NULL DEFAULT 'OPEN' CHECK (
     status IN ('OPEN', 'PARTIALLY_SIGNED', 'SIGNED')
   ),
@@ -242,6 +236,18 @@ CREATE TABLE IF NOT EXISTS service_sheets (
   signed_by_yard_at    TIMESTAMPTZ NULL,
   created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS service_sheet_items (
+  id                   UUID PRIMARY KEY,
+  sheet_id             UUID NOT NULL REFERENCES service_sheets (id) ON DELETE CASCADE,
+  catalog_service_id   UUID NULL REFERENCES yard_service_catalog (id) ON DELETE RESTRICT,
+  service_name         TEXT NOT NULL,
+  provider_type        TEXT NOT NULL CHECK (provider_type IN ('OWN', 'THIRD_PARTY')),
+  provider_name        TEXT NOT NULL,
+  quantity             INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+  unit_price_usd       NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (unit_price_usd >= 0),
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS sealing_acts (

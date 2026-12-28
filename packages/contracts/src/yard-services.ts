@@ -7,18 +7,26 @@ export type ServiceSheetStatus = (typeof SERVICE_SHEET_STATUSES)[number];
 export const SIGNATURE_ROLES = ['SENIAT', 'CUSTOMS_AGENT', 'YARD_SUPERVISOR'] as const;
 export type SignatureRole = (typeof SIGNATURE_ROLES)[number];
 
-export interface ServiceSheetContract {
+export interface ServiceSheetItemContract {
   id: string;
-  warehouseId: string;
-  containerId: string;
-  containerSiglas: string;
+  sheetId: string;
   catalogServiceId: string | null;
-  sheetNumber: string;
   serviceName: string;
   providerType: ServiceProviderType;
   providerName: string;
   quantity: number;
   unitPriceUsd: number;
+  createdAt: string;
+}
+
+export interface ServiceSheetContract {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  containerSiglas: string;
+  sheetNumber: string;
+  items: ServiceSheetItemContract[];
+  totalUsd: number;
   status: ServiceSheetStatus;
   signedBySeniatAt: string | null;
   signedByAgentAt: string | null;

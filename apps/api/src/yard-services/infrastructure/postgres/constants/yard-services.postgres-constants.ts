@@ -1,47 +1,44 @@
 export const YARD_SERVICES_SQL = {
-  INSERT_SHEET: `
+  FIND_OPEN_SHEET_FOR_CONTAINER: `
+    SELECT id
+    FROM service_sheets
+    WHERE container_id = $1
+      AND status <> 'SIGNED'
+    ORDER BY created_at DESC
+    LIMIT 1
+  `,
+  INSERT_SHEET_HEADER: `
     INSERT INTO service_sheets (
       id,
       warehouse_id,
       container_id,
+      sheet_number
+    )
+    VALUES (
+      $1,
+      $2,
+      $3,
+      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0')
+    )
+    RETURNING id
+  `,
+  TOUCH_SHEET: `
+    UPDATE service_sheets
+    SET updated_at = NOW()
+    WHERE id = $1
+  `,
+  INSERT_SHEET_ITEM: `
+    INSERT INTO service_sheet_items (
+      id,
+      sheet_id,
       catalog_service_id,
-      sheet_number,
       service_name,
       provider_type,
       provider_name,
       quantity,
       unit_price_usd
     )
-    VALUES (
-      $1,
-      $2,
-      $3,
-      $4,
-      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0'),
-      $5,
-      $6,
-      $7,
-      $8,
-      $9
-    )
-    RETURNING
-      id,
-      warehouse_id,
-      container_id,
-      (SELECT siglas FROM containers WHERE id = $3) AS container_siglas,
-      catalog_service_id,
-      sheet_number,
-      service_name,
-      provider_type,
-      provider_name,
-      quantity,
-      unit_price_usd::float8 AS unit_price_usd,
-      status,
-      signed_by_seniat_at,
-      signed_by_agent_at,
-      signed_by_yard_at,
-      created_at,
-      updated_at
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   `,
   FIND_SHEET_BY_ID: `
     SELECT
@@ -49,13 +46,9 @@ export const YARD_SERVICES_SQL = {
       s.warehouse_id,
       s.container_id,
       c.siglas AS container_siglas,
-      s.catalog_service_id,
       s.sheet_number,
-      s.service_name,
-      s.provider_type,
-      s.provider_name,
-      s.quantity,
-      s.unit_price_usd::float8 AS unit_price_usd,
+      COALESCE(items_agg.items, '[]'::json) AS items,
+      COALESCE(items_agg.total_usd, 0)::float8 AS total_usd,
       s.status,
       s.signed_by_seniat_at,
       s.signed_by_agent_at,
@@ -65,6 +58,26 @@ export const YARD_SERVICES_SQL = {
       s.updated_at
     FROM service_sheets s
     INNER JOIN containers c ON c.id = s.container_id
+    LEFT JOIN LATERAL (
+      SELECT
+        json_agg(
+          json_build_object(
+            'id', i.id,
+            'sheet_id', i.sheet_id,
+            'catalog_service_id', i.catalog_service_id,
+            'service_name', i.service_name,
+            'provider_type', i.provider_type,
+            'provider_name', i.provider_name,
+            'quantity', i.quantity,
+            'unit_price_usd', i.unit_price_usd::float8,
+            'created_at', i.created_at
+          )
+          ORDER BY i.created_at ASC
+        ) AS items,
+        SUM(i.quantity * i.unit_price_usd)::float8 AS total_usd
+      FROM service_sheet_items i
+      WHERE i.sheet_id = s.id
+    ) items_agg ON TRUE
     LEFT JOIN LATERAL (
       SELECT a.id
       FROM expediente_attachments a
@@ -90,24 +103,7 @@ export const YARD_SERVICES_SQL = {
       END,
       updated_at = NOW()
     WHERE id = $1
-    RETURNING
-      id,
-      warehouse_id,
-      container_id,
-      (SELECT siglas FROM containers WHERE id = service_sheets.container_id) AS container_siglas,
-      catalog_service_id,
-      sheet_number,
-      service_name,
-      provider_type,
-      provider_name,
-      quantity,
-      unit_price_usd::float8 AS unit_price_usd,
-      status,
-      signed_by_seniat_at,
-      signed_by_agent_at,
-      signed_by_yard_at,
-      created_at,
-      updated_at
+    RETURNING id
   `,
   INSERT_SEALING_ACT: `
     INSERT INTO sealing_acts (
@@ -263,7 +259,7 @@ function buildServiceSheetsWhere(
     params.push(`%${filter.search}%`);
     const p = `$${params.length}`;
     conditions.push(
-      `((s.sheet_number || ' ' || s.service_name) ILIKE ${p} OR c.siglas ILIKE ${p})`,
+      `(s.sheet_number ILIKE ${p} OR c.siglas ILIKE ${p} OR EXISTS (SELECT 1 FROM service_sheet_items i WHERE i.sheet_id = s.id AND i.service_name ILIKE ${p}))`,
     );
   }
   if (includeCursor && filter.cursor) {
@@ -294,13 +290,7 @@ export function buildFindAllServiceSheetsQuery(
         s.id,
         s.warehouse_id,
         s.container_id,
-        s.catalog_service_id,
         s.sheet_number,
-        s.service_name,
-        s.provider_type,
-        s.provider_name,
-        s.quantity,
-        s.unit_price_usd,
         s.status,
         s.signed_by_seniat_at,
         s.signed_by_agent_at,
@@ -318,13 +308,9 @@ export function buildFindAllServiceSheetsQuery(
       p.warehouse_id,
       p.container_id,
       c.siglas AS container_siglas,
-      p.catalog_service_id,
       p.sheet_number,
-      p.service_name,
-      p.provider_type,
-      p.provider_name,
-      p.quantity,
-      p.unit_price_usd::float8 AS unit_price_usd,
+      COALESCE(items_agg.items, '[]'::json) AS items,
+      COALESCE(items_agg.total_usd, 0)::float8 AS total_usd,
       p.status,
       p.signed_by_seniat_at,
       p.signed_by_agent_at,
@@ -334,6 +320,26 @@ export function buildFindAllServiceSheetsQuery(
       p.updated_at
     FROM page p
     INNER JOIN containers c ON c.id = p.container_id
+    LEFT JOIN LATERAL (
+      SELECT
+        json_agg(
+          json_build_object(
+            'id', i.id,
+            'sheet_id', i.sheet_id,
+            'catalog_service_id', i.catalog_service_id,
+            'service_name', i.service_name,
+            'provider_type', i.provider_type,
+            'provider_name', i.provider_name,
+            'quantity', i.quantity,
+            'unit_price_usd', i.unit_price_usd::float8,
+            'created_at', i.created_at
+          )
+          ORDER BY i.created_at ASC
+        ) AS items,
+        SUM(i.quantity * i.unit_price_usd)::float8 AS total_usd
+      FROM service_sheet_items i
+      WHERE i.sheet_id = p.id
+    ) items_agg ON TRUE
     LEFT JOIN LATERAL (
       SELECT a.id
       FROM expediente_attachments a
@@ -356,11 +362,12 @@ export function buildCountServiceSheetsSummaryQuery(filter: ServiceSheetsSqlFilt
   const joinClause = needsContainerJoin ? 'INNER JOIN containers c ON c.id = s.container_id' : '';
   const sql = `
     SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE s.status <> 'SIGNED')::int AS pending,
-      COUNT(*) FILTER (WHERE s.status = 'SIGNED')::int AS signed,
-      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS total_usd
+      COUNT(DISTINCT s.id)::int AS total,
+      COUNT(DISTINCT s.id) FILTER (WHERE s.status <> 'SIGNED')::int AS pending,
+      COUNT(DISTINCT s.id) FILTER (WHERE s.status = 'SIGNED')::int AS signed,
+      COALESCE(SUM(i.quantity * i.unit_price_usd), 0)::float8 AS total_usd
     FROM service_sheets s
+    LEFT JOIN service_sheet_items i ON i.sheet_id = s.id
     ${joinClause}
     ${whereClause}
   `;

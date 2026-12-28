@@ -23,18 +23,26 @@ import {
   YARD_SERVICES_SQL,
 } from './constants/yard-services.postgres-constants';
 
-interface ServiceSheetRow {
+interface ServiceSheetItemRow {
   id: string;
-  warehouse_id: string;
-  container_id: string;
-  container_siglas: string;
+  sheet_id: string;
   catalog_service_id: string | null;
-  sheet_number: string;
   service_name: string;
   provider_type: ServiceProviderType;
   provider_name: string;
   quantity: number;
   unit_price_usd: number;
+  created_at: string | Date;
+}
+
+interface ServiceSheetRow {
+  id: string;
+  warehouse_id: string;
+  container_id: string;
+  container_siglas: string;
+  sheet_number: string;
+  items: ServiceSheetItemRow[];
+  total_usd: number;
   status: ServiceSheetStatus;
   signed_by_seniat_at: Date | null;
   signed_by_agent_at: Date | null;
@@ -55,18 +63,25 @@ interface SealingActRow {
 }
 
 function mapSheetRow(row: ServiceSheetRow): ServiceSheetRecord {
+  const rawItems = Array.isArray(row.items) ? row.items : [];
   return {
     id: row.id,
     warehouseId: row.warehouse_id,
     containerId: row.container_id,
     containerSiglas: row.container_siglas,
-    catalogServiceId: row.catalog_service_id,
     sheetNumber: row.sheet_number,
-    serviceName: row.service_name,
-    providerType: row.provider_type,
-    providerName: row.provider_name,
-    quantity: row.quantity,
-    unitPriceUsd: row.unit_price_usd,
+    items: rawItems.map((i) => ({
+      id: i.id,
+      sheetId: i.sheet_id,
+      catalogServiceId: i.catalog_service_id,
+      serviceName: i.service_name,
+      providerType: i.provider_type,
+      providerName: i.provider_name,
+      quantity: i.quantity,
+      unitPriceUsd: i.unit_price_usd,
+      createdAt: new Date(i.created_at),
+    })),
+    totalUsd: row.total_usd ?? 0,
     status: row.status,
     signedBySeniatAt: row.signed_by_seniat_at ? new Date(row.signed_by_seniat_at) : null,
     signedByAgentAt: row.signed_by_agent_at ? new Date(row.signed_by_agent_at) : null,
@@ -96,21 +111,41 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
     record: CreateServiceSheetRecord,
   ): Promise<Either<ErrorData, ServiceSheetRecord>> {
     return Either.tryCatchAsync(
-      async () => {
-        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.INSERT_SHEET, [
-          record.id,
-          record.warehouseId,
-          record.containerId,
-          record.catalogServiceId,
-          record.serviceName,
-          record.providerType,
-          record.providerName,
-          record.quantity,
-          record.unitPriceUsd,
-        ]);
-        this.summaryCache.clear();
-        return mapSheetRow(res.rows[0]);
-      },
+      () =>
+        this.db.transaction(async (client) => {
+          const existing = await client.query<{ id: string }>(
+            YARD_SERVICES_SQL.FIND_OPEN_SHEET_FOR_CONTAINER,
+            [record.containerId],
+          );
+          let sheetId: string;
+          if (existing.rows[0]) {
+            sheetId = existing.rows[0].id;
+            await client.query(YARD_SERVICES_SQL.TOUCH_SHEET, [sheetId]);
+          } else {
+            const created = await client.query<{ id: string }>(
+              YARD_SERVICES_SQL.INSERT_SHEET_HEADER,
+              [record.id, record.warehouseId, record.containerId],
+            );
+            sheetId = created.rows[0].id;
+          }
+
+          await client.query(YARD_SERVICES_SQL.INSERT_SHEET_ITEM, [
+            record.itemId,
+            sheetId,
+            record.catalogServiceId,
+            record.serviceName,
+            record.providerType,
+            record.providerName,
+            record.quantity,
+            record.unitPriceUsd,
+          ]);
+
+          const loaded = await client.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [
+            sheetId,
+          ]);
+          this.summaryCache.clear();
+          return mapSheetRow(loaded.rows[0]);
+        }),
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createServiceSheet')),
     );
   }
@@ -193,12 +228,12 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
   ): Promise<Either<ErrorData, ServiceSheetRecord>> {
     return Either.tryCatchAsync(
       async () => {
-        const res = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.SIGN_SHEET, [
+        await this.db.query<{ id: string }>(YARD_SERVICES_SQL.SIGN_SHEET, [sheetId, role]);
+        const loaded = await this.db.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [
           sheetId,
-          role,
         ]);
         this.summaryCache.clear();
-        return mapSheetRow(res.rows[0]);
+        return mapSheetRow(loaded.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('signServiceSheet')),
     );

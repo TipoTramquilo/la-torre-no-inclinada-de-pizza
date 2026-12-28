@@ -241,10 +241,11 @@ export const PRELIQUIDATION_SQL = {
         ), 0)
         +
         COALESCE((
-          SELECT SUM(quantity * unit_price_usd)::float8
-          FROM service_sheets
-          WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-            AND provider_type = 'THIRD_PARTY'
+          SELECT SUM(i.quantity * i.unit_price_usd)::float8
+          FROM service_sheet_items i
+          INNER JOIN service_sheets s ON s.id = i.sheet_id
+          WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
+            AND i.provider_type = 'THIRD_PARTY'
         ), 0)
       ) AS projected_expense_usd,
       (
@@ -279,9 +280,11 @@ export const PRELIQUIDATION_SQL = {
       GROUP BY container_id
     ) h ON h.container_id = c.id
     LEFT JOIN (
-      SELECT container_id, SUM(quantity * unit_price_usd)::float8 AS third_party_services_usd
-      FROM service_sheets WHERE provider_type = 'THIRD_PARTY'
-      GROUP BY container_id
+      SELECT s.container_id, SUM(i.quantity * i.unit_price_usd)::float8 AS third_party_services_usd
+      FROM service_sheet_items i
+      INNER JOIN service_sheets s ON s.id = i.sheet_id
+      WHERE i.provider_type = 'THIRD_PARTY'
+      GROUP BY s.container_id
     ) s ON s.container_id = c.id
     WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
       AND c.status <> 'CANCELLED'
@@ -306,9 +309,11 @@ export const PRELIQUIDATION_SQL = {
       GROUP BY container_id
     ) h ON h.container_id = c.id
     LEFT JOIN (
-      SELECT container_id, SUM(quantity * unit_price_usd)::float8 AS third_party_services_usd
-      FROM service_sheets WHERE provider_type = 'THIRD_PARTY'
-      GROUP BY container_id
+      SELECT s.container_id, SUM(i.quantity * i.unit_price_usd)::float8 AS third_party_services_usd
+      FROM service_sheet_items i
+      INNER JOIN service_sheets s ON s.id = i.sheet_id
+      WHERE i.provider_type = 'THIRD_PARTY'
+      GROUP BY s.container_id
     ) s ON s.container_id = c.id
     WHERE ($1::uuid IS NULL OR e.warehouse_id = $1)
       AND c.status <> 'CANCELLED'
@@ -318,13 +323,14 @@ export const PRELIQUIDATION_SQL = {
   `,
   PROJECTED_BY_SERVICE: `
     SELECT
-      s.service_name AS label,
+      i.service_name AS label,
       COUNT(DISTINCT s.container_id)::int AS containers_count,
-      COALESCE(SUM(s.quantity * s.unit_price_usd), 0)::float8 AS projected_revenue_usd,
-      COALESCE(SUM(s.quantity * s.unit_price_usd) FILTER (WHERE s.provider_type = 'THIRD_PARTY'), 0)::float8 AS projected_expense_usd
-    FROM service_sheets s
+      COALESCE(SUM(i.quantity * i.unit_price_usd), 0)::float8 AS projected_revenue_usd,
+      COALESCE(SUM(i.quantity * i.unit_price_usd) FILTER (WHERE i.provider_type = 'THIRD_PARTY'), 0)::float8 AS projected_expense_usd
+    FROM service_sheet_items i
+    INNER JOIN service_sheets s ON s.id = i.sheet_id
     WHERE ($1::uuid IS NULL OR s.warehouse_id = $1)
-    GROUP BY s.service_name
+    GROUP BY i.service_name
     ORDER BY projected_revenue_usd DESC, containers_count DESC
     LIMIT 25
   `,

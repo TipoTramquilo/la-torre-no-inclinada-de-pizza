@@ -7,18 +7,26 @@ import type {
   SignatureRole,
 } from '@almacen/contracts';
 
-export interface ServiceSheetRecord {
+export interface ServiceSheetItemRecord {
   id: string;
-  warehouseId: string;
-  containerId: string;
-  containerSiglas: string;
+  sheetId: string;
   catalogServiceId: string | null;
-  sheetNumber: string;
   serviceName: string;
   providerType: ServiceProviderType;
   providerName: string;
   quantity: number;
   unitPriceUsd: number;
+  createdAt: Date;
+}
+
+export interface ServiceSheetRecord {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  containerSiglas: string;
+  sheetNumber: string;
+  items: ServiceSheetItemRecord[];
+  totalUsd: number;
   status: ServiceSheetStatus;
   signedBySeniatAt: Date | null;
   signedByAgentAt: Date | null;
@@ -30,6 +38,7 @@ export interface ServiceSheetRecord {
 
 export interface CreateServiceSheetRecord {
   id: string;
+  itemId: string;
   warehouseId: string;
   containerId: string;
   catalogServiceId: string;

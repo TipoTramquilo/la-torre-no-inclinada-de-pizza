@@ -194,9 +194,10 @@ export const CONTAINER_SQL = {
         LIMIT 1
       ), 0) AS extra_day_usd,
       COALESCE((
-        SELECT SUM(quantity * unit_price_usd)::float8
-        FROM service_sheets
-        WHERE container_id = $2
+        SELECT SUM(i.quantity * i.unit_price_usd)::float8
+        FROM service_sheet_items i
+        INNER JOIN service_sheets s ON s.id = i.sheet_id
+        WHERE s.container_id = $2
       ), 0) AS services_usd
   `,
   GET_LATEST_PRELIQUIDATION: `

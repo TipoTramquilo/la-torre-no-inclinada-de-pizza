@@ -28,9 +28,25 @@ describe('CreateServiceSheetHandler (validación contra catálogo en BD)', () =>
     const createServiceSheet = vi.fn<IYardServicesRepository['createServiceSheet']>(
       async (record) =>
         Either.right({
-          ...record,
+          id: record.id,
+          warehouseId: record.warehouseId,
+          containerId: record.containerId,
           containerSiglas: 'MSKU1234567',
           sheetNumber: 'HS-2026-0099',
+          items: [
+            {
+              id: record.itemId,
+              sheetId: record.id,
+              catalogServiceId: record.catalogServiceId,
+              serviceName: record.serviceName,
+              providerType: record.providerType,
+              providerName: record.providerName,
+              quantity: record.quantity,
+              unitPriceUsd: record.unitPriceUsd,
+              createdAt: new Date('2026-12-20T00:00:00Z'),
+            },
+          ],
+          totalUsd: record.quantity * record.unitPriceUsd,
           status: 'OPEN',
           signedBySeniatAt: null,
           signedByAgentAt: null,
@@ -85,7 +101,7 @@ describe('CreateServiceSheetHandler (validación contra catálogo en BD)', () =>
         quantity: 2,
       }),
     );
-    expect(res.getRight().catalogServiceId).toBe(activeCatalogItem.id);
+    expect(res.getRight().items[0].catalogServiceId).toBe(activeCatalogItem.id);
   });
 
   it('rechaza con RESOURCE_NOT_FOUND si el servicio no existe en el catálogo', async () => {

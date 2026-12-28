@@ -93,11 +93,12 @@ export class PostgresOfficialPdfDataReader {
             quantity: number;
             unit_price_usd: number;
           }>(
-            `SELECT service_name, provider_type, provider_name, quantity,
-                    unit_price_usd::float8 AS unit_price_usd
-             FROM service_sheets
-             WHERE container_id = $1
-             ORDER BY created_at ASC`,
+            `SELECT i.service_name, i.provider_type, i.provider_name, i.quantity,
+                    i.unit_price_usd::float8 AS unit_price_usd
+             FROM service_sheet_items i
+             INNER JOIN service_sheets s ON s.id = i.sheet_id
+             WHERE s.container_id = $1
+             ORDER BY i.created_at ASC`,
             [header.container_id],
           );
 

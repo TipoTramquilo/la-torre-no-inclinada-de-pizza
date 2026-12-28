@@ -70,6 +70,7 @@ export class CreateServiceSheetHandler implements ICommandHandler<
 
     const saved = await this.repository.createServiceSheet({
       id: this.idGenerator.generateId(),
+      itemId: this.idGenerator.generateId(),
       warehouseId: command.warehouseId,
       containerId: command.containerId,
       catalogServiceId: catalogItem.id,
