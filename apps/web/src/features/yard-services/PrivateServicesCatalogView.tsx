@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -192,6 +193,22 @@ export function PrivateServicesCatalogView({
         err instanceof ApiProblemError
           ? err.detail
           : 'No se pudo actualizar el estado del servicio.',
+      );
+    },
+  });
+
+  const deleteCatalogMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiClient.request<void>(`/yard-services/catalog/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      setActionError(null);
+      void qc.invalidateQueries({ queryKey: ['yard-services', 'catalog'] });
+    },
+    onError: (err) => {
+      setActionError(
+        err instanceof ApiProblemError ? err.detail : 'No se pudo eliminar el servicio.',
       );
     },
   });
@@ -428,6 +445,24 @@ export function PrivateServicesCatalogView({
                           className="inline-flex h-8 w-23 items-center justify-center rounded-ctrl border border-border-strong bg-card px-2.5 text-[0.6875rem] font-semibold text-t2 transition-colors hover:bg-sub hover:text-t1 disabled:opacity-50"
                         >
                           {item.isActive ? 'Desactivar' : 'Activar'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deleteCatalogMutation.isPending}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `¿Eliminar el servicio "${item.name}" (${item.code})? No volverá a mostrarse en el catálogo.`,
+                              )
+                            ) {
+                              deleteCatalogMutation.mutate(item.id);
+                            }
+                          }}
+                          title="Eliminar servicio"
+                          aria-label={`Eliminar servicio ${item.code}`}
+                          className="inline-flex size-8 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:hover:border-red-900/50 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 shrink-0" />
                         </button>
                       </div>
                     </td>

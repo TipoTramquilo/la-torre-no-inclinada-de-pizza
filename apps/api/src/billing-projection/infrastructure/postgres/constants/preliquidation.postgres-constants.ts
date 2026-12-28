@@ -157,12 +157,29 @@ export const PRELIQUIDATION_SQL = {
         is_active = COALESCE($4, is_active),
         updated_at = NOW()
     WHERE id = $1
+      AND deleted_at IS NULL
     RETURNING id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+  `,
+  FIND_TARIFF_BY_ID: `
+    SELECT id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+    FROM tariff_rates
+    WHERE id = $1
+      AND deleted_at IS NULL
+  `,
+  SOFT_DELETE_TARIFF: `
+    UPDATE tariff_rates
+    SET deleted_at = NOW(),
+        is_active = FALSE,
+        updated_at = NOW()
+    WHERE id = $1
+      AND deleted_at IS NULL
+    RETURNING id
   `,
   LIST_TARIFFS: `
     SELECT id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
     FROM tariff_rates
-    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+    WHERE deleted_at IS NULL
+      AND ($1::uuid IS NULL OR warehouse_id = $1)
       AND ($2::boolean = TRUE OR is_active = TRUE)
     ORDER BY code ASC
   `,
@@ -174,6 +191,7 @@ export const PRELIQUIDATION_SQL = {
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
           AND code = 'STORAGE_BASE'
           AND is_active = TRUE
+          AND deleted_at IS NULL
         ORDER BY updated_at DESC
         LIMIT 1
       ), 0) AS base_usd

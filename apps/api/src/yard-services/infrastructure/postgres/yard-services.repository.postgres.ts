@@ -346,6 +346,19 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
     );
   }
 
+  public softDeleteCatalogItem(id: string): Promise<Either<ErrorData, boolean>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ id: string }>(
+          YARD_SERVICES_SQL.SOFT_DELETE_CATALOG_ITEM,
+          [id],
+        );
+        return res.rows.length > 0;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('softDeleteCatalogItem')),
+    );
+  }
+
   public findCatalogItemById(
     id: string,
   ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>> {

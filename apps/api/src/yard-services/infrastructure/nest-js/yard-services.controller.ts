@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -25,6 +26,7 @@ import { SignServiceSheetCommand } from '../../application/commands/sign-service
 import { CreateSealingActCommand } from '../../application/commands/create-sealing-act/create-sealing-act.command';
 import { CreateYardServiceCatalogItemCommand } from '../../application/commands/create-catalog-item/create-catalog-item.command';
 import { UpdateYardServiceCatalogItemCommand } from '../../application/commands/update-catalog-item/update-catalog-item.command';
+import { DeleteYardServiceCatalogItemCommand } from '../../application/commands/delete-catalog-item/delete-catalog-item.command';
 import { ListServiceSheetsQuery } from '../../application/queries/list-service-sheets/list-service-sheets.query';
 import { ListSealingActsQuery } from '../../application/queries/list-sealing-acts/list-sealing-acts.query';
 import { ListYardServiceCatalogQuery } from '../../application/queries/list-catalog/list-catalog.query';
@@ -137,6 +139,17 @@ export class YardServicesController {
         priceUsd: body.priceUsd,
         isActive: body.isActive,
       }),
+    );
+  }
+
+  /** Eliminar (soft-delete) servicio del catálogo (RF-22 / ISO 9001) */
+  @Delete('catalog/:serviceId')
+  @HttpCode(204)
+  public deleteCatalogItem(
+    @ZodParam(YardServiceCatalogParamsSchema) params: YardServiceCatalogParamsDTO,
+  ): Promise<Either<ErrorData, void>> {
+    return this.commandBus.execute<DeleteYardServiceCatalogItemCommand, void>(
+      new DeleteYardServiceCatalogItemCommand(params.serviceId),
     );
   }
 

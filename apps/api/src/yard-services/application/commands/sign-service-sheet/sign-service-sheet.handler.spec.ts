@@ -46,6 +46,7 @@ describe('SignServiceSheetHandler (ISO 9001 — 3 firmas)', () => {
       listSealingActs: vi.fn<IYardServicesRepository['listSealingActs']>(),
       createCatalogItem: vi.fn<IYardServicesRepository['createCatalogItem']>(),
       updateCatalogItem: vi.fn<IYardServicesRepository['updateCatalogItem']>(),
+      softDeleteCatalogItem: vi.fn<IYardServicesRepository['softDeleteCatalogItem']>(),
       findCatalogItemById: vi.fn<IYardServicesRepository['findCatalogItemById']>(),
       listCatalogItems: vi.fn<IYardServicesRepository['listCatalogItems']>(),
     };

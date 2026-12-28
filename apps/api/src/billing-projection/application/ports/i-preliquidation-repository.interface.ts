@@ -121,6 +121,8 @@ export interface IPreliquidationRepository {
   updateTariffRate(
     record: UpdateTariffRateRecord,
   ): Promise<Either<ErrorData, TariffRateRecord | undefined>>;
+  findTariffRateById(id: string): Promise<Either<ErrorData, TariffRateRecord | undefined>>;
+  softDeleteTariffRate(id: string): Promise<Either<ErrorData, boolean>>;
   listTariffRates(
     warehouseId?: string,
     includeInactive?: boolean,

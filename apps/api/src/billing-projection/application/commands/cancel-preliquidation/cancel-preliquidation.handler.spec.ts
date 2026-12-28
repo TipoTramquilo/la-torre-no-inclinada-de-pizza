@@ -49,6 +49,8 @@ describe('CancelPreliquidationHandler (RF-26 — Anulación auditada)', () => {
       ),
       createTariffRate: vi.fn<IPreliquidationRepository['createTariffRate']>(),
       updateTariffRate: vi.fn<IPreliquidationRepository['updateTariffRate']>(),
+      findTariffRateById: vi.fn<IPreliquidationRepository['findTariffRateById']>(),
+      softDeleteTariffRate: vi.fn<IPreliquidationRepository['softDeleteTariffRate']>(),
       listTariffRates: vi.fn<IPreliquidationRepository['listTariffRates']>(),
       getProjectedBalanceSummary: vi.fn<IPreliquidationRepository['getProjectedBalanceSummary']>(),
     };

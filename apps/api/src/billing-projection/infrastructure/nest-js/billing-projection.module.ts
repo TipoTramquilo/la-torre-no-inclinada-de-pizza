@@ -5,6 +5,7 @@ import { SettlePreliquidationHandler } from '../../application/commands/settle-p
 import { CancelPreliquidationHandler } from '../../application/commands/cancel-preliquidation/cancel-preliquidation.handler';
 import { CreateTariffRateHandler } from '../../application/commands/create-tariff-rate/create-tariff-rate.handler';
 import { UpdateTariffRateHandler } from '../../application/commands/update-tariff-rate/update-tariff-rate.handler';
+import { DeleteTariffRateHandler } from '../../application/commands/delete-tariff-rate/delete-tariff-rate.handler';
 import { ListPreliquidationsHandler } from '../../application/queries/list-preliquidations/list-preliquidations.handler';
 import { ListTariffRatesHandler } from '../../application/queries/list-tariff-rates/list-tariff-rates.handler';
 import { GetProjectedBalanceHandler } from '../../application/queries/get-projected-balance/get-projected-balance.handler';
@@ -24,6 +25,7 @@ import { BillingProjectionController } from './billing-projection.controller';
     CancelPreliquidationHandler,
     CreateTariffRateHandler,
     UpdateTariffRateHandler,
+    DeleteTariffRateHandler,
     ListPreliquidationsHandler,
     ListTariffRatesHandler,
     GetProjectedBalanceHandler,

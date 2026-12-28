@@ -14,6 +14,7 @@ import {
   Printer,
   Search,
   Tags,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -212,6 +213,16 @@ export function BillingProjectionView({
           ...(payload.priceUsd !== undefined ? { priceUsd: payload.priceUsd } : {}),
           ...(payload.isActive !== undefined ? { isActive: payload.isActive } : {}),
         },
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['preliquidations', 'tariffs'] });
+    },
+  });
+
+  const deleteTariffMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiClient.request<void>(`/preliquidations/tariffs/${id}`, {
+        method: 'DELETE',
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['preliquidations', 'tariffs'] });
@@ -479,14 +490,18 @@ export function BillingProjectionView({
           </div>
         )}
 
-        {(createTariffMutation.isError || updateTariffMutation.isError) && (
+        {(createTariffMutation.isError ||
+          updateTariffMutation.isError ||
+          deleteTariffMutation.isError) && (
           <div
             role="alert"
             className="mb-3 rounded-ctrl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
           >
             {getErrorMessage(
-              createTariffMutation.error ?? updateTariffMutation.error,
-              'No se pudo guardar la tarifa.',
+              createTariffMutation.error ??
+                updateTariffMutation.error ??
+                deleteTariffMutation.error,
+              'No se pudo actualizar el tarifario.',
             )}
           </div>
         )}
@@ -1105,6 +1120,26 @@ export function BillingProjectionView({
                               >
                                 {t.isActive ? 'Desactivar' : 'Activar'}
                               </button>
+                              {t.code !== 'STORAGE_BASE' && t.code !== 'STORAGE_EXTRA_DAY' && (
+                                <button
+                                  type="button"
+                                  disabled={deleteTariffMutation.isPending}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `¿Eliminar la tarifa "${t.name}" (${t.code})? No volverá a mostrarse en el tarifario.`,
+                                      )
+                                    ) {
+                                      deleteTariffMutation.mutate(t.id);
+                                    }
+                                  }}
+                                  title="Eliminar tarifa"
+                                  aria-label={`Eliminar tarifa ${t.code}`}
+                                  className="inline-flex size-7 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:hover:border-red-900/50 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>

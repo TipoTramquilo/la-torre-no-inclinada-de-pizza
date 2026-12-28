@@ -49,6 +49,7 @@ describe('CreateServiceSheetHandler (validación contra catálogo en BD)', () =>
       listSealingActs: vi.fn<IYardServicesRepository['listSealingActs']>(),
       createCatalogItem: vi.fn<IYardServicesRepository['createCatalogItem']>(),
       updateCatalogItem: vi.fn<IYardServicesRepository['updateCatalogItem']>(),
+      softDeleteCatalogItem: vi.fn<IYardServicesRepository['softDeleteCatalogItem']>(),
       findCatalogItemById: vi.fn<IYardServicesRepository['findCatalogItemById']>(async () =>
         Either.right(catalogItem),
       ),

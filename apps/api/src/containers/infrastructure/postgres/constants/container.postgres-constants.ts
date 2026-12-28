@@ -198,13 +198,13 @@ export const CONTAINER_SQL = {
       COALESCE((
         SELECT price_usd::float8
         FROM tariff_rates
-        WHERE warehouse_id = $1 AND code = 'STORAGE_BASE' AND is_active = TRUE
+        WHERE warehouse_id = $1 AND code = 'STORAGE_BASE' AND is_active = TRUE AND deleted_at IS NULL
         LIMIT 1
       ), 0) AS base_storage_usd,
       COALESCE((
         SELECT price_usd::float8
         FROM tariff_rates
-        WHERE warehouse_id = $1 AND code = 'STORAGE_EXTRA_DAY' AND is_active = TRUE
+        WHERE warehouse_id = $1 AND code = 'STORAGE_EXTRA_DAY' AND is_active = TRUE AND deleted_at IS NULL
         LIMIT 1
       ), 0) AS extra_day_usd,
       COALESCE((

@@ -40,6 +40,8 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
       markCancelled: vi.fn<IPreliquidationRepository['markCancelled']>(),
       createTariffRate: vi.fn<IPreliquidationRepository['createTariffRate']>(),
       updateTariffRate: vi.fn<IPreliquidationRepository['updateTariffRate']>(),
+      findTariffRateById: vi.fn<IPreliquidationRepository['findTariffRateById']>(),
+      softDeleteTariffRate: vi.fn<IPreliquidationRepository['softDeleteTariffRate']>(),
       listTariffRates: vi.fn<IPreliquidationRepository['listTariffRates']>(),
       getProjectedBalanceSummary: vi.fn<IPreliquidationRepository['getProjectedBalanceSummary']>(),
     };

@@ -176,6 +176,7 @@ export const YARD_SERVICES_SQL = {
         is_active = COALESCE($7, is_active),
         updated_at = NOW()
     WHERE id = $1
+      AND deleted_at IS NULL
     RETURNING
       id,
       warehouse_id,
@@ -187,6 +188,15 @@ export const YARD_SERVICES_SQL = {
       is_active,
       created_at,
       updated_at
+  `,
+  SOFT_DELETE_CATALOG_ITEM: `
+    UPDATE yard_service_catalog
+    SET deleted_at = NOW(),
+        is_active = FALSE,
+        updated_at = NOW()
+    WHERE id = $1
+      AND deleted_at IS NULL
+    RETURNING id
   `,
   FIND_CATALOG_ITEM_BY_ID: `
     SELECT
@@ -202,6 +212,7 @@ export const YARD_SERVICES_SQL = {
       updated_at
     FROM yard_service_catalog
     WHERE id = $1
+      AND deleted_at IS NULL
   `,
   LIST_CATALOG_ITEMS: `
     SELECT
@@ -216,7 +227,8 @@ export const YARD_SERVICES_SQL = {
       created_at,
       updated_at
     FROM yard_service_catalog
-    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+    WHERE deleted_at IS NULL
+      AND ($1::uuid IS NULL OR warehouse_id = $1)
       AND ($2::boolean = TRUE OR is_active = TRUE)
     ORDER BY provider_type ASC, name ASC
   `,

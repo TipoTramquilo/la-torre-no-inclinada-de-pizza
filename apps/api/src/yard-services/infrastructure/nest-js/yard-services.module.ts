@@ -5,6 +5,7 @@ import { SignServiceSheetHandler } from '../../application/commands/sign-service
 import { CreateSealingActHandler } from '../../application/commands/create-sealing-act/create-sealing-act.handler';
 import { CreateYardServiceCatalogItemHandler } from '../../application/commands/create-catalog-item/create-catalog-item.handler';
 import { UpdateYardServiceCatalogItemHandler } from '../../application/commands/update-catalog-item/update-catalog-item.handler';
+import { DeleteYardServiceCatalogItemHandler } from '../../application/commands/delete-catalog-item/delete-catalog-item.handler';
 import { ListServiceSheetsHandler } from '../../application/queries/list-service-sheets/list-service-sheets.handler';
 import { ListSealingActsHandler } from '../../application/queries/list-sealing-acts/list-sealing-acts.handler';
 import { ListYardServiceCatalogHandler } from '../../application/queries/list-catalog/list-catalog.handler';
@@ -24,6 +25,7 @@ import { YardServicesController } from './yard-services.controller';
     CreateSealingActHandler,
     CreateYardServiceCatalogItemHandler,
     UpdateYardServiceCatalogItemHandler,
+    DeleteYardServiceCatalogItemHandler,
     ListServiceSheetsHandler,
     ListSealingActsHandler,
     ListYardServiceCatalogHandler,

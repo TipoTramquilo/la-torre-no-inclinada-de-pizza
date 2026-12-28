@@ -130,6 +130,7 @@ export interface IYardServicesRepository {
   updateCatalogItem(
     record: UpdateYardServiceCatalogRecord,
   ): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>>;
+  softDeleteCatalogItem(id: string): Promise<Either<ErrorData, boolean>>;
   findCatalogItemById(id: string): Promise<Either<ErrorData, YardServiceCatalogRecord | undefined>>;
   listCatalogItems(
     warehouseId?: string,

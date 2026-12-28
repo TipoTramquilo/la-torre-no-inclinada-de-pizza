@@ -218,8 +218,12 @@ CREATE TABLE IF NOT EXISTS yard_service_catalog (
   is_active              BOOLEAN NOT NULL DEFAULT TRUE,
   created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (warehouse_id, code)
+  deleted_at             TIMESTAMPTZ NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_yard_service_catalog_warehouse_code
+  ON yard_service_catalog (warehouse_id, code)
+  WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS service_sheets (
   id                   UUID PRIMARY KEY,
@@ -316,8 +320,12 @@ CREATE TABLE IF NOT EXISTS tariff_rates (
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (warehouse_id, code)
+  deleted_at    TIMESTAMPTZ NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tariff_rates_warehouse_code
+  ON tariff_rates (warehouse_id, code)
+  WHERE deleted_at IS NULL;
 
 -- ============================================================
 --  4. Índices

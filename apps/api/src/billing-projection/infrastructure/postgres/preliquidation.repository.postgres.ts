@@ -328,6 +328,46 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
     );
   }
 
+  public findTariffRateById(id: string): Promise<Either<ErrorData, TariffRateRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{
+          id: string;
+          warehouse_id: string;
+          code: string;
+          name: string;
+          price_usd: number;
+          is_active: boolean;
+          created_at: Date;
+        }>(PRELIQUIDATION_SQL.FIND_TARIFF_BY_ID, [id]);
+        const r = res.rows[0];
+        if (!r) return undefined;
+        return {
+          id: r.id,
+          warehouseId: r.warehouse_id,
+          code: r.code,
+          name: r.name,
+          priceUsd: r.price_usd,
+          isActive: r.is_active,
+          createdAt: new Date(r.created_at),
+        };
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findTariffRateById')),
+    );
+  }
+
+  public softDeleteTariffRate(id: string): Promise<Either<ErrorData, boolean>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ id: string }>(PRELIQUIDATION_SQL.SOFT_DELETE_TARIFF, [
+          id,
+        ]);
+        return res.rows.length > 0;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('softDeleteTariffRate')),
+    );
+  }
+
   public listTariffRates(
     warehouseId?: string,
     includeInactive = false,

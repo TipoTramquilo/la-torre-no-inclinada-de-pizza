@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -24,6 +25,7 @@ import { SettlePreliquidationCommand } from '../../application/commands/settle-p
 import { CancelPreliquidationCommand } from '../../application/commands/cancel-preliquidation/cancel-preliquidation.command';
 import { CreateTariffRateCommand } from '../../application/commands/create-tariff-rate/create-tariff-rate.command';
 import { UpdateTariffRateCommand } from '../../application/commands/update-tariff-rate/update-tariff-rate.command';
+import { DeleteTariffRateCommand } from '../../application/commands/delete-tariff-rate/delete-tariff-rate.command';
 import { ListPreliquidationsQuery } from '../../application/queries/list-preliquidations/list-preliquidations.query';
 import { ListTariffRatesQuery } from '../../application/queries/list-tariff-rates/list-tariff-rates.query';
 import { GetProjectedBalanceQuery } from '../../application/queries/get-projected-balance/get-projected-balance.query';
@@ -156,6 +158,17 @@ export class BillingProjectionController {
         priceUsd: body.priceUsd,
         isActive: body.isActive,
       }),
+    );
+  }
+
+  /** Eliminar (soft-delete) tarifa del tarifario (RF-26 / ISO 9001) */
+  @Delete('tariffs/:tariffId')
+  @HttpCode(204)
+  public deleteTariff(
+    @ZodParam(TariffParamsSchema) params: { tariffId: string },
+  ): Promise<Either<ErrorData, void>> {
+    return this.commandBus.execute<DeleteTariffRateCommand, void>(
+      new DeleteTariffRateCommand(params.tariffId),
     );
   }
 
