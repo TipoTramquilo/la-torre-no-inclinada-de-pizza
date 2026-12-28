@@ -22,13 +22,17 @@ import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest
 import { CreateExpedienteCommand } from '../../application/commands/create-expediente/create-expediente.command';
 import { AttachHouseBlCommand } from '../../application/commands/attach-house-bl/attach-house-bl.command';
 import { RegisterSeniatRequestCommand } from '../../application/commands/register-seniat-request/register-seniat-request.command';
+import { UpdateExpedienteModalityCommand } from '../../application/commands/update-expediente-modality/update-expediente-modality.command';
 import { ListExpedientesQuery } from '../../application/queries/list-expedientes/list-expedientes.query';
 import { ListConsolidatedRequestsQuery } from '../../application/queries/list-consolidated-requests/list-consolidated-requests.query';
 import { ListConsolidatedContainersQuery } from '../../application/queries/list-consolidated-containers/list-consolidated-containers.query';
 import { GetExpedienteByIdQuery } from '../../application/queries/get-expediente-by-id/get-expediente-by-id.query';
-import type {
-  ConsolidatedContainerItemContract,
-  ConsolidatedRequestGroupContract,
+import { z } from 'zod';
+import {
+  ENTRY_MODALITIES,
+  type ConsolidatedContainerItemContract,
+  type ConsolidatedRequestGroupContract,
+  type EntryModality,
 } from '@almacen/contracts';
 import type {
   AttachHouseBlResponse,
@@ -142,7 +146,9 @@ export class ExpedientesController {
       );
     }
 
-    const customsAgentId = actor?.role === 'CUSTOMS_AGENT' ? actor.id : null;
+    const isCustomsAgent = actor?.role === 'CUSTOMS_AGENT';
+    const customsAgentId = isCustomsAgent ? actor.id : null;
+    const entryModality = isCustomsAgent ? null : (body.entryModality ?? null);
 
     return this.commandBus.execute<CreateExpedienteCommand, CreateExpedienteResponse>(
       new CreateExpedienteCommand({
@@ -151,7 +157,7 @@ export class ExpedientesController {
         vesselName: body.vesselName,
         voyageNumber: body.voyageNumber,
         shippingLine: body.shippingLine,
-        entryModality: body.entryModality,
+        entryModality,
         cargoType: body.cargoType,
         customsAgentId,
         consigneeName: body.consigneeName,
@@ -185,6 +191,21 @@ export class ExpedientesController {
       new RegisterSeniatRequestCommand({
         expedienteId: params.expedienteId,
         seniatRequestNumber: body.seniatRequestNumber,
+      }),
+    );
+  }
+
+  @Patch(':expedienteId/modality')
+  @HttpCode(200)
+  public updateModality(
+    @ZodParam(ExpedienteParamsSchema) params: ExpedienteParamsDTO,
+    @ZodBody(z.strictObject({ entryModality: z.enum(ENTRY_MODALITIES) }))
+    body: { entryModality: EntryModality },
+  ): Promise<Either<ErrorData, CreateExpedienteResponse>> {
+    return this.commandBus.execute<UpdateExpedienteModalityCommand, CreateExpedienteResponse>(
+      new UpdateExpedienteModalityCommand({
+        expedienteId: params.expedienteId,
+        entryModality: body.entryModality,
       }),
     );
   }

@@ -28,7 +28,7 @@ export interface ExpedienteContract {
   vesselName: string;
   voyageNumber: string;
   shippingLine: string;
-  entryModality: EntryModality;
+  entryModality: EntryModality | null;
   cargoType: CargoType;
   customsAgentId: string | null;
   consigneeName: string;

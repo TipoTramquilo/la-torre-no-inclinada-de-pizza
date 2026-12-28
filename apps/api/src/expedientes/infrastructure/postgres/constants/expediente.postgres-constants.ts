@@ -102,6 +102,29 @@ export const EXPEDIENTE_SQL = {
       created_at,
       updated_at
   `,
+  UPDATE_MODALITY: `
+    UPDATE expedientes
+    SET entry_modality = $2,
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      warehouse_id,
+      correlative,
+      master_bl,
+      vessel_name,
+      voyage_number,
+      shipping_line,
+      entry_modality,
+      cargo_type,
+      customs_agent_id,
+      consignee_name,
+      seniat_request_number,
+      status,
+      (SELECT COUNT(*)::int FROM expediente_house_bls WHERE expediente_id = $1) AS house_bls_count,
+      created_at,
+      updated_at
+  `,
   FIND_CONSOLIDATED_GROUPS: `
     SELECT
       e.vessel_name,

@@ -34,7 +34,7 @@ interface ExpedienteRow {
   vessel_name: string;
   voyage_number: string;
   shipping_line: string;
-  entry_modality: EntryModality;
+  entry_modality: EntryModality | null;
   cargo_type: CargoType;
   customs_agent_id: string | null;
   consignee_name: string;
@@ -234,6 +234,23 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
         return mapExpedienteRow(res.rows[0]);
       },
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateSeniatRequest')),
+    );
+  }
+
+  public updateEntryModality(
+    expedienteId: string,
+    entryModality: EntryModality,
+  ): Promise<Either<ErrorData, ExpedienteRecord | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<ExpedienteRow>(EXPEDIENTE_SQL.UPDATE_MODALITY, [
+          expedienteId,
+          entryModality,
+        ]);
+        const row = res.rows[0];
+        return row ? mapExpedienteRow(row) : undefined;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateEntryModality')),
     );
   }
 

@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS expedientes (
   vessel_name            TEXT NOT NULL,
   voyage_number          TEXT NOT NULL,
   shipping_line          TEXT NOT NULL,
-  entry_modality         TEXT NOT NULL CHECK (entry_modality IN ('VESSEL_SIDE', 'AGD_TRANSFER')),
+  entry_modality         TEXT NULL CHECK (entry_modality IN ('VESSEL_SIDE', 'AGD_TRANSFER')),
   cargo_type             TEXT NOT NULL CHECK (cargo_type IN ('FULL', 'CONSOLIDATED')),
   customs_agent_id       UUID NULL REFERENCES users (id),
   consignee_name         TEXT NOT NULL,

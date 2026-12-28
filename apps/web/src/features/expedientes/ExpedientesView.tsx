@@ -309,6 +309,7 @@ export function ExpedientesView({
             : warehouses[0]?.id;
       return apiClient.post<ExpedienteContract>('/expedientes', {
         ...values,
+        entryModality: isCustomsAgent ? null : values.entryModality,
         warehouseId: candidate,
       });
     },
@@ -325,6 +326,17 @@ export function ExpedientesView({
           }
         }
       }
+    },
+  });
+
+  const updateModalityMutation = useMutation({
+    mutationFn: (payload: { id: string; entryModality: 'VESSEL_SIDE' | 'AGD_TRANSFER' }) =>
+      apiClient.patch<ExpedienteContract>(`/expedientes/${payload.id}/modality`, {
+        entryModality: payload.entryModality,
+      }),
+    onSuccess: (_data, variables) => {
+      void qc.invalidateQueries({ queryKey: ['expedientes'] });
+      void qc.invalidateQueries({ queryKey: ['expedientes', 'detail', variables.id] });
     },
   });
 
@@ -535,7 +547,8 @@ export function ExpedientesView({
                     </td>
                     <td className="px-2 py-3 whitespace-nowrap 2xl:px-3">
                       <span className="inline-flex items-center rounded-chip bg-sub px-2 py-0.5 text-[0.65625rem] font-semibold text-t2">
-                        {MODALITY_LABELS[exp.entryModality]} · {CARGO_LABELS[exp.cargoType]}
+                        {exp.entryModality ? MODALITY_LABELS[exp.entryModality] : 'Por definir'} ·{' '}
+                        {CARGO_LABELS[exp.cargoType]}
                         {exp.cargoType === 'CONSOLIDATED' ? ` (${exp.houseBlsCount} HBL)` : ''}
                       </span>
                     </td>
@@ -695,27 +708,29 @@ export function ExpedientesView({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
-                    Modalidad de ingreso
-                  </label>
-                  <Controller
-                    control={control}
-                    name="entryModality"
-                    render={({ field }) => (
-                      <Select
-                        aria-label="Modalidad de ingreso"
-                        value={field.value}
-                        onChange={field.onChange}
-                        options={[
-                          { value: 'VESSEL_SIDE', label: 'Costado de Buque' },
-                          { value: 'AGD_TRANSFER', label: 'Transferencia' },
-                        ]}
-                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                      />
-                    )}
-                  />
-                </div>
+                {!isCustomsAgent && (
+                  <div>
+                    <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                      Modalidad de ingreso
+                    </label>
+                    <Controller
+                      control={control}
+                      name="entryModality"
+                      render={({ field }) => (
+                        <Select
+                          aria-label="Modalidad de ingreso"
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={[
+                            { value: 'VESSEL_SIDE', label: 'Costado de Buque' },
+                            { value: 'AGD_TRANSFER', label: 'Transferencia' },
+                          ]}
+                          className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                        />
+                      )}
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
                     Tipo de carga
@@ -838,8 +853,10 @@ export function ExpedientesView({
                 {detailQuery.data && (
                   <p className="mt-0.5 text-[0.6875rem] text-muted">
                     BL: {detailQuery.data.masterBl} ·{' '}
-                    {MODALITY_LABELS[detailQuery.data.entryModality]} ·{' '}
-                    {CARGO_LABELS[detailQuery.data.cargoType]}
+                    {detailQuery.data.entryModality
+                      ? MODALITY_LABELS[detailQuery.data.entryModality]
+                      : 'Modalidad por definir'}{' '}
+                    · {CARGO_LABELS[detailQuery.data.cargoType]}
                   </p>
                 )}
               </div>
@@ -895,6 +912,38 @@ export function ExpedientesView({
                     <strong className="font-semibold text-t1">
                       {detailQuery.data.seniatRequestNumber ?? 'Pendiente'}
                     </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[0.625rem] text-muted">Modalidad de ingreso</span>
+                    {!isCustomsAgent ? (
+                      <Select
+                        aria-label="Definir modalidad de ingreso"
+                        value={detailQuery.data.entryModality ?? ''}
+                        disabled={updateModalityMutation.isPending}
+                        onChange={(val) => {
+                          if (val === 'VESSEL_SIDE' || val === 'AGD_TRANSFER') {
+                            updateModalityMutation.mutate({
+                              id: detailQuery.data.id,
+                              entryModality: val,
+                            });
+                          }
+                        }}
+                        options={[
+                          ...(detailQuery.data.entryModality
+                            ? []
+                            : [{ value: '', label: 'Por definir' }]),
+                          { value: 'VESSEL_SIDE', label: 'Costado de Buque' },
+                          { value: 'AGD_TRANSFER', label: 'Transferencia' },
+                        ]}
+                        className="mt-0.5 h-7 w-full rounded-ctrl border border-border-strong bg-canvas px-2 text-[0.6875rem] font-semibold text-t1"
+                      />
+                    ) : (
+                      <strong className="font-semibold text-t1">
+                        {detailQuery.data.entryModality
+                          ? MODALITY_LABELS[detailQuery.data.entryModality]
+                          : 'Por definir'}
+                      </strong>
+                    )}
                   </div>
                   <div>
                     <span className="block text-[0.625rem] text-muted">Creado</span>

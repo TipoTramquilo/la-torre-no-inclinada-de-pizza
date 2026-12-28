@@ -7,7 +7,7 @@ export interface CreateExpedienteProps {
   vesselName: string;
   voyageNumber: string;
   shippingLine: string;
-  entryModality: EntryModality;
+  entryModality: EntryModality | null;
   cargoType: CargoType;
   customsAgentId: string | null;
   consigneeName: string;
@@ -19,7 +19,7 @@ export class CreateExpedienteCommand implements ICommand {
   public readonly vesselName: string;
   public readonly voyageNumber: string;
   public readonly shippingLine: string;
-  public readonly entryModality: EntryModality;
+  public readonly entryModality: EntryModality | null;
   public readonly cargoType: CargoType;
   public readonly customsAgentId: string | null;
   public readonly consigneeName: string;

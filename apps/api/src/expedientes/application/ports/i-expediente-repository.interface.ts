@@ -24,7 +24,7 @@ export interface ExpedienteRecord {
   vesselName: string;
   voyageNumber: string;
   shippingLine: string;
-  entryModality: EntryModality;
+  entryModality: EntryModality | null;
   cargoType: CargoType;
   customsAgentId: string | null;
   consigneeName: string;
@@ -42,7 +42,7 @@ export interface CreateExpedienteRecord {
   vesselName: string;
   voyageNumber: string;
   shippingLine: string;
-  entryModality: EntryModality;
+  entryModality: EntryModality | null;
   cargoType: CargoType;
   customsAgentId: string | null;
   consigneeName: string;
@@ -96,6 +96,10 @@ export interface IExpedienteRepository {
     expedienteId: string,
     seniatRequestNumber: string,
   ): Promise<Either<ErrorData, ExpedienteRecord>>;
+  updateEntryModality(
+    expedienteId: string,
+    entryModality: EntryModality,
+  ): Promise<Either<ErrorData, ExpedienteRecord | undefined>>;
   findConsolidatedGroups(
     warehouseId?: string,
   ): Promise<Either<ErrorData, ConsolidatedRequestGroup[]>>;
