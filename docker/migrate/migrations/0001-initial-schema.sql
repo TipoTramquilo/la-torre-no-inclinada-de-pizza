@@ -298,7 +298,7 @@ CREATE TABLE IF NOT EXISTS expediente_attachments (
   id             UUID PRIMARY KEY,
   warehouse_id   UUID NOT NULL REFERENCES warehouses (id),
   expediente_id  UUID NOT NULL REFERENCES expedientes (id) ON DELETE CASCADE,
-  document_kind  TEXT NOT NULL CHECK (document_kind IN ('LETTER', 'MASTER_BL', 'HOUSE_BL', 'SENIAT_LIST', 'OTHER')),
+  document_kind  TEXT NOT NULL CHECK (document_kind IN ('LETTER', 'MASTER_BL', 'HOUSE_BL', 'OTHER')),
   file_name      TEXT NOT NULL,
   mime_type      TEXT NOT NULL,
   size_bytes     INTEGER NOT NULL CHECK (size_bytes > 0),

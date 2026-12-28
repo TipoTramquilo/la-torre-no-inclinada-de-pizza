@@ -76,13 +76,12 @@ const CARGO_LABELS = {
   CONSOLIDATED: 'Consolidada',
 } as const;
 
-type DocumentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'SENIAT_LIST' | 'OTHER';
+type DocumentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'OTHER';
 
 const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
   LETTER: 'Carta de Solicitud',
   MASTER_BL: 'Master BL',
   HOUSE_BL: 'House BL',
-  SENIAT_LIST: 'Listado SENIAT',
   OTHER: 'Otro documento',
 };
 

@@ -28,7 +28,7 @@ const GLOBAL_WAREHOUSE_ROLES = new Set(['ADMINISTRATION', 'MANAGEMENT', 'EXECUTI
 
 const UploadAttachmentRequestSchema = z.strictObject({
   warehouseId: z.uuid().optional(),
-  documentKind: z.enum(['LETTER', 'MASTER_BL', 'HOUSE_BL', 'SENIAT_LIST', 'OTHER']),
+  documentKind: z.enum(['LETTER', 'MASTER_BL', 'HOUSE_BL', 'OTHER']),
   fileName: z.string().trim().min(3).max(255),
   contentBase64: z.string().min(4).max(MAX_BASE64_LENGTH),
 });
@@ -95,7 +95,7 @@ export class DocumentsController {
     @ZodBody(UploadAttachmentRequestSchema)
     body: {
       warehouseId?: string;
-      documentKind: 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'SENIAT_LIST' | 'OTHER';
+      documentKind: 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'OTHER';
       fileName: string;
       contentBase64: string;
     },

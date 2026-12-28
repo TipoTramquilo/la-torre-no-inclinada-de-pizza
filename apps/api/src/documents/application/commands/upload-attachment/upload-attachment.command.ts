@@ -1,6 +1,6 @@
 import type { ICommand } from '@core/application/cqrs/command.interface';
 
-export type AttachmentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'SENIAT_LIST' | 'OTHER';
+export type AttachmentKind = 'LETTER' | 'MASTER_BL' | 'HOUSE_BL' | 'OTHER';
 
 export interface UploadAttachmentProps {
   warehouseId: string;
