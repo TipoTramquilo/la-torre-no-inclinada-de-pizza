@@ -254,7 +254,8 @@ export function ExpedientesView({
         '/expedientes/consolidated-requests',
         signal,
       ),
-    enabled: isAuthenticated && consolidatedOpen,
+    enabled: isAuthenticated && (consolidatedOpen || modalOpen),
+    staleTime: 60_000,
     retry: false,
   });
 
@@ -692,7 +693,12 @@ export function ExpedientesView({
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs uppercase text-t1"
                   />
                   <datalist id="expediente-vessels-list">
-                    {[...new Set(items.map((e) => e.vesselName))].map((v) => (
+                    {[
+                      ...new Set([
+                        ...(consolidatedGroupsQuery.data ?? []).map((g) => g.vesselName),
+                        ...items.map((e) => e.vesselName),
+                      ]),
+                    ].map((v) => (
                       <option key={v} value={v} />
                     ))}
                   </datalist>
