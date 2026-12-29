@@ -14,6 +14,13 @@ import { TableSkeleton } from '@/shared/ui/Skeleton';
 
 type DetailFilter = 'MATCHED_IN_YARD' | 'NOT_IN_YARD' | 'ALL';
 
+function getLocalIsoDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function formatTodayLabel(date = new Date()): string {
   const formatted = date.toLocaleDateString('es-VE', {
     weekday: 'long',
@@ -35,13 +42,14 @@ export function TodayPositioningsPanel({
   warehouseId,
   onOpenPositioning,
 }: TodayPositioningsPanelProps) {
+  const todayIso = getLocalIsoDate();
   const todayLabel = formatTodayLabel();
   const [itemFilter, setItemFilter] = useState<DetailFilter>('MATCHED_IN_YARD');
 
   const latestBatchQuery = useQuery({
-    queryKey: ['customs-channel', 'positioning', 'latest', warehouseId ?? 'all'],
+    queryKey: ['customs-channel', 'positioning', 'today', todayIso, warehouseId ?? 'all'],
     queryFn: ({ signal }) => {
-      const params = new URLSearchParams({ limit: '1' });
+      const params = new URLSearchParams({ scheduledFor: todayIso, limit: '1' });
       if (warehouseId) params.set('warehouseId', warehouseId);
       return apiClient.get<PositioningBatchesPageContract>(
         `/customs-channel/positioning?${params.toString()}`,
@@ -158,9 +166,11 @@ export function TodayPositioningsPanel({
               <TrafficCone className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-t1">No hay posicionamientos cargados</p>
+              <p className="text-xs font-semibold text-t1">
+                No hay posicionamiento programado para hoy
+              </p>
               <p className="mt-0.5 text-xs text-muted">
-                Importa o cruza la lista diaria del SENIAT para ver los contenedores a posicionar en
+                Importa o cruza la lista diaria del SENIAT con fecha de hoy para generar la lista de
                 patio.
               </p>
             </div>
