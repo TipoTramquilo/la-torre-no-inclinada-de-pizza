@@ -4,6 +4,7 @@ import type {
   ContainerStatus,
   PreliquidationStatus,
   ProjectedBreakdownItemContract,
+  TariffRateKind,
 } from '@almacen/contracts';
 
 export interface PreliquidationRecord {
@@ -70,6 +71,7 @@ export interface TariffRateRecord {
   warehouseId: string;
   code: string;
   name: string;
+  kind: TariffRateKind;
   priceUsd: number;
   isActive: boolean;
   createdAt: Date;
@@ -80,6 +82,7 @@ export interface CreateTariffRateRecord {
   warehouseId: string;
   code: string;
   name: string;
+  kind: TariffRateKind;
   priceUsd: number;
 }
 

@@ -7,6 +7,7 @@ import type {
   ContainerStatus,
   PreliquidationStatus,
   ProjectedBreakdownItemContract,
+  TariffRateKind,
 } from '@almacen/contracts';
 import { PostgresClient } from '../../../database/infrastructure/postgres/client/postgres.client';
 import type {
@@ -265,6 +266,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouse_id: string;
           code: string;
           name: string;
+          kind: TariffRateKind;
           price_usd: number;
           is_active: boolean;
           created_at: Date;
@@ -273,6 +275,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           record.warehouseId,
           record.code,
           record.name,
+          record.kind,
           record.priceUsd,
         ]);
         const r = res.rows[0];
@@ -281,6 +284,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouseId: r.warehouse_id,
           code: r.code,
           name: r.name,
+          kind: r.kind,
           priceUsd: r.price_usd,
           isActive: r.is_active,
           createdAt: new Date(r.created_at),
@@ -300,6 +304,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouse_id: string;
           code: string;
           name: string;
+          kind: TariffRateKind;
           price_usd: number;
           is_active: boolean;
           created_at: Date;
@@ -316,6 +321,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouseId: r.warehouse_id,
           code: r.code,
           name: r.name,
+          kind: r.kind,
           priceUsd: r.price_usd,
           isActive: r.is_active,
           createdAt: new Date(r.created_at),
@@ -333,6 +339,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouse_id: string;
           code: string;
           name: string;
+          kind: TariffRateKind;
           price_usd: number;
           is_active: boolean;
           created_at: Date;
@@ -344,6 +351,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouseId: r.warehouse_id,
           code: r.code,
           name: r.name,
+          kind: r.kind,
           priceUsd: r.price_usd,
           isActive: r.is_active,
           createdAt: new Date(r.created_at),
@@ -376,6 +384,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouse_id: string;
           code: string;
           name: string;
+          kind: TariffRateKind;
           price_usd: number;
           is_active: boolean;
           created_at: Date;
@@ -385,6 +394,7 @@ export class PostgresPreliquidationRepository implements IPreliquidationReposito
           warehouseId: r.warehouse_id,
           code: r.code,
           name: r.name,
+          kind: r.kind,
           priceUsd: r.price_usd,
           isActive: r.is_active,
           createdAt: new Date(r.created_at),

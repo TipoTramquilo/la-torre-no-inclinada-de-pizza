@@ -71,9 +71,10 @@ export type {
   SealingActContract,
   YardServiceCatalogItemContract,
 } from './yard-services.js';
-export { PRELIQUIDATION_STATUSES } from './billing-projection.js';
+export { PRELIQUIDATION_STATUSES, TARIFF_RATE_KINDS } from './billing-projection.js';
 export type {
   PreliquidationStatus,
+  TariffRateKind,
   PreliquidationContract,
   PreliquidationsPageSummaryContract,
   PreliquidationsPageContract,

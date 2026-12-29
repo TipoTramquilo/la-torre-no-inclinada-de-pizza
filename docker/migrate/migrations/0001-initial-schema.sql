@@ -320,6 +320,7 @@ CREATE TABLE IF NOT EXISTS tariff_rates (
   warehouse_id  UUID NOT NULL REFERENCES warehouses (id),
   code          TEXT NOT NULL,
   name          TEXT NOT NULL,
+  kind          TEXT NOT NULL DEFAULT 'OTHER' CHECK (kind IN ('STORAGE_BASE', 'STORAGE_EXTRA_DAY', 'OTHER')),
   price_usd     NUMERIC(12, 2) NOT NULL CHECK (price_usd >= 0),
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),

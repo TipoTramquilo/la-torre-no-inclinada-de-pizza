@@ -26,9 +26,10 @@ import { CreateTariffRateCommand } from './create-tariff-rate.command';
   warehouseIdFrom: (cmd) => cmd.warehouseId,
 })
 @CommandHandler(CreateTariffRateCommand)
-export class CreateTariffRateHandler
-  implements ICommandHandler<CreateTariffRateCommand, TariffRateContract>
-{
+export class CreateTariffRateHandler implements ICommandHandler<
+  CreateTariffRateCommand,
+  TariffRateContract
+> {
   public constructor(
     @Inject(BILLING_PROJECTION_TOKENS.REPOSITORY)
     private readonly repository: IPreliquidationRepository,
@@ -44,6 +45,7 @@ export class CreateTariffRateHandler
       warehouseId: command.warehouseId,
       code: command.code,
       name: command.name,
+      kind: command.kind,
       priceUsd: command.priceUsd,
     });
 
@@ -69,6 +71,7 @@ export class CreateTariffRateHandler
       warehouseId: r.warehouseId,
       code: r.code,
       name: r.name,
+      kind: r.kind,
       priceUsd: r.priceUsd,
       isActive: r.isActive,
       createdAt: r.createdAt.toISOString(),

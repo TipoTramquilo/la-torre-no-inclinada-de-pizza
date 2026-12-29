@@ -137,6 +137,9 @@ export function BillingProjectionView({
   const [balanceOpen, setBalanceOpen] = useState(false);
   const [newTariffCode, setNewTariffCode] = useState('');
   const [newTariffName, setNewTariffName] = useState('');
+  const [newTariffKind, setNewTariffKind] = useState<
+    'STORAGE_BASE' | 'STORAGE_EXTRA_DAY' | 'OTHER'
+  >('OTHER');
   const [newTariffPriceUsd, setNewTariffPriceUsd] = useState('0');
   const [editingPrices, setEditingPrices] = useState<Record<string, string>>({});
   const [cancelling, setCancelling] = useState<PreliquidationContract | null>(null);
@@ -193,12 +196,14 @@ export function BillingProjectionView({
       apiClient.post<TariffRateContract>('/preliquidations/tariffs', {
         code: newTariffCode.trim().toUpperCase(),
         name: newTariffName.trim(),
+        kind: newTariffKind,
         priceUsd: Number(newTariffPriceUsd) || 0,
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['preliquidations', 'tariffs'] });
       setNewTariffCode('');
       setNewTariffName('');
+      setNewTariffKind('OTHER');
       setNewTariffPriceUsd('0');
     },
   });
@@ -246,8 +251,10 @@ export function BillingProjectionView({
     (s) => s.containerId === containerId,
   );
   const tariffs = tariffsQuery.data ?? [];
-  const baseStorageTariff = tariffs.find((t) => t.code === 'SB1')?.priceUsd ?? 0;
-  const extraDayTariff = tariffs.find((t) => t.code === 'SBE1')?.priceUsd ?? 0;
+  const baseStorageTariff =
+    tariffs.find((t) => t.kind === 'STORAGE_BASE' && t.isActive)?.priceUsd ?? 0;
+  const extraDayTariff =
+    tariffs.find((t) => t.kind === 'STORAGE_EXTRA_DAY' && t.isActive)?.priceUsd ?? 0;
 
   // Regla: tarifa fija base (primeros 21 días libres) + tarifa diaria luego de 21 días + servicios de patio
   const autoStorageUsd = selectedContainer ? baseStorageTariff : 0;
@@ -981,13 +988,13 @@ export function BillingProjectionView({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 rounded-ctrl border border-hairline bg-canvas p-3 sm:grid-cols-5">
               <input
                 value={newTariffCode}
                 onChange={(e) => {
                   setNewTariffCode(e.target.value);
                 }}
-                placeholder="Código (ej. STORAGE_BASE)"
+                placeholder="Código (ej. SB1)"
                 className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs uppercase text-t1"
               />
               <input
@@ -997,6 +1004,19 @@ export function BillingProjectionView({
                 }}
                 placeholder="Nombre del concepto"
                 className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1 sm:col-span-2"
+              />
+              <Select
+                aria-label="Tipo de tarifa"
+                value={newTariffKind}
+                onChange={(val) => {
+                  setNewTariffKind(val as 'STORAGE_BASE' | 'STORAGE_EXTRA_DAY' | 'OTHER');
+                }}
+                options={[
+                  { value: 'STORAGE_BASE', label: 'Almacenaje base' },
+                  { value: 'STORAGE_EXTRA_DAY', label: 'Día extra (>21d)' },
+                  { value: 'OTHER', label: 'Otro concepto' },
+                ]}
+                className="h-8 rounded-ctrl border border-border-strong bg-card px-2 text-xs text-t1"
               />
               <div className="flex gap-1.5">
                 <input

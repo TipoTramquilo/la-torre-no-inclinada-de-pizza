@@ -29,10 +29,12 @@ import { DeleteTariffRateCommand } from '../../application/commands/delete-tarif
 import { ListPreliquidationsQuery } from '../../application/queries/list-preliquidations/list-preliquidations.query';
 import { ListTariffRatesQuery } from '../../application/queries/list-tariff-rates/list-tariff-rates.query';
 import { GetProjectedBalanceQuery } from '../../application/queries/get-projected-balance/get-projected-balance.query';
-import type {
-  PreliquidationsPageContract,
-  ProjectedBalanceContract,
-  TariffRateContract,
+import {
+  TARIFF_RATE_KINDS,
+  type PreliquidationsPageContract,
+  type ProjectedBalanceContract,
+  type TariffRateContract,
+  type TariffRateKind,
 } from '@almacen/contracts';
 import { z } from 'zod';
 import type {
@@ -112,10 +114,17 @@ export class BillingProjectionController {
         warehouseId: z.uuid().optional(),
         code: z.string().trim().min(2).max(32),
         name: z.string().trim().min(3).max(140),
+        kind: z.enum(TARIFF_RATE_KINDS).default('OTHER'),
         priceUsd: z.coerce.number().min(0),
       }),
     )
-    body: { warehouseId?: string; code: string; name: string; priceUsd: number },
+    body: {
+      warehouseId?: string;
+      code: string;
+      name: string;
+      kind?: TariffRateKind;
+      priceUsd: number;
+    },
   ): Promise<Either<ErrorData, TariffRateContract>> {
     const actor = RequestContext.get()?.actor;
     const warehouseId = body.warehouseId ?? actor?.warehouseId;
@@ -138,6 +147,7 @@ export class BillingProjectionController {
         warehouseId,
         code: body.code,
         name: body.name,
+        kind: body.kind,
         priceUsd: body.priceUsd,
       }),
     );

@@ -140,9 +140,9 @@ export const PRELIQUIDATION_SQL = {
       updated_at
   `,
   INSERT_TARIFF: `
-    INSERT INTO tariff_rates (id, warehouse_id, code, name, price_usd)
-    VALUES ($1, $2, $3, $4, $5)
-    RETURNING id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+    INSERT INTO tariff_rates (id, warehouse_id, code, name, kind, price_usd)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING id, warehouse_id, code, name, kind, price_usd::float8 AS price_usd, is_active, created_at
   `,
   UPDATE_TARIFF: `
     UPDATE tariff_rates
@@ -152,10 +152,10 @@ export const PRELIQUIDATION_SQL = {
         updated_at = NOW()
     WHERE id = $1
       AND deleted_at IS NULL
-    RETURNING id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+    RETURNING id, warehouse_id, code, name, kind, price_usd::float8 AS price_usd, is_active, created_at
   `,
   FIND_TARIFF_BY_ID: `
-    SELECT id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+    SELECT id, warehouse_id, code, name, kind, price_usd::float8 AS price_usd, is_active, created_at
     FROM tariff_rates
     WHERE id = $1
       AND deleted_at IS NULL
@@ -170,7 +170,7 @@ export const PRELIQUIDATION_SQL = {
     RETURNING id
   `,
   LIST_TARIFFS: `
-    SELECT id, warehouse_id, code, name, price_usd::float8 AS price_usd, is_active, created_at
+    SELECT id, warehouse_id, code, name, kind, price_usd::float8 AS price_usd, is_active, created_at
     FROM tariff_rates
     WHERE deleted_at IS NULL
       AND ($1::uuid IS NULL OR warehouse_id = $1)
@@ -183,7 +183,7 @@ export const PRELIQUIDATION_SQL = {
         SELECT price_usd::float8
         FROM tariff_rates
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-          AND code = 'SB1'
+          AND kind = 'STORAGE_BASE'
           AND is_active = TRUE
           AND deleted_at IS NULL
         ORDER BY updated_at DESC
@@ -195,7 +195,7 @@ export const PRELIQUIDATION_SQL = {
         SELECT price_usd::float8
         FROM tariff_rates
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-          AND code = 'SBE1'
+          AND kind = 'STORAGE_EXTRA_DAY'
           AND is_active = TRUE
         ORDER BY updated_at DESC
         LIMIT 1

@@ -61,6 +61,7 @@ export class UpdateTariffRateHandler implements ICommandHandler<
       warehouseId: r.warehouseId,
       code: r.code,
       name: r.name,
+      kind: r.kind,
       priceUsd: r.priceUsd,
       isActive: r.isActive,
       createdAt: r.createdAt.toISOString(),

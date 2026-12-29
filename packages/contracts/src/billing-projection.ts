@@ -42,11 +42,15 @@ export interface PreliquidationsPageContract {
   summary: PreliquidationsPageSummaryContract | null;
 }
 
+export const TARIFF_RATE_KINDS = ['STORAGE_BASE', 'STORAGE_EXTRA_DAY', 'OTHER'] as const;
+export type TariffRateKind = (typeof TARIFF_RATE_KINDS)[number];
+
 export interface TariffRateContract {
   id: string;
   warehouseId: string;
   code: string;
   name: string;
+  kind: TariffRateKind;
   priceUsd: number;
   priceVes?: number;
   isActive: boolean;
