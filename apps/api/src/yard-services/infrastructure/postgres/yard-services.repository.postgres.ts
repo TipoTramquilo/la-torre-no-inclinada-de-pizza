@@ -14,6 +14,7 @@ import type {
   SealingActRecord,
   ServiceSheetRecord,
   ServiceSheetsPageResult,
+  SyncServiceSheetRecord,
   UpdateYardServiceCatalogRecord,
   YardServiceCatalogRecord,
 } from '../../application/ports/i-yard-services-repository.interface';
@@ -156,22 +157,68 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
     );
   }
 
-  public removeServiceSheetItem(
-    sheetId: string,
-    catalogServiceId: string,
-  ): Promise<Either<ErrorData, boolean>> {
+  public syncServiceSheet(
+    record: SyncServiceSheetRecord,
+  ): Promise<Either<ErrorData, ServiceSheetRecord | null>> {
     return Either.tryCatchAsync(
       () =>
         this.db.transaction(async (client) => {
-          const res = await client.query<{ id: string }>(YARD_SERVICES_SQL.REMOVE_SHEET_ITEM, [
+          const existing = await client.query<{ id: string }>(
+            YARD_SERVICES_SQL.FIND_OPEN_SHEET_FOR_CONTAINER,
+            [record.containerId],
+          );
+
+          if (record.items.length === 0) {
+            if (existing.rows[0]) {
+              await client.query(YARD_SERVICES_SQL.DELETE_OPEN_SHEET_BY_ID, [existing.rows[0].id]);
+              this.summaryCache.clear();
+            }
+            return null;
+          }
+
+          let sheetId: string;
+          if (existing.rows[0]) {
+            sheetId = existing.rows[0].id;
+            await client.query(YARD_SERVICES_SQL.TOUCH_SHEET, [sheetId]);
+          } else {
+            const created = await client.query<{ id: string }>(
+              YARD_SERVICES_SQL.INSERT_SHEET_HEADER,
+              [record.id, record.warehouseId, record.containerId],
+            );
+            sheetId = created.rows[0].id;
+          }
+
+          const keepIds = record.items.map((i) => i.catalogServiceId);
+          await client.query(YARD_SERVICES_SQL.DELETE_UNSELECTED_SHEET_ITEMS, [sheetId, keepIds]);
+
+          for (const item of record.items) {
+            // oxlint-disable-next-line eslint/no-await-in-loop
+            const existingItem = await client.query<{ id: string }>(
+              YARD_SERVICES_SQL.FIND_SHEET_ITEM_BY_CATALOG,
+              [sheetId, item.catalogServiceId],
+            );
+            if (existingItem.rows.length === 0) {
+              // oxlint-disable-next-line eslint/no-await-in-loop
+              await client.query(YARD_SERVICES_SQL.INSERT_SHEET_ITEM, [
+                item.itemId,
+                sheetId,
+                item.catalogServiceId,
+                item.serviceName,
+                item.providerType,
+                item.providerName,
+                1,
+                item.unitPriceUsd,
+              ]);
+            }
+          }
+
+          const loaded = await client.query<ServiceSheetRow>(YARD_SERVICES_SQL.FIND_SHEET_BY_ID, [
             sheetId,
-            catalogServiceId,
           ]);
-          await client.query(YARD_SERVICES_SQL.DELETE_EMPTY_OPEN_SHEET, [sheetId]);
           this.summaryCache.clear();
-          return res.rows.length > 0;
+          return mapSheetRow(loaded.rows[0]);
         }),
-      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('removeServiceSheetItem')),
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('syncServiceSheet')),
     );
   }
 

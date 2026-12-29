@@ -34,19 +34,15 @@ export const YARD_SERVICES_SQL = {
       AND catalog_service_id = $2
     LIMIT 1
   `,
-  REMOVE_SHEET_ITEM: `
+  DELETE_UNSELECTED_SHEET_ITEMS: `
     DELETE FROM service_sheet_items
     WHERE sheet_id = $1
-      AND catalog_service_id = $2
-    RETURNING id
+      AND (catalog_service_id IS NULL OR NOT (catalog_service_id = ANY($2::uuid[])))
   `,
-  DELETE_EMPTY_OPEN_SHEET: `
+  DELETE_OPEN_SHEET_BY_ID: `
     DELETE FROM service_sheets
     WHERE id = $1
       AND status <> 'SIGNED'
-      AND NOT EXISTS (
-        SELECT 1 FROM service_sheet_items WHERE sheet_id = $1
-      )
   `,
   INSERT_SHEET_ITEM: `
     INSERT INTO service_sheet_items (

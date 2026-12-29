@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { YARD_SERVICES_TOKENS } from '../../application/dependency-tokens/yard-services.tokens';
 import { CreateServiceSheetHandler } from '../../application/commands/create-service-sheet/create-service-sheet.handler';
-import { RemoveServiceSheetItemHandler } from '../../application/commands/remove-service-sheet-item/remove-service-sheet-item.handler';
+import { SyncServiceSheetHandler } from '../../application/commands/sync-service-sheet/sync-service-sheet.handler';
 import { SignServiceSheetHandler } from '../../application/commands/sign-service-sheet/sign-service-sheet.handler';
 import { CreateSealingActHandler } from '../../application/commands/create-sealing-act/create-sealing-act.handler';
 import { CreateYardServiceCatalogItemHandler } from '../../application/commands/create-catalog-item/create-catalog-item.handler';
@@ -22,7 +22,7 @@ import { YardServicesController } from './yard-services.controller';
       useExisting: PostgresYardServicesRepository,
     },
     CreateServiceSheetHandler,
-    RemoveServiceSheetItemHandler,
+    SyncServiceSheetHandler,
     SignServiceSheetHandler,
     CreateSealingActHandler,
     CreateYardServiceCatalogItemHandler,

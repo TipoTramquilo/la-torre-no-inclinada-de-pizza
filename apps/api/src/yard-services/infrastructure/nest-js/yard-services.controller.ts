@@ -6,6 +6,7 @@ import {
   Inject,
   Patch,
   Post,
+  Put,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -22,7 +23,7 @@ import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/a
 import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest-js/idempotency.interceptor';
 import { CreateServiceSheetCommand } from '../../application/commands/create-service-sheet/create-service-sheet.command';
-import { RemoveServiceSheetItemCommand } from '../../application/commands/remove-service-sheet-item/remove-service-sheet-item.command';
+import { SyncServiceSheetCommand } from '../../application/commands/sync-service-sheet/sync-service-sheet.command';
 import { SignServiceSheetCommand } from '../../application/commands/sign-service-sheet/sign-service-sheet.command';
 import { CreateSealingActCommand } from '../../application/commands/create-sealing-act/create-sealing-act.command';
 import { CreateYardServiceCatalogItemCommand } from '../../application/commands/create-catalog-item/create-catalog-item.command';
@@ -202,21 +203,39 @@ export class YardServicesController {
     );
   }
 
-  @Delete('sheets/:sheetId/items/:catalogServiceId')
-  @HttpCode(204)
-  public removeSheetItem(
-    @ZodParam(
+  @Put('sheets/sync')
+  @HttpCode(200)
+  public syncSheet(
+    @ZodBody(
       z.strictObject({
-        sheetId: z.uuid(),
-        catalogServiceId: z.uuid(),
+        warehouseId: z.uuid().optional(),
+        containerId: z.uuid(),
+        catalogServiceIds: z.array(z.uuid()).max(50),
       }),
     )
-    params: { sheetId: string; catalogServiceId: string },
-  ): Promise<Either<ErrorData, void>> {
-    return this.commandBus.execute<RemoveServiceSheetItemCommand, void>(
-      new RemoveServiceSheetItemCommand({
-        sheetId: params.sheetId,
-        catalogServiceId: params.catalogServiceId,
+    body: { warehouseId?: string; containerId: string; catalogServiceIds: string[] },
+  ): Promise<Either<ErrorData, CreateServiceSheetResponse | null>> {
+    const actor = RequestContext.get()?.actor;
+    const warehouseId = body.warehouseId ?? actor?.warehouseId;
+    if (!warehouseId) {
+      return Promise.resolve(
+        Either.left(
+          AppErrorFactory.validation(
+            createApplicationContext('syncServiceSheet', {
+              resourceType: 'ServiceSheet',
+              actorId: actor?.id,
+            }),
+            { warehouseId: APPLICATION_ERROR_MESSAGES.EXPEDIENTE_WAREHOUSE_REQUIRED },
+          ),
+        ),
+      );
+    }
+
+    return this.commandBus.execute<SyncServiceSheetCommand, CreateServiceSheetResponse | null>(
+      new SyncServiceSheetCommand({
+        warehouseId,
+        containerId: body.containerId,
+        catalogServiceIds: body.catalogServiceIds,
       }),
     );
   }

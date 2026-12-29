@@ -60,6 +60,22 @@ export interface SealingActRecord {
   issuedAt: Date;
 }
 
+export interface SyncServiceSheetItemInput {
+  itemId: string;
+  catalogServiceId: string;
+  serviceName: string;
+  providerType: ServiceProviderType;
+  providerName: string;
+  unitPriceUsd: number;
+}
+
+export interface SyncServiceSheetRecord {
+  id: string;
+  warehouseId: string;
+  containerId: string;
+  items: SyncServiceSheetItemInput[];
+}
+
 export interface CreateSealingActRecord {
   id: string;
   warehouseId: string;
@@ -123,10 +139,9 @@ export interface IYardServicesRepository {
   createServiceSheet(
     record: CreateServiceSheetRecord,
   ): Promise<Either<ErrorData, ServiceSheetRecord>>;
-  removeServiceSheetItem(
-    sheetId: string,
-    catalogServiceId: string,
-  ): Promise<Either<ErrorData, boolean>>;
+  syncServiceSheet(
+    record: SyncServiceSheetRecord,
+  ): Promise<Either<ErrorData, ServiceSheetRecord | null>>;
   findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>>;
   findAllServiceSheets(
     filter: ListServiceSheetsFilter,

@@ -276,36 +276,15 @@ export function YardServicesView({
 
   const registerMutation = useMutation({
     mutationFn: async () => {
-      const itemsToAdd = activeCatalogServices.filter((svc) => toAddServiceIds.includes(svc.id));
-
-      for (const svc of itemsToAdd) {
-        // Secuencial a propósito para que todos los servicios entren en la misma hoja abierta
-        // oxlint-disable-next-line eslint/no-await-in-loop
-        await apiClient.post<ServiceSheetContract>(
-          '/yard-services/sheets',
-          {
-            warehouseId: svc.warehouseId,
-            containerId: selectedContainerId,
-            catalogServiceId: svc.id,
-            quantity: 1,
-          },
-          {
-            idempotencyKey: crypto.randomUUID(),
-          },
-        );
-      }
-
-      if (openSheet) {
-        for (const catalogServiceId of toRemoveServiceIds) {
-          // oxlint-disable-next-line eslint/no-await-in-loop
-          await apiClient.request<void>(
-            `/yard-services/sheets/${openSheet.id}/items/${catalogServiceId}`,
-            { method: 'DELETE' },
-          );
-        }
-      }
-
-      return { added: itemsToAdd.length, removed: toRemoveServiceIds.length };
+      await apiClient.request<ServiceSheetContract | null>('/yard-services/sheets/sync', {
+        method: 'PUT',
+        body: {
+          ...(effectiveCatalogWarehouseId ? { warehouseId: effectiveCatalogWarehouseId } : {}),
+          containerId: selectedContainerId,
+          catalogServiceIds: selectedServiceIds,
+        },
+      });
+      return { added: toAddServiceIds.length, removed: toRemoveServiceIds.length };
     },
     onSuccess: ({ added, removed }) => {
       setRegisterFeedback(`Hoja actualizada (${added} agregado(s), ${removed} eliminado(s)).`);
