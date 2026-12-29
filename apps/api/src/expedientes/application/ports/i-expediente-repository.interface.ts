@@ -96,6 +96,12 @@ export interface IExpedienteRepository {
     expedienteId: string,
     seniatRequestNumber: string,
   ): Promise<Either<ErrorData, ExpedienteRecord>>;
+  updateBatchSeniatRequest(input: {
+    warehouseId?: string;
+    vesselName: string;
+    voyageNumber: string;
+    seniatRequestNumber: string;
+  }): Promise<Either<ErrorData, number>>;
   updateEntryModality(
     expedienteId: string,
     entryModality: EntryModality,

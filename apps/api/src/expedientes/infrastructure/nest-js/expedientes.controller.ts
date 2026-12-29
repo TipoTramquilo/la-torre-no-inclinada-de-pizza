@@ -22,6 +22,8 @@ import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest
 import { CreateExpedienteCommand } from '../../application/commands/create-expediente/create-expediente.command';
 import { AttachHouseBlCommand } from '../../application/commands/attach-house-bl/attach-house-bl.command';
 import { RegisterSeniatRequestCommand } from '../../application/commands/register-seniat-request/register-seniat-request.command';
+import { RegisterBatchSeniatRequestCommand } from '../../application/commands/register-batch-seniat-request/register-batch-seniat-request.command';
+import type { RegisterBatchSeniatRequestResponse } from '../../application/commands/register-batch-seniat-request/register-batch-seniat-request.handler';
 import { UpdateExpedienteModalityCommand } from '../../application/commands/update-expediente-modality/update-expediente-modality.command';
 import { ListExpedientesQuery } from '../../application/queries/list-expedientes/list-expedientes.query';
 import { ListConsolidatedRequestsQuery } from '../../application/queries/list-consolidated-requests/list-consolidated-requests.query';
@@ -177,6 +179,41 @@ export class ExpedientesController {
         houseBlNumber: body.houseBlNumber,
         consigneeName: body.consigneeName,
         description: body.description ?? null,
+      }),
+    );
+  }
+
+  @Patch('consolidated-requests/seniat-request')
+  @HttpCode(200)
+  public registerBatchSeniatRequest(
+    @ZodBody(
+      z.strictObject({
+        warehouseId: z.uuid().optional(),
+        vesselName: z.string().trim().min(2).max(120),
+        voyageNumber: z.string().trim().min(1).max(40),
+        seniatRequestNumber: z
+          .string()
+          .trim()
+          .min(3, 'El número de trámite SENIAT es obligatorio.')
+          .max(64),
+      }),
+    )
+    body: {
+      warehouseId?: string;
+      vesselName: string;
+      voyageNumber: string;
+      seniatRequestNumber: string;
+    },
+  ): Promise<Either<ErrorData, RegisterBatchSeniatRequestResponse>> {
+    return this.commandBus.execute<
+      RegisterBatchSeniatRequestCommand,
+      RegisterBatchSeniatRequestResponse
+    >(
+      new RegisterBatchSeniatRequestCommand({
+        warehouseId: body.warehouseId,
+        vesselName: body.vesselName,
+        voyageNumber: body.voyageNumber,
+        seniatRequestNumber: body.seniatRequestNumber,
       }),
     );
   }

@@ -27,8 +27,8 @@ export class CreateExpedienteCommand implements ICommand {
   public constructor(props: CreateExpedienteProps) {
     this.warehouseId = props.warehouseId;
     this.masterBl = props.masterBl.trim().toUpperCase();
-    this.vesselName = props.vesselName.trim();
-    this.voyageNumber = props.voyageNumber.trim().toUpperCase();
+    this.vesselName = props.vesselName.trim().replaceAll(/\s+/g, ' ').toUpperCase();
+    this.voyageNumber = props.voyageNumber.trim().replaceAll(/\s+/g, ' ').toUpperCase();
     this.shippingLine = props.shippingLine.trim();
     this.entryModality = props.entryModality;
     this.cargoType = props.cargoType;

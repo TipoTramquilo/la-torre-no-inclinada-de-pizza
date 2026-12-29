@@ -38,6 +38,7 @@ describe('AttachHouseBlHandler (RF-05)', () => {
         Either.right({ ...rec, createdAt: new Date('2026-12-20T01:00:00Z') }),
       ),
       updateSeniatRequest: vi.fn<IExpedienteRepository['updateSeniatRequest']>(),
+      updateBatchSeniatRequest: vi.fn<IExpedienteRepository['updateBatchSeniatRequest']>(),
       updateEntryModality: vi.fn<IExpedienteRepository['updateEntryModality']>(),
       findConsolidatedGroups: vi.fn<IExpedienteRepository['findConsolidatedGroups']>(),
       findConsolidatedContainers: vi.fn<IExpedienteRepository['findConsolidatedContainers']>(),

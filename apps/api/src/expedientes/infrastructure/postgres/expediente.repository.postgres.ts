@@ -237,6 +237,27 @@ export class PostgresExpedienteRepository implements IExpedienteRepository {
     );
   }
 
+  public updateBatchSeniatRequest(input: {
+    warehouseId?: string;
+    vesselName: string;
+    voyageNumber: string;
+    seniatRequestNumber: string;
+  }): Promise<Either<ErrorData, number>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query(EXPEDIENTE_SQL.UPDATE_BATCH_SENIAT_REQUEST, [
+          input.warehouseId ?? null,
+          input.vesselName,
+          input.voyageNumber,
+          input.seniatRequestNumber,
+        ]);
+        this.summaryCache.clear();
+        return res.rowCount ?? 0;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('updateBatchSeniatRequest')),
+    );
+  }
+
   public updateEntryModality(
     expedienteId: string,
     entryModality: EntryModality,

@@ -7,6 +7,7 @@ import {
 import { CreateExpedienteHandler } from '../../application/commands/create-expediente/create-expediente.handler';
 import { AttachHouseBlHandler } from '../../application/commands/attach-house-bl/attach-house-bl.handler';
 import { RegisterSeniatRequestHandler } from '../../application/commands/register-seniat-request/register-seniat-request.handler';
+import { RegisterBatchSeniatRequestHandler } from '../../application/commands/register-batch-seniat-request/register-batch-seniat-request.handler';
 import { UpdateExpedienteModalityHandler } from '../../application/commands/update-expediente-modality/update-expediente-modality.handler';
 import { ListExpedientesHandler } from '../../application/queries/list-expedientes/list-expedientes.handler';
 import { ListConsolidatedRequestsHandler } from '../../application/queries/list-consolidated-requests/list-consolidated-requests.handler';
@@ -28,6 +29,7 @@ import { ExpedientesController } from './expedientes.controller';
     CreateExpedienteHandler,
     AttachHouseBlHandler,
     RegisterSeniatRequestHandler,
+    RegisterBatchSeniatRequestHandler,
     UpdateExpedienteModalityHandler,
     ListExpedientesHandler,
     ListConsolidatedRequestsHandler,

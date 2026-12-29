@@ -102,6 +102,16 @@ export const EXPEDIENTE_SQL = {
       created_at,
       updated_at
   `,
+  UPDATE_BATCH_SENIAT_REQUEST: `
+    UPDATE expedientes
+    SET seniat_request_number = $4,
+        status = 'SENIAT_SUBMITTED',
+        updated_at = NOW()
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1)
+      AND UPPER(TRIM(vessel_name)) = UPPER(TRIM($2))
+      AND UPPER(TRIM(voyage_number)) = UPPER(TRIM($3))
+      AND status IN ('OPEN', 'CONSOLIDATED', 'SENIAT_SUBMITTED')
+  `,
   UPDATE_MODALITY: `
     UPDATE expedientes
     SET entry_modality = $2,
