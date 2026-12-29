@@ -728,7 +728,18 @@ export function BillingProjectionView({
                   </div>
                 )}
                 <div className="flex items-center justify-between text-t2">
-                  <span>Servicios de patio ({formatInt(containerSheets.length)} hoja(s))</span>
+                  <span>
+                    Servicios de patio
+                    {(() => {
+                      const count = containerSheets.reduce(
+                        (acc, s) => acc + (s.items?.length ?? 0),
+                        0,
+                      );
+                      return count > 0
+                        ? ` (${formatInt(count)} ${count === 1 ? 'servicio' : 'servicios'})`
+                        : '';
+                    })()}
+                  </span>
                   <span className="font-semibold tabular-nums text-t1">
                     {formatMoney(autoServicesUsd, 'USD')}
                   </span>
