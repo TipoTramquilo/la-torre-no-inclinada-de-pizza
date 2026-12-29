@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Either } from '@core/types';
+import { AppErrorFactory, createApplicationContext } from '@core/errors';
 import type { ErrorData } from '@core/errors';
+import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/application-error-messages';
 import type { ICommandHandler } from '@core/application/cqrs/command-handler.interface';
 import { CommandHandler } from '@core/infrastructure/cqrs/decorators/command-handler.decorator';
 import { Log } from '@core/application/aspects/log/log.decorator';
@@ -56,7 +58,23 @@ export class ImportPositioningFileHandler implements ICommandHandler<
       })),
     });
 
-    if (saved.isLeft()) return Either.left(saved.getLeft());
+    if (saved.isLeft()) {
+      const err = saved.getLeft();
+      if (err.code === 'DUPLICATE_RESOURCE_CONSTRAINT') {
+        return Either.left(
+          AppErrorFactory.conflict(
+            createApplicationContext('importPositioningFile', {
+              resourceType: 'PositioningBatch',
+              resourceTargetId: command.scheduledFor,
+            }),
+            APPLICATION_ERROR_MESSAGES.POSITIONING_BATCH_ALREADY_EXISTS_FOR_DATE(
+              command.scheduledFor,
+            ),
+          ),
+        );
+      }
+      return Either.left(err);
+    }
     const batch = saved.getRight();
 
     return Either.right({

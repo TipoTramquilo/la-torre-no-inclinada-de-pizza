@@ -103,6 +103,8 @@ export const APPLICATION_ERROR_MESSAGES = {
     'El contenedor debe encontrarse en patio para asignar el canal del semáforo aduanero.',
   POSITIONING_FILE_UNPROCESSABLE:
     'No se pudieron extraer siglas válidas del archivo cargado. Verifica que sea Excel (.xlsx), PDF con texto o CSV/TXT.',
+  POSITIONING_BATCH_ALREADY_EXISTS_FOR_DATE: (date: string) =>
+    `Ya existe un posicionamiento registrado para la fecha ${date} en este almacén.`,
 } as const;
 
 export type ApplicationErrorKey = keyof typeof APPLICATION_ERROR_MESSAGES;

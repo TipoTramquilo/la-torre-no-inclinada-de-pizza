@@ -348,6 +348,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_service_sheets_open_container
   ON service_sheets (container_id)
   WHERE status <> 'SIGNED';
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_positioning_batches_warehouse_date
+  ON positioning_batches (warehouse_id, scheduled_for);
+
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor
   ON audit_logs (actor_id, occurred_at DESC);
 
