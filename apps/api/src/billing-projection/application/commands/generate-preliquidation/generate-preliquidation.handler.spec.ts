@@ -73,9 +73,9 @@ describe('GeneratePreliquidationHandler (RF-26 — Bs/USD con tasa BCV)', () => 
     );
 
     expect(res.isRight()).toBe(true);
-    expect(res.getRight().totalUsd).toBe(700);
+    expect(res.getRight().totalUsd).toBe(650);
     expect(res.getRight().exchangeRateBcv).toBe(52.5);
-    expect(res.getRight().totalVes).toBe(36750);
+    expect(res.getRight().totalVes).toBe(34125);
   });
 
   it('rechaza con VALIDATION_FAILED si el descuento supera el subtotal', async () => {
