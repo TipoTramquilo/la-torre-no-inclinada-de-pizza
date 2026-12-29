@@ -23,7 +23,7 @@ export const PRELIQUIDATION_SQL = {
       $1,
       $2,
       $3,
-      'PRE-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('preliquidation_correlative_seq')::text, 4, '0'),
+      'PRE-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('preliquidation_correlative_seq')::text, 6, '0'),
       $4,
       $5,
       $6,

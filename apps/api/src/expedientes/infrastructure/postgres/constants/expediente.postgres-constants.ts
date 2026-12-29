@@ -16,7 +16,7 @@ export const EXPEDIENTE_SQL = {
     VALUES (
       $1,
       $2,
-      'EXP-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('expediente_correlative_seq')::text, 4, '0'),
+      'EXP-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('expediente_correlative_seq')::text, 6, '0'),
       $3,
       $4,
       $5,

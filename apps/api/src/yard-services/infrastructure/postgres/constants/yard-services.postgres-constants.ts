@@ -23,7 +23,7 @@ export const YARD_SERVICES_SQL = {
       $1,
       $2,
       $3,
-      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 4, '0')
+      'HS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || LPAD(nextval('service_sheet_correlative_seq')::text, 6, '0')
     )
     RETURNING id
   `,
