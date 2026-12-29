@@ -132,7 +132,6 @@ export function BillingProjectionView({
   const [paymentReference, setPaymentReference] = useState('');
   const [generateOpen, setGenerateOpen] = useState(false);
   const [containerId, setContainerId] = useState('');
-  const [showAdjustments, setShowAdjustments] = useState(false);
   const [discountUsd, setDiscountUsd] = useState('0');
   const [tariffsOpen, setTariffsOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -281,7 +280,6 @@ export function BillingProjectionView({
       void qc.invalidateQueries({ queryKey: ['preliquidations'] });
       setGenerateOpen(false);
       setContainerId('');
-      setShowAdjustments(false);
       setDiscountUsd('0');
     },
   });
@@ -754,37 +752,19 @@ export function BillingProjectionView({
 
             {selectedContainer && (
               <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAdjustments((prev) => !prev);
+                <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
+                  Descuento autorizado (USD)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={discountUsd}
+                  onChange={(e) => {
+                    setDiscountUsd(e.target.value);
                   }}
-                  className="text-[0.6875rem] font-semibold text-muted underline-offset-2 hover:text-t1 hover:underline"
-                >
-                  {showAdjustments
-                    ? 'Ocultar ajustes adicionales'
-                    : '+ Agregar Bolipuertos o descuento'}
-                </button>
-
-                {showAdjustments && (
-                  <div className="mt-2">
-                    <div>
-                      <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">
-                        Descuento (USD)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={discountUsd}
-                        onChange={(e) => {
-                          setDiscountUsd(e.target.value);
-                        }}
-                        className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
-                      />
-                    </div>
-                  </div>
-                )}
+                  className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
+                />
               </div>
             )}
 
