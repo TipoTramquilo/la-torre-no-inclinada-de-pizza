@@ -58,6 +58,17 @@ export class CreateHaulageHandler implements ICommandHandler<
 
     if (saved.isLeft()) {
       const err = saved.getLeft();
+      if (err.code === 'DUPLICATE_RESOURCE_CONSTRAINT') {
+        return Either.left(
+          AppErrorFactory.conflict(
+            createApplicationContext('createHaulage', {
+              resourceType: 'Haulage',
+              resourceTargetId: command.containerId,
+            }),
+            APPLICATION_ERROR_MESSAGES.HAULAGE_ALREADY_EXISTS_FOR_CONTAINER,
+          ),
+        );
+      }
       if (err.code === 'FOREIGN_KEY_CONSTRAINT') {
         return Either.left(
           AppErrorFactory.notFound(

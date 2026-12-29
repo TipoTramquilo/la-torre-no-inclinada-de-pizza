@@ -700,10 +700,20 @@ export function BillingProjectionView({
                     ? 'Cargando contenedores...'
                     : 'Selecciona un contenedor...'
                 }
-                options={(containersQuery.data?.items ?? []).map((c) => ({
-                  value: c.id,
-                  label: c.siglas,
-                }))}
+                options={(containersQuery.data?.items ?? [])
+                  .filter(
+                    (c) =>
+                      c.status !== 'CANCELLED' &&
+                      !items.some(
+                        (p) =>
+                          p.containerId === c.id &&
+                          (p.status === 'ISSUED' || p.status === 'SETTLED'),
+                      ),
+                  )
+                  .map((c) => ({
+                    value: c.id,
+                    label: c.siglas,
+                  }))}
                 className="h-9.5 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
               />
             </div>

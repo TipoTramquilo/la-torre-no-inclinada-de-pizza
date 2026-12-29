@@ -337,6 +337,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_tariff_rates_warehouse_code
 CREATE INDEX IF NOT EXISTS idx_audit_logs_resource
   ON audit_logs (resource_type, resource_id, occurred_at DESC);
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_preliquidations_active_container
+  ON preliquidations (container_id)
+  WHERE status IN ('ISSUED', 'SETTLED');
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_haulages_container
+  ON haulages (container_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_service_sheets_open_container
+  ON service_sheets (container_id)
+  WHERE status <> 'SIGNED';
+
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor
   ON audit_logs (actor_id, occurred_at DESC);
 

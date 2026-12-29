@@ -108,6 +108,17 @@ export class GeneratePreliquidationHandler implements ICommandHandler<
 
     if (saved.isLeft()) {
       const err = saved.getLeft();
+      if (err.code === 'DUPLICATE_RESOURCE_CONSTRAINT') {
+        return Either.left(
+          AppErrorFactory.conflict(
+            createApplicationContext('generatePreliquidation', {
+              resourceType: 'Preliquidation',
+              resourceTargetId: command.containerId,
+            }),
+            APPLICATION_ERROR_MESSAGES.PRELIQUIDATION_ALREADY_ACTIVE_FOR_CONTAINER,
+          ),
+        );
+      }
       if (err.code === 'FOREIGN_KEY_CONSTRAINT') {
         return Either.left(
           AppErrorFactory.notFound(

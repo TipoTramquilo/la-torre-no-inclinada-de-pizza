@@ -67,6 +67,8 @@ export const APPLICATION_ERROR_MESSAGES = {
 
   // ================ HAULAGES ================
   HAULAGE_NOT_FOUND: 'El acarreo solicitado no existe.',
+  HAULAGE_ALREADY_EXISTS_FOR_CONTAINER:
+    'Este contenedor ya tiene un acarreo registrado en el sistema.',
   HAULAGE_INVALID_MILESTONE_TRANSITION: (current: string, target: string) =>
     `Transición de hito inválida en acarreo: no se puede pasar de ${current} a ${target}.`,
 
@@ -88,6 +90,8 @@ export const APPLICATION_ERROR_MESSAGES = {
   PRELIQUIDATION_ALREADY_SETTLED: 'La preliquidación ya se encuentra saldada.',
   PRELIQUIDATION_ALREADY_CANCELLED: 'La preliquidación ya se encuentra anulada.',
   PRELIQUIDATION_CANNOT_CANCEL_SETTLED: 'No se puede anular una preliquidación que ya fue saldada.',
+  PRELIQUIDATION_ALREADY_ACTIVE_FOR_CONTAINER:
+    'Este contenedor ya cuenta con una preliquidación activa (emitida o saldada). Anula la existente antes de generar una nueva.',
   PRELIQUIDATION_DISCOUNT_EXCEEDS_SUBTOTAL:
     'El descuento autorizado no puede superar el subtotal acumulado de la preliquidación.',
   TARIFF_RATE_NOT_FOUND: 'La tarifa solicitada no existe en el tarifario.',
