@@ -183,7 +183,7 @@ export const PRELIQUIDATION_SQL = {
         SELECT price_usd::float8
         FROM tariff_rates
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-          AND code = 'STORAGE_BASE'
+          AND code = 'SB1'
           AND is_active = TRUE
           AND deleted_at IS NULL
         ORDER BY updated_at DESC
@@ -195,7 +195,7 @@ export const PRELIQUIDATION_SQL = {
         SELECT price_usd::float8
         FROM tariff_rates
         WHERE ($1::uuid IS NULL OR warehouse_id = $1)
-          AND code = 'STORAGE_EXTRA_DAY'
+          AND code = 'SBE1'
           AND is_active = TRUE
         ORDER BY updated_at DESC
         LIMIT 1

@@ -247,8 +247,8 @@ export function BillingProjectionView({
     (s) => s.containerId === containerId,
   );
   const tariffs = tariffsQuery.data ?? [];
-  const baseStorageTariff = tariffs.find((t) => t.code === 'STORAGE_BASE')?.priceUsd ?? 0;
-  const extraDayTariff = tariffs.find((t) => t.code === 'STORAGE_EXTRA_DAY')?.priceUsd ?? 0;
+  const baseStorageTariff = tariffs.find((t) => t.code === 'SB1')?.priceUsd ?? 0;
+  const extraDayTariff = tariffs.find((t) => t.code === 'SBE1')?.priceUsd ?? 0;
 
   // Regla: tarifa fija base (primeros 21 días libres) + tarifa diaria luego de 21 días + servicios de patio
   const autoStorageUsd = selectedContainer ? baseStorageTariff : 0;
@@ -1093,26 +1093,24 @@ export function BillingProjectionView({
                               >
                                 {t.isActive ? 'Desactivar' : 'Activar'}
                               </button>
-                              {t.code !== 'STORAGE_BASE' && t.code !== 'STORAGE_EXTRA_DAY' && (
-                                <button
-                                  type="button"
-                                  disabled={deleteTariffMutation.isPending}
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `¿Eliminar la tarifa "${t.name}" (${t.code})? No volverá a mostrarse en el tarifario.`,
-                                      )
-                                    ) {
-                                      deleteTariffMutation.mutate(t.id);
-                                    }
-                                  }}
-                                  title="Eliminar tarifa"
-                                  aria-label={`Eliminar tarifa ${t.code}`}
-                                  className="inline-flex size-7 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:hover:border-red-900/50 dark:hover:bg-red-950/30 dark:hover:text-red-300"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                disabled={deleteTariffMutation.isPending}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `¿Eliminar la tarifa "${t.name}" (${t.code})? No volverá a mostrarse en el tarifario.`,
+                                    )
+                                  ) {
+                                    deleteTariffMutation.mutate(t.id);
+                                  }
+                                }}
+                                title="Eliminar tarifa"
+                                aria-label={`Eliminar tarifa ${t.code}`}
+                                className="inline-flex size-7 items-center justify-center rounded-ctrl border border-border-strong bg-card text-t2 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:hover:border-red-900/50 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                              </button>
                             </div>
                           </td>
                         </tr>

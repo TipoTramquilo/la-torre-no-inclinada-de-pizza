@@ -86,8 +86,6 @@ export const APPLICATION_ERROR_MESSAGES = {
   PRELIQUIDATION_ALREADY_SETTLED: 'La preliquidación ya se encuentra saldada.',
   PRELIQUIDATION_ALREADY_CANCELLED: 'La preliquidación ya se encuentra anulada.',
   PRELIQUIDATION_CANNOT_CANCEL_SETTLED: 'No se puede anular una preliquidación que ya fue saldada.',
-  TARIFF_RATE_PROTECTED:
-    'Esta tarifa base del sistema no puede eliminarse; solo puede editarse su precio.',
   PRELIQUIDATION_DISCOUNT_EXCEEDS_SUBTOTAL:
     'El descuento autorizado no puede superar el subtotal acumulado de la preliquidación.',
   TARIFF_RATE_NOT_FOUND: 'La tarifa solicitada no existe en el tarifario.',

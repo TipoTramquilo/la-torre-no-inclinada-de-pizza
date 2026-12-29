@@ -13,8 +13,6 @@ import { BILLING_PROJECTION_TOKENS } from '../../dependency-tokens/billing-proje
 import type { IPreliquidationRepository } from '../../ports/i-preliquidation-repository.interface';
 import { DeleteTariffRateCommand } from './delete-tariff-rate.command';
 
-const PROTECTED_TARIFF_CODES = new Set(['STORAGE_BASE', 'STORAGE_EXTRA_DAY']);
-
 @Injectable()
 @Log()
 @Authorize(AdminOrManagementAuthorizer)
@@ -43,18 +41,6 @@ export class DeleteTariffRateHandler implements ICommandHandler<DeleteTariffRate
             resourceTargetId: command.id,
           }),
           APPLICATION_ERROR_MESSAGES.TARIFF_RATE_NOT_FOUND,
-        ),
-      );
-    }
-
-    if (PROTECTED_TARIFF_CODES.has(tariff.code)) {
-      return Either.left(
-        AppErrorFactory.conflict(
-          createApplicationContext('deleteTariffRate', {
-            resourceType: 'TariffRate',
-            resourceTargetId: tariff.code,
-          }),
-          APPLICATION_ERROR_MESSAGES.TARIFF_RATE_PROTECTED,
         ),
       );
     }
