@@ -85,6 +85,18 @@ export class GeneratePreliquidationHandler implements ICommandHandler<
       );
     }
 
+    if (containerStatus !== 'IN_YARD' && containerStatus !== 'IN_INSPECTION') {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('generatePreliquidation', {
+            resourceType: 'Container',
+            resourceTargetId: command.containerId,
+          }),
+          APPLICATION_ERROR_MESSAGES.PRELIQUIDATION_CONTAINER_NOT_IN_YARD,
+        ),
+      );
+    }
+
     const rateResult = await this.exchangeRateProvider.getCurrent();
     if (rateResult.isLeft()) return Either.left(rateResult.getLeft());
 

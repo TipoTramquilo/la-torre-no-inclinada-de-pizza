@@ -711,7 +711,7 @@ export function BillingProjectionView({
                 options={(containersQuery.data?.items ?? [])
                   .filter(
                     (c) =>
-                      c.status !== 'CANCELLED' &&
+                      (c.status === 'IN_YARD' || c.status === 'IN_INSPECTION') &&
                       !items.some(
                         (p) =>
                           p.containerId === c.id &&

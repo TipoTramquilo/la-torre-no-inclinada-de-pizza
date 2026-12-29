@@ -92,6 +92,8 @@ export const APPLICATION_ERROR_MESSAGES = {
   PRELIQUIDATION_CANNOT_CANCEL_SETTLED: 'No se puede anular una preliquidación que ya fue saldada.',
   PRELIQUIDATION_ALREADY_ACTIVE_FOR_CONTAINER:
     'Este contenedor ya cuenta con una preliquidación activa (emitida o saldada). Anula la existente antes de generar una nueva.',
+  PRELIQUIDATION_CONTAINER_NOT_IN_YARD:
+    'Solo se puede generar una preliquidación para contenedores que estén En Patio o En Reconocimiento.',
   PRELIQUIDATION_DISCOUNT_EXCEEDS_SUBTOTAL:
     'El descuento autorizado no puede superar el subtotal acumulado de la preliquidación.',
   TARIFF_RATE_NOT_FOUND: 'La tarifa solicitada no existe en el tarifario.',
