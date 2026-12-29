@@ -118,7 +118,6 @@ export function ContainersView({
   const [siduneaRefInput, setSiduneaRefInput] = useState('');
   const [planilla84Input, setPlanilla84Input] = useState('');
   const [siduneaExitPassInput, setSiduneaExitPassInput] = useState('');
-  const [internalExitPassInput, setInternalExitPassInput] = useState('');
   const [reassignExpedienteId, setReassignExpedienteId] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -188,17 +187,13 @@ export function ContainersView({
     mutationFn: (payload: {
       containerId: string;
       planilla84Number: string;
-      siduneaExitPassNumber?: string;
-      exitPassNumber: string;
+      siduneaExitPassNumber: string;
     }) =>
       apiClient.post<ContainerContract>(
         `/containers/${payload.containerId}/exit-pass`,
         {
           planilla84Number: payload.planilla84Number,
-          ...(payload.siduneaExitPassNumber
-            ? { siduneaExitPassNumber: payload.siduneaExitPassNumber }
-            : {}),
-          exitPassNumber: payload.exitPassNumber,
+          siduneaExitPassNumber: payload.siduneaExitPassNumber,
         },
         { idempotencyKey: crypto.randomUUID() },
       ),
@@ -207,7 +202,6 @@ export function ContainersView({
       setManageContainer(updated);
       setPlanilla84Input('');
       setSiduneaExitPassInput('');
-      setInternalExitPassInput('');
       void qc.invalidateQueries({ queryKey: ['containers'] });
     },
     onError: (err) => {
@@ -1299,7 +1293,7 @@ export function ContainersView({
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     value={planilla84Input}
@@ -1318,31 +1312,21 @@ export function ContainersView({
                     placeholder="Pase Salida SIDUNEA"
                     className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
                   />
-                  <input
-                    type="text"
-                    value={internalExitPassInput}
-                    onChange={(e) => {
-                      setInternalExitPassInput(e.target.value);
-                    }}
-                    placeholder="Pase Interno (ej. PS-001)"
-                    className="h-8 rounded-ctrl border border-border-strong bg-card px-2.5 text-xs text-t1"
-                  />
                   <button
                     type="button"
                     disabled={
                       exitPassMutation.isPending ||
                       planilla84Input.trim().length < 3 ||
-                      internalExitPassInput.trim().length < 3
+                      siduneaExitPassInput.trim().length < 3
                     }
                     onClick={() => {
                       exitPassMutation.mutate({
                         containerId: manageContainer.id,
                         planilla84Number: planilla84Input.trim(),
-                        siduneaExitPassNumber: siduneaExitPassInput.trim() || undefined,
-                        exitPassNumber: internalExitPassInput.trim(),
+                        siduneaExitPassNumber: siduneaExitPassInput.trim(),
                       });
                     }}
-                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50 sm:col-span-3"
+                    className="h-8 rounded-ctrl border border-t1 bg-t1 px-3 text-xs font-semibold text-card disabled:opacity-50 sm:col-span-2"
                   >
                     Emitir Pase de Salida (requiere preliquidación saldada)
                   </button>

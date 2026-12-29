@@ -122,7 +122,7 @@ export const CONTAINER_SQL = {
     UPDATE containers
     SET planilla84_number = $2,
         sidunea_exit_pass_number = $3,
-        exit_pass_number = $4,
+        exit_pass_number = 'PS-' || TO_CHAR(NOW() AT TIME ZONE 'America/Caracas', 'YYYY') || '-' || (SELECT LPAD(v, GREATEST(4, LENGTH(v)), '0') FROM (SELECT nextval('exit_pass_correlative_seq')::text AS v) seq),
         status = 'RELEASED',
         updated_at = NOW()
     WHERE id = $1

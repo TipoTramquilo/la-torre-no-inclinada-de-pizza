@@ -174,7 +174,6 @@ export class ContainersController {
         containerId: params.containerId,
         planilla84Number: body.planilla84Number,
         siduneaExitPassNumber: body.siduneaExitPassNumber,
-        exitPassNumber: body.exitPassNumber,
       }),
     );
   }

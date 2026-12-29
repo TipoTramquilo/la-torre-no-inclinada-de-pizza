@@ -65,7 +65,6 @@ export class IssueExitPassHandler implements ICommandHandler<
       command.containerId,
       command.planilla84Number,
       command.siduneaExitPassNumber,
-      command.exitPassNumber,
     );
     if (updated.isLeft()) return Either.left(updated.getLeft());
 

@@ -6,12 +6,6 @@ export const IssueExitPassRequestSchema = z.strictObject({
     .string()
     .trim()
     .min(3, 'El número de Pase de Salida SIDUNEA es obligatorio.')
-    .max(64)
-    .optional(),
-  exitPassNumber: z
-    .string()
-    .trim()
-    .min(3, 'El número de Pase de Salida interno es obligatorio.')
     .max(64),
 });
 

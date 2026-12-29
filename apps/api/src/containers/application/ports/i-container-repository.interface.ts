@@ -104,7 +104,6 @@ export interface IContainerRepository {
     containerId: string,
     planilla84Number: string,
     siduneaExitPassNumber: string,
-    exitPassNumber: string,
   ): Promise<Either<ErrorData, ContainerRecord>>;
   hasSettledPreliquidation(containerId: string): Promise<Either<ErrorData, boolean>>;
   withdrawContainer(containerId: string): Promise<Either<ErrorData, ContainerRecord>>;

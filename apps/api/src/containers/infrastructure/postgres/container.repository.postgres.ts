@@ -242,7 +242,6 @@ export class PostgresContainerRepository implements IContainerRepository {
     containerId: string,
     planilla84Number: string,
     siduneaExitPassNumber: string,
-    exitPassNumber: string,
   ): Promise<Either<ErrorData, ContainerRecord>> {
     return Either.tryCatchAsync(
       async () => {
@@ -250,7 +249,6 @@ export class PostgresContainerRepository implements IContainerRepository {
           containerId,
           planilla84Number,
           siduneaExitPassNumber,
-          exitPassNumber,
         ]);
         return mapContainerRow(res.rows[0]);
       },

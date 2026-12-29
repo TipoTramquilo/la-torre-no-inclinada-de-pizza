@@ -15,6 +15,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE SEQUENCE IF NOT EXISTS expediente_correlative_seq START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS service_sheet_correlative_seq START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS preliquidation_correlative_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS exit_pass_correlative_seq START WITH 1 INCREMENT BY 1;
 
 -- ============================================================
 --  3. Tablas

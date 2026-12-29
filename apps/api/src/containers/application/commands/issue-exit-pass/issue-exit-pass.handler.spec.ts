@@ -43,15 +43,14 @@ describe('IssueExitPassHandler (RF-14 — Planilla 84, SIDUNEA y pago saldado)',
       hasSettledPreliquidation: vi.fn<IContainerRepository['hasSettledPreliquidation']>(async () =>
         Either.right(hasSettled),
       ),
-      issueExitPass: vi.fn<IContainerRepository['issueExitPass']>(
-        async (_id, p84, sidPass, exitPass) =>
-          Either.right({
-            ...(container ?? baseContainer),
-            planilla84Number: p84,
-            siduneaExitPassNumber: sidPass,
-            exitPassNumber: exitPass,
-            status: 'RELEASED',
-          }),
+      issueExitPass: vi.fn<IContainerRepository['issueExitPass']>(async (_id, p84, sidPass) =>
+        Either.right({
+          ...(container ?? baseContainer),
+          planilla84Number: p84,
+          siduneaExitPassNumber: sidPass,
+          exitPassNumber: 'PS-2026-0001',
+          status: 'RELEASED',
+        }),
       ),
       withdrawContainer: vi.fn<IContainerRepository['withdrawContainer']>(),
       cancelContainer: vi.fn<IContainerRepository['cancelContainer']>(),
@@ -72,14 +71,13 @@ describe('IssueExitPassHandler (RF-14 — Planilla 84, SIDUNEA y pago saldado)',
         containerId: baseContainer.id,
         planilla84Number: 'P84-2026-77',
         siduneaExitPassNumber: 'SID-PS-88',
-        exitPassNumber: 'PS-INT-001',
       }),
     );
 
     expect(res.isRight()).toBe(true);
     expect(res.getRight().status).toBe('RELEASED');
     expect(res.getRight().siduneaExitPassNumber).toBe('SID-PS-88');
-    expect(res.getRight().exitPassNumber).toBe('PS-INT-001');
+    expect(res.getRight().exitPassNumber).toBe('PS-2026-0001');
   });
 
   it('rechaza con CONTAINER_STATE_CONFLICT si la preliquidación no está saldada', async () => {
@@ -88,7 +86,7 @@ describe('IssueExitPassHandler (RF-14 — Planilla 84, SIDUNEA y pago saldado)',
       new IssueExitPassCommand({
         containerId: baseContainer.id,
         planilla84Number: 'P84-2026-77',
-        exitPassNumber: 'PS-INT-001',
+        siduneaExitPassNumber: 'SID-PS-88',
       }),
     );
 
@@ -102,7 +100,7 @@ describe('IssueExitPassHandler (RF-14 — Planilla 84, SIDUNEA y pago saldado)',
       new IssueExitPassCommand({
         containerId: baseContainer.id,
         planilla84Number: 'P84-2026-77',
-        exitPassNumber: 'PS-INT-001',
+        siduneaExitPassNumber: 'SID-PS-88',
       }),
     );
 
