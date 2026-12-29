@@ -408,6 +408,7 @@ export function BillingProjectionView({
                 { value: 'ALL', label: 'Todas' },
                 { value: 'ISSUED', label: STATUS_LABELS.ISSUED },
                 { value: 'SETTLED', label: STATUS_LABELS.SETTLED },
+                { value: 'CANCELLED', label: STATUS_LABELS.CANCELLED },
               ]}
             />
 
