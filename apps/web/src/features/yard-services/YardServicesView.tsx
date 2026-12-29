@@ -140,6 +140,42 @@ export function YardServicesView({
   }, [containersQuery.data?.items, cachedSelectedContainer]);
   const selectedContainer = containers.find((c) => c.id === selectedContainerId);
   const effectiveCatalogWarehouseId = selectedContainer?.warehouseId ?? defaultWarehouseId;
+
+  const openSheetQuery = useQuery({
+    queryKey: ['yard-services', 'open-sheet', selectedContainerId, selectedContainer?.siglas ?? ''],
+    queryFn: async ({ signal }) => {
+      if (!selectedContainer) return null;
+      const res = await apiClient.get<ServiceSheetsPageContract>(
+        `/yard-services/sheets?search=${encodeURIComponent(selectedContainer.siglas)}&limit=10`,
+        signal,
+      );
+      return (
+        res.items.find((s) => s.containerId === selectedContainerId && s.status !== 'SIGNED') ??
+        null
+      );
+    },
+    enabled: isAuthenticated && showPicker && Boolean(selectedContainer),
+    retry: false,
+  });
+
+  const openSheet = openSheetQuery.data ?? null;
+  const initialServiceIds = useMemo(
+    () =>
+      (openSheet?.items ?? [])
+        .map((i) => i.catalogServiceId)
+        .filter((id): id is string => Boolean(id)),
+    [openSheet],
+  );
+
+  useEffect(() => {
+    if (!selectedContainerId) {
+      setSelectedServiceIds([]);
+      return;
+    }
+    if (!openSheetQuery.isFetching) {
+      setSelectedServiceIds(initialServiceIds);
+    }
+  }, [selectedContainerId, openSheetQuery.isFetching, initialServiceIds]);
   const catalogQuery = useQuery({
     queryKey: ['yard-services', 'catalog', 'active', effectiveCatalogWarehouseId || 'default'],
     queryFn: ({ signal }) => {
@@ -234,13 +270,15 @@ export function YardServicesView({
 
   const activeCatalogServices = (catalogQuery.data ?? []).filter((c) => c.isActive);
 
+  const toAddServiceIds = selectedServiceIds.filter((id) => !initialServiceIds.includes(id));
+  const toRemoveServiceIds = initialServiceIds.filter((id) => !selectedServiceIds.includes(id));
+  const hasServiceChanges = toAddServiceIds.length > 0 || toRemoveServiceIds.length > 0;
+
   const registerMutation = useMutation({
     mutationFn: async () => {
-      const selectedItems = activeCatalogServices.filter((svc) =>
-        selectedServiceIds.includes(svc.id),
-      );
+      const itemsToAdd = activeCatalogServices.filter((svc) => toAddServiceIds.includes(svc.id));
 
-      for (const svc of selectedItems) {
+      for (const svc of itemsToAdd) {
         // Secuencial a propósito para que todos los servicios entren en la misma hoja abierta
         // oxlint-disable-next-line eslint/no-await-in-loop
         await apiClient.post<ServiceSheetContract>(
@@ -257,15 +295,20 @@ export function YardServicesView({
         );
       }
 
-      return selectedItems.length;
+      if (openSheet) {
+        for (const catalogServiceId of toRemoveServiceIds) {
+          // oxlint-disable-next-line eslint/no-await-in-loop
+          await apiClient.request<void>(
+            `/yard-services/sheets/${openSheet.id}/items/${catalogServiceId}`,
+            { method: 'DELETE' },
+          );
+        }
+      }
+
+      return { added: itemsToAdd.length, removed: toRemoveServiceIds.length };
     },
-    onSuccess: (count) => {
-      setSelectedServiceIds([]);
-      setRegisterFeedback(
-        count === 1
-          ? '1 servicio registrado correctamente.'
-          : `${count} servicios registrados correctamente.`,
-      );
+    onSuccess: ({ added, removed }) => {
+      setRegisterFeedback(`Hoja actualizada (${added} agregado(s), ${removed} eliminado(s)).`);
       void qc.invalidateQueries({ queryKey: ['yard-services'] });
     },
     onError: (err) => {
@@ -390,8 +433,6 @@ export function YardServicesView({
   const pageNumber = cursorStack.length + 1;
   const rangeStart = items.length === 0 ? 0 : cursorStack.length * PAGE_SIZE + 1;
   const rangeEnd = cursorStack.length * PAGE_SIZE + items.length;
-  const canSubmitServices =
-    Boolean(selectedContainerId) && selectedServiceIds.length > 0 && !registerMutation.isPending;
 
   return (
     <div className="flex flex-col gap-4">
@@ -571,14 +612,20 @@ export function YardServicesView({
             </span>
             <button
               type="button"
-              disabled={!canSubmitServices}
+              disabled={!selectedContainerId || !hasServiceChanges || registerMutation.isPending}
               onClick={() => {
                 registerMutation.mutate();
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-ctrl bg-t1 px-4 text-xs font-semibold text-card transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>{registerMutation.isPending ? 'Registrando...' : 'Registrar servicios'}</span>
+              <span>
+                {registerMutation.isPending
+                  ? 'Guardando...'
+                  : openSheet
+                    ? 'Guardar cambios'
+                    : 'Registrar servicios'}
+              </span>
             </button>
           </div>
 

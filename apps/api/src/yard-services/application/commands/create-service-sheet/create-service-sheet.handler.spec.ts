@@ -58,6 +58,7 @@ describe('CreateServiceSheetHandler (validación contra catálogo en BD)', () =>
 
     const repo: IYardServicesRepository = {
       createServiceSheet,
+      removeServiceSheetItem: vi.fn<IYardServicesRepository['removeServiceSheetItem']>(),
       findServiceSheetById: vi.fn<IYardServicesRepository['findServiceSheetById']>(),
       findAllServiceSheets: vi.fn<IYardServicesRepository['findAllServiceSheets']>(),
       signServiceSheet: vi.fn<IYardServicesRepository['signServiceSheet']>(),

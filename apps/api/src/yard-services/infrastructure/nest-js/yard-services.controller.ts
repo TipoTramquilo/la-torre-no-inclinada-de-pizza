@@ -22,6 +22,7 @@ import { APPLICATION_ERROR_MESSAGES } from '@core/errors/contracts/application/a
 import { AuthGuard } from '../../../auth/infrastructure/nest-js/auth.guard';
 import { IdempotencyInterceptor } from '../../../idempotency/infrastructure/nest-js/idempotency.interceptor';
 import { CreateServiceSheetCommand } from '../../application/commands/create-service-sheet/create-service-sheet.command';
+import { RemoveServiceSheetItemCommand } from '../../application/commands/remove-service-sheet-item/remove-service-sheet-item.command';
 import { SignServiceSheetCommand } from '../../application/commands/sign-service-sheet/sign-service-sheet.command';
 import { CreateSealingActCommand } from '../../application/commands/create-sealing-act/create-sealing-act.command';
 import { CreateYardServiceCatalogItemCommand } from '../../application/commands/create-catalog-item/create-catalog-item.command';
@@ -197,6 +198,25 @@ export class YardServicesController {
         containerId: body.containerId,
         catalogServiceId: body.catalogServiceId,
         quantity: body.quantity,
+      }),
+    );
+  }
+
+  @Delete('sheets/:sheetId/items/:catalogServiceId')
+  @HttpCode(204)
+  public removeSheetItem(
+    @ZodParam(
+      z.strictObject({
+        sheetId: z.uuid(),
+        catalogServiceId: z.uuid(),
+      }),
+    )
+    params: { sheetId: string; catalogServiceId: string },
+  ): Promise<Either<ErrorData, void>> {
+    return this.commandBus.execute<RemoveServiceSheetItemCommand, void>(
+      new RemoveServiceSheetItemCommand({
+        sheetId: params.sheetId,
+        catalogServiceId: params.catalogServiceId,
       }),
     );
   }

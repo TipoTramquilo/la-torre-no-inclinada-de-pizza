@@ -129,11 +129,11 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
             sheetId = created.rows[0].id;
           }
 
-          const incremented = await client.query<{ id: string }>(
-            YARD_SERVICES_SQL.INCREMENT_SHEET_ITEM,
-            [sheetId, record.catalogServiceId, record.quantity],
+          const existingItem = await client.query<{ id: string }>(
+            YARD_SERVICES_SQL.FIND_SHEET_ITEM_BY_CATALOG,
+            [sheetId, record.catalogServiceId],
           );
-          if (incremented.rows.length === 0) {
+          if (existingItem.rows.length === 0) {
             await client.query(YARD_SERVICES_SQL.INSERT_SHEET_ITEM, [
               record.itemId,
               sheetId,
@@ -141,7 +141,7 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
               record.serviceName,
               record.providerType,
               record.providerName,
-              record.quantity,
+              1,
               record.unitPriceUsd,
             ]);
           }
@@ -153,6 +153,25 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
           return mapSheetRow(loaded.rows[0]);
         }),
       (error) => this.pgErrorMapper.toErrorData(error, this.ctx('createServiceSheet')),
+    );
+  }
+
+  public removeServiceSheetItem(
+    sheetId: string,
+    catalogServiceId: string,
+  ): Promise<Either<ErrorData, boolean>> {
+    return Either.tryCatchAsync(
+      () =>
+        this.db.transaction(async (client) => {
+          const res = await client.query<{ id: string }>(YARD_SERVICES_SQL.REMOVE_SHEET_ITEM, [
+            sheetId,
+            catalogServiceId,
+          ]);
+          await client.query(YARD_SERVICES_SQL.DELETE_EMPTY_OPEN_SHEET, [sheetId]);
+          this.summaryCache.clear();
+          return res.rows.length > 0;
+        }),
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('removeServiceSheetItem')),
     );
   }
 

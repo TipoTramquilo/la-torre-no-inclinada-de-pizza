@@ -123,6 +123,10 @@ export interface IYardServicesRepository {
   createServiceSheet(
     record: CreateServiceSheetRecord,
   ): Promise<Either<ErrorData, ServiceSheetRecord>>;
+  removeServiceSheetItem(
+    sheetId: string,
+    catalogServiceId: string,
+  ): Promise<Either<ErrorData, boolean>>;
   findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>>;
   findAllServiceSheets(
     filter: ListServiceSheetsFilter,

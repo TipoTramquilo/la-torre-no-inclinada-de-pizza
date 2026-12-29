@@ -27,12 +27,26 @@ export const YARD_SERVICES_SQL = {
     SET updated_at = NOW()
     WHERE id = $1
   `,
-  INCREMENT_SHEET_ITEM: `
-    UPDATE service_sheet_items
-    SET quantity = quantity + $3
+  FIND_SHEET_ITEM_BY_CATALOG: `
+    SELECT id
+    FROM service_sheet_items
+    WHERE sheet_id = $1
+      AND catalog_service_id = $2
+    LIMIT 1
+  `,
+  REMOVE_SHEET_ITEM: `
+    DELETE FROM service_sheet_items
     WHERE sheet_id = $1
       AND catalog_service_id = $2
     RETURNING id
+  `,
+  DELETE_EMPTY_OPEN_SHEET: `
+    DELETE FROM service_sheets
+    WHERE id = $1
+      AND status <> 'SIGNED'
+      AND NOT EXISTS (
+        SELECT 1 FROM service_sheet_items WHERE sheet_id = $1
+      )
   `,
   INSERT_SHEET_ITEM: `
     INSERT INTO service_sheet_items (
