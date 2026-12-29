@@ -76,7 +76,7 @@ export const APPLICATION_ERROR_MESSAGES = {
   SERVICE_SHEET_NOT_FOUND: 'La Hoja de Servicios solicitada no existe.',
   SERVICE_SHEET_ALREADY_SIGNED: 'La Hoja de Servicios ya cuenta con las 3 firmas requeridas.',
   SERVICE_SHEET_CONTAINER_CLOSED:
-    'No se pueden registrar ni modificar servicios en un contenedor retirado, anulado o en Abandono Legal.',
+    'Solo se pueden registrar o modificar servicios de patio en contenedores que estén En Patio o En Reconocimiento.',
   YARD_SERVICE_CATALOG_NOT_FOUND: 'El servicio del catálogo operativo solicitado no existe.',
   YARD_SERVICE_CATALOG_INACTIVE:
     'El servicio seleccionado se encuentra inactivo en el catálogo y no puede registrarse.',

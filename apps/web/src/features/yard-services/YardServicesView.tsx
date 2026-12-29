@@ -509,12 +509,7 @@ export function YardServicesView({
                     : 'Selecciona un contenedor...'
               }
               options={containers
-                .filter(
-                  (c) =>
-                    c.status !== 'WITHDRAWN' &&
-                    c.status !== 'CANCELLED' &&
-                    c.status !== 'LEGAL_ABANDONMENT',
-                )
+                .filter((c) => c.status === 'IN_YARD' || c.status === 'IN_INSPECTION')
                 .map((c) => ({
                   value: c.id,
                   label: `${c.siglas} (${CONTAINER_STATUS_LABELS[c.status]})`,

@@ -22,7 +22,7 @@ import {
 } from '../../dtos/queries/service-sheet.read-model.dto';
 import { SyncServiceSheetCommand } from './sync-service-sheet.command';
 
-const CLOSED_CONTAINER_STATUSES = new Set(['WITHDRAWN', 'CANCELLED', 'LEGAL_ABANDONMENT']);
+const ALLOWED_YARD_SERVICE_STATUSES = new Set(['IN_YARD', 'IN_INSPECTION']);
 
 @Injectable()
 @Log()
@@ -62,7 +62,7 @@ export class SyncServiceSheetHandler implements ICommandHandler<
         ),
       );
     }
-    if (CLOSED_CONTAINER_STATUSES.has(containerStatus)) {
+    if (!ALLOWED_YARD_SERVICE_STATUSES.has(containerStatus)) {
       return Either.left(
         AppErrorFactory.conflict(
           createApplicationContext('syncServiceSheet', {
