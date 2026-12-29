@@ -338,7 +338,7 @@ export function ExpedientesView({
   const knownVessels = [
     ...new Set([
       ...(consolidatedGroupsQuery.data ?? []).map((g) => g.vesselName),
-      ...items.map((e) => e.vesselName),
+      ...(expedientesQuery.data?.items ?? []).map((e) => e.vesselName),
     ]),
   ];
   const filteredVessels = vesselQuery
