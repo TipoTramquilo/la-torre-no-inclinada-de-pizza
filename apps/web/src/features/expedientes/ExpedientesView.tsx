@@ -286,6 +286,8 @@ export function ExpedientesView({
     handleSubmit,
     reset,
     setError,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<CreateExpedienteForm>({
     resolver: zodResolver(createExpedienteSchema),
@@ -330,7 +332,18 @@ export function ExpedientesView({
     },
   });
 
+  const [vesselDropdownOpen, setVesselDropdownOpen] = useState(false);
   const [batchSeniatInput, setBatchSeniatInput] = useState('');
+  const vesselQuery = (watch('vesselName') ?? '').trim().toUpperCase();
+  const knownVessels = [
+    ...new Set([
+      ...(consolidatedGroupsQuery.data ?? []).map((g) => g.vesselName),
+      ...items.map((e) => e.vesselName),
+    ]),
+  ];
+  const filteredVessels = vesselQuery
+    ? knownVessels.filter((v) => v.toUpperCase().includes(vesselQuery))
+    : knownVessels;
 
   const batchSeniatMutation = useMutation({
     mutationFn: (payload: {
@@ -684,24 +697,45 @@ export function ExpedientesView({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div>
+                <div className="relative">
                   <label className="mb-1 block text-[0.6875rem] font-semibold text-t2">Buque</label>
                   <input
                     {...register('vesselName')}
-                    list="expediente-vessels-list"
-                    placeholder="MSC ANNA"
+                    autoComplete="off"
+                    onFocus={() => {
+                      setVesselDropdownOpen(true);
+                    }}
+                    onBlur={() => {
+                      window.setTimeout(() => {
+                        setVesselDropdownOpen(false);
+                      }, 150);
+                    }}
+                    placeholder="Buscar o escribir buque (ej. MSC ANNA)"
                     className="h-9 w-full rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs uppercase text-t1"
                   />
-                  <datalist id="expediente-vessels-list">
-                    {[
-                      ...new Set([
-                        ...(consolidatedGroupsQuery.data ?? []).map((g) => g.vesselName),
-                        ...items.map((e) => e.vesselName),
-                      ]),
-                    ].map((v) => (
-                      <option key={v} value={v} />
-                    ))}
-                  </datalist>
+                  {vesselDropdownOpen && filteredVessels.length > 0 && (
+                    <ul
+                      role="listbox"
+                      aria-label="Buques sugeridos"
+                      className="absolute right-0 left-0 z-30 mt-1 max-h-44 overflow-y-auto rounded-ctrl border border-border-strong bg-card p-1 shadow-lg"
+                    >
+                      {filteredVessels.slice(0, 12).map((v) => (
+                        <li key={v}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setValue('vesselName', v, { shouldValidate: true });
+                              setVesselDropdownOpen(false);
+                            }}
+                            className="flex w-full items-center rounded-ctrl px-2.5 py-1.5 text-left text-xs font-medium text-t1 transition-colors hover:bg-sub"
+                          >
+                            {v}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {errors.vesselName && (
                     <p className="mt-0.5 text-[0.6875rem] text-red-700 dark:text-red-400">
                       {errors.vesselName.message}
