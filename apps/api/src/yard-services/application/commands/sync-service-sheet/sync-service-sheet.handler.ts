@@ -22,6 +22,8 @@ import {
 } from '../../dtos/queries/service-sheet.read-model.dto';
 import { SyncServiceSheetCommand } from './sync-service-sheet.command';
 
+const CLOSED_CONTAINER_STATUSES = new Set(['WITHDRAWN', 'CANCELLED', 'LEGAL_ABANDONMENT']);
+
 @Injectable()
 @Log()
 @Authorize(YardStaffOrOperationsAuthorizer)
@@ -46,6 +48,32 @@ export class SyncServiceSheetHandler implements ICommandHandler<
   public async execute(
     command: SyncServiceSheetCommand,
   ): Promise<Either<ErrorData, CreateServiceSheetResponse | null>> {
+    const statusRes = await this.repository.findContainerStatus(command.containerId);
+    if (statusRes.isLeft()) return Either.left(statusRes.getLeft());
+    const containerStatus = statusRes.getRight();
+    if (!containerStatus) {
+      return Either.left(
+        AppErrorFactory.notFound(
+          createApplicationContext('syncServiceSheet', {
+            resourceType: 'Container',
+            resourceTargetId: command.containerId,
+          }),
+          APPLICATION_ERROR_MESSAGES.CONTAINER_NOT_FOUND,
+        ),
+      );
+    }
+    if (CLOSED_CONTAINER_STATUSES.has(containerStatus)) {
+      return Either.left(
+        AppErrorFactory.conflict(
+          createApplicationContext('syncServiceSheet', {
+            resourceType: 'Container',
+            resourceTargetId: command.containerId,
+          }),
+          APPLICATION_ERROR_MESSAGES.SERVICE_SHEET_CONTAINER_CLOSED,
+        ),
+      );
+    }
+
     const items: SyncServiceSheetItemInput[] = [];
 
     if (command.catalogServiceIds.length > 0) {

@@ -1,4 +1,9 @@
 export const YARD_SERVICES_SQL = {
+  FIND_CONTAINER_STATUS: `
+    SELECT status
+    FROM containers
+    WHERE id = $1
+  `,
   FIND_OPEN_SHEET_FOR_CONTAINER: `
     SELECT id
     FROM service_sheets

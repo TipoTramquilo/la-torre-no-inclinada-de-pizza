@@ -40,6 +40,7 @@ describe('SignServiceSheetHandler (ISO 9001 — 3 firmas)', () => {
     const repo: IYardServicesRepository = {
       createServiceSheet: vi.fn<IYardServicesRepository['createServiceSheet']>(),
       syncServiceSheet: vi.fn<IYardServicesRepository['syncServiceSheet']>(),
+      findContainerStatus: vi.fn<IYardServicesRepository['findContainerStatus']>(),
       findServiceSheetById: vi.fn<IYardServicesRepository['findServiceSheetById']>(async () =>
         Either.right(sheet),
       ),

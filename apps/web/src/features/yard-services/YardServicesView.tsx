@@ -508,10 +508,17 @@ export function YardServicesView({
                     ? 'No hay contenedores registrados todavía'
                     : 'Selecciona un contenedor...'
               }
-              options={containers.map((c) => ({
-                value: c.id,
-                label: `${c.siglas} (${CONTAINER_STATUS_LABELS[c.status]})`,
-              }))}
+              options={containers
+                .filter(
+                  (c) =>
+                    c.status !== 'WITHDRAWN' &&
+                    c.status !== 'CANCELLED' &&
+                    c.status !== 'LEGAL_ABANDONMENT',
+                )
+                .map((c) => ({
+                  value: c.id,
+                  label: `${c.siglas} (${CONTAINER_STATUS_LABELS[c.status]})`,
+                }))}
               className="h-9 w-full max-w-md rounded-ctrl border border-border-strong bg-canvas px-2.5 text-xs text-t1"
             />
           </div>

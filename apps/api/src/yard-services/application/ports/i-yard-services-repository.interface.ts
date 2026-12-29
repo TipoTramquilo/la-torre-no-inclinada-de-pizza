@@ -142,6 +142,7 @@ export interface IYardServicesRepository {
   syncServiceSheet(
     record: SyncServiceSheetRecord,
   ): Promise<Either<ErrorData, ServiceSheetRecord | null>>;
+  findContainerStatus(containerId: string): Promise<Either<ErrorData, string | undefined>>;
   findServiceSheetById(id: string): Promise<Either<ErrorData, ServiceSheetRecord | undefined>>;
   findAllServiceSheets(
     filter: ListServiceSheetsFilter,

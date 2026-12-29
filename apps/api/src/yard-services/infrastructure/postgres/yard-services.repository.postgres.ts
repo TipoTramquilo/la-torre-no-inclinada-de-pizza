@@ -222,6 +222,19 @@ export class PostgresYardServicesRepository implements IYardServicesRepository {
     );
   }
 
+  public findContainerStatus(containerId: string): Promise<Either<ErrorData, string | undefined>> {
+    return Either.tryCatchAsync(
+      async () => {
+        const res = await this.db.query<{ status: string }>(
+          YARD_SERVICES_SQL.FIND_CONTAINER_STATUS,
+          [containerId],
+        );
+        return res.rows[0]?.status;
+      },
+      (error) => this.pgErrorMapper.toErrorData(error, this.ctx('findContainerStatus')),
+    );
+  }
+
   public findServiceSheetById(
     id: string,
   ): Promise<Either<ErrorData, ServiceSheetRecord | undefined>> {
